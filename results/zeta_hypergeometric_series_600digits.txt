@@ -1,0 +1,323 @@
+OUTPUT FILE (redirect stdout): results/zeta_hypergeometric_series_600digits.txt
+t_n = z^n K(n)/D(n), K = n!^e1 (2n)!^e2 (3n)!^e3 (4n)!^e4 balanced; columns [zeta(w), consts, S_0..S_m], m = deg D - w; PSLQ m2l, 600 digits; params amax=1 bmax=0 cap=20 maxTypes=2 degExtra=1 e-ranges 10,5,3,2
+KERNELS = 170 (complexity cap 20)
+FAMILIES w=3: 166344 (D sets 348)
+FAMILIES w=5: 281064 (D sets 588)
+TOTAL FAMILIES = 447408, (w,kernel,z) groups = 956  (elapsed 0.0339863359999999989358165919384 s)
+
+===== VALIDATIONS =====
+Cl2(pi/3) = 1.014941606409653625021203  (expect 1.014941606409653625021...)
+PASS V1 Apery (2/5 zeta3) [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3] (in enumeration)
+   zetaRel=1 verified=1 peels=0 relation: 2*zeta(3) + 5*S0  [0.602096992999999969242708175443 s]
+PASS V2 Amdeberhan zeta3 [w=3 K=n!^3/(3n!) z=-2^0*3^0 D=n^3*(2n-1)^2] (in enumeration)
+   zetaRel=1 verified=1 peels=0 relation: -4*zeta(3) + -5*S0 + 32*S1 + -56*S2  [0.498438498999999979321984255876 s]
+PASS V3 Amdeberhan-Zeilberger zeta3 [w=3 K=n!^10/(2n!^5) z=-2^0*3^0 D=(2n+1)^5] (in enumeration)
+   zetaRel=1 verified=1 peels=0 relation: 64*zeta(3) + -77*S0 + -250*S1 + -205*S2  [0.497327846000000017845366073743 s]
+PASS V4 Comtet weight 4: sum 1/(n^4 C(2n,n)) = 17 pi^4/3240 [w=4 K=n!^2/(2n!) z=+2^0*3^0 D=n^4]
+   zetaRel=1 verified=1 peels=0 relation: -17*pi^4 + 3240*S0  [0.00995767000000000006287859122267 s]
+PASS V5 planted w=5: target := 3*S0+S1 of K=n!^2/(2n)!, z=1, D=n^6 [w=5 K=n!^2/(2n!) z=+2^0*3^0 D=n^6]
+   zetaRel=1 verified=1 peels=0 relation: 1*planted(3*S0+S1) + -3*S0 + -1*S1  [0.427558129000000008979043286672 s]
+PASS V6 peeling test (w=0 hack, target pi^4): telescoping sum u_n (3n+1)/(2(2n+1)) = 1 gives basis-only relation 3*S1+S0-2*1 = 0 [w=0 K=n!^2/(2n!) z=+2^0*3^0 D=(2n+1)]
+   zetaRel=0 verified=0 peels=1 relation: 2*1 + -1*S0 + -3*S1  [0.00364872399999999989100851749413 s]
+   first basis-only relation: 2*1 + -1*S0 + -3*S1
+VALIDATION: 6/6 PASS
+
+RUN: 447408 families (SKIP_DONE=0, STRIDE=1, MAXJOBS=-1)
+PROGRESS 2000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.001e+48, elapsed 22.6151449609999986023467499763 s
+PROGRESS 4000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 43.8039942409999980554857756943 s
+PROGRESS 6000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 67.2043186639999987619376042858 s
+PROGRESS 8000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 90.1751111420000057705692597665 s
+PROGRESS 10000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 112.887548190000003955901775043 s
+PROGRESS 12000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 136.177192135000012740420061164 s
+PROGRESS 14000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 159.403529633000005105714080855 s
+PROGRESS 16000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 181.606694000999993932055076584 s
+PROGRESS 18000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 204.028428853999997727441950701 s
+PROGRESS 20000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 227.870332587000007151800673455 s
+PROGRESS 22000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 251.18990278800001192394120153 s
+PROGRESS 24000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 274.402537059999986013281159103 s
+PROGRESS 26000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 297.48297973899997259650263004 s
+PROGRESS 28000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 320.902631158000019695464288816 s
+PROGRESS 30000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 343.705363169000008838338544592 s
+PROGRESS 32000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 366.409230091999972955818520859 s
+PROGRESS 34000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 389.155979521999995540681993589 s
+PROGRESS 36000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 412.419035348000022622727556154 s
+PROGRESS 38000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 435.373645410999984051159117371 s
+PROGRESS 40000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 458.47459350399998356806463562 s
+PROGRESS 42000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 481.201447621999989223695592955 s
+PROGRESS 44000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 504.070845797999993465055013075 s
+PROGRESS 46000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 526.999997114000052533810958266 s
+PROGRESS 48000/447408 done, REAL 0, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 549.962514312000052996154408902 s
+HIT [REAL] job #49764 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3]: -3*zeta(3) + 2*log2^3 + -12*S0 = 0
+HIT [REAL] job #49885 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^4]: -3*zeta(3) + 2*log2^3 + -12*S1 = 0
+HIT [REAL] job #49898 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(2n-1)]: -3*zeta(3) + 2*log2^3 + 12*S0 + -24*S1 = 0
+HIT [REAL] job #49901 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(2n+1)]: -3*zeta(3) + 2*log2^3 + -12*S0 + -24*S1 = 0
+HIT [REAL] job #49904 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(3n-1)]: 3*zeta(3) + -2*log2^3 + -12*S0 + 36*S1 = 0
+HIT [REAL] job #49907 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(3n-2)]: -3*zeta(3) + 2*log2^3 + 24*S0 + -36*S1 = 0
+HIT [REAL] job #49910 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(3n+1)]: -3*zeta(3) + 2*log2^3 + -12*S0 + -36*S1 = 0
+HIT [REAL] job #49916 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(4n-1)]: 3*zeta(3) + -2*log2^3 + -12*S0 + 48*S1 = 0
+HIT [REAL] job #49919 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(4n-3)]: -3*zeta(3) + 2*log2^3 + 36*S0 + -48*S1 = 0
+HIT [REAL] job #49922 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(4n+1)]: -3*zeta(3) + 2*log2^3 + -12*S0 + -48*S1 = 0
+HIT [REAL] job #49925 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(4n+3)]: 3*zeta(3) + -2*log2^3 + 36*S0 + 48*S1 = 0
+HIT [REAL] job #49913 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(3n+2)]: 3*zeta(3) + -2*log2^3 + 24*S0 + 36*S1 = 0
+PROGRESS 50000/447408 done, REAL 12, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 573.747304955000004156318027526 s
+HIT [REAL] job #50061 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^5]: 3*zeta(3) + -2*log2^3 + 12*S2 = 0
+HIT [REAL] job #50074 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(2n-1)^2]: -3*zeta(3) + 2*log2^3 + -12*S0 + 48*S1 + -48*S2 = 0
+HIT [REAL] job #50078 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(2n+1)^2]: 3*zeta(3) + -2*log2^3 + 12*S0 + 48*S1 + 48*S2 = 0
+HIT [REAL] job #50079 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^4*(2n+1)]: 3*zeta(3) + -2*log2^3 + 12*S1 + 24*S2 = 0
+HIT [REAL] job #50082 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(3n-1)^2]: 3*zeta(3) + -2*log2^3 + 12*S0 + -72*S1 + 108*S2 = 0
+HIT [REAL] job #50083 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^4*(3n-1)]: 3*zeta(3) + -2*log2^3 + -12*S1 + 36*S2 = 0
+HIT [REAL] job #50087 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^4*(3n-2)]: 3*zeta(3) + -2*log2^3 + -24*S1 + 36*S2 = 0
+HIT [REAL] job #50090 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(3n+1)^2]: -3*zeta(3) + 2*log2^3 + -12*S0 + -72*S1 + -108*S2 = 0
+HIT [REAL] job #50091 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^4*(3n+1)]: 3*zeta(3) + -2*log2^3 + 12*S1 + 36*S2 = 0
+HIT [REAL] job #50094 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(3n+2)^2]: 3*zeta(3) + -2*log2^3 + 48*S0 + 144*S1 + 108*S2 = 0
+HIT [REAL] job #50075 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^4*(2n-1)]: 3*zeta(3) + -2*log2^3 + -12*S1 + 24*S2 = 0
+HIT [REAL] job #50095 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^4*(3n+2)]: 3*zeta(3) + -2*log2^3 + 24*S1 + 36*S2 = 0
+HIT [REAL] job #50098 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(4n-1)^2]: 3*zeta(3) + -2*log2^3 + 12*S0 + -96*S1 + 192*S2 = 0
+HIT [REAL] job #50099 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^4*(4n-1)]: 3*zeta(3) + -2*log2^3 + -12*S1 + 48*S2 = 0
+HIT [REAL] job #50102 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(4n-3)^2]: 3*zeta(3) + -2*log2^3 + 108*S0 + -288*S1 + 192*S2 = 0
+HIT [REAL] job #50086 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(3n-2)^2]: -3*zeta(3) + 2*log2^3 + -48*S0 + 144*S1 + -108*S2 = 0
+HIT [REAL] job #50103 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^4*(4n-3)]: 3*zeta(3) + -2*log2^3 + -36*S1 + 48*S2 = 0
+HIT [REAL] job #50107 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^4*(4n+1)]: -3*zeta(3) + 2*log2^3 + -12*S1 + -48*S2 = 0
+HIT [REAL] job #50110 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(4n+3)^2]: 3*zeta(3) + -2*log2^3 + 108*S0 + 288*S1 + 192*S2 = 0
+HIT [REAL] job #50106 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^3*(4n+1)^2]: -3*zeta(3) + 2*log2^3 + -12*S0 + -96*S1 + -192*S2 = 0
+HIT [REAL] job #50111 [w=3 K=n!^2/(2n!) z=-2^-1*3^0 D=n^4*(4n+3)]: 3*zeta(3) + -2*log2^3 + 36*S1 + 48*S2 = 0
+HIT [REAL] job #50112 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3]: 2*zeta(3) + 5*S0 = 0
+HIT [REAL] job #50233 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^4]: -2*zeta(3) + -5*S1 = 0
+HIT [REAL] job #50246 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(2n-1)]: -2*zeta(3) + 5*S0 + -10*S1 = 0
+HIT [REAL] job #50249 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(2n+1)]: 2*zeta(3) + 5*S0 + 10*S1 = 0
+HIT [REAL] job #50252 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(3n-1)]: 2*zeta(3) + -5*S0 + 15*S1 = 0
+HIT [REAL] job #50255 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(3n-2)]: -2*zeta(3) + 10*S0 + -15*S1 = 0
+HIT [REAL] job #50258 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(3n+1)]: 2*zeta(3) + 5*S0 + 15*S1 = 0
+HIT [REAL] job #50261 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(3n+2)]: -2*zeta(3) + -10*S0 + -15*S1 = 0
+HIT [REAL] job #50264 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(4n-1)]: 2*zeta(3) + -5*S0 + 20*S1 = 0
+HIT [REAL] job #50267 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(4n-3)]: -2*zeta(3) + 15*S0 + -20*S1 = 0
+HIT [REAL] job #50270 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(4n+1)]: 2*zeta(3) + 5*S0 + 20*S1 = 0
+HIT [REAL] job #50273 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(4n+3)]: -2*zeta(3) + -15*S0 + -20*S1 = 0
+HIT [REAL] job #50409 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^5]: 2*zeta(3) + 5*S2 = 0
+HIT [REAL] job #50422 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(2n-1)^2]: -2*zeta(3) + -5*S0 + 20*S1 + -20*S2 = 0
+HIT [REAL] job #50423 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^4*(2n-1)]: 2*zeta(3) + -5*S1 + 10*S2 = 0
+HIT [REAL] job #50427 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^4*(2n+1)]: -2*zeta(3) + -5*S1 + -10*S2 = 0
+HIT [REAL] job #50431 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^4*(3n-1)]: 2*zeta(3) + -5*S1 + 15*S2 = 0
+HIT [REAL] job #50430 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(3n-1)^2]: -2*zeta(3) + -5*S0 + 30*S1 + -45*S2 = 0
+HIT [REAL] job #50434 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(3n-2)^2]: -2*zeta(3) + -20*S0 + 60*S1 + -45*S2 = 0
+HIT [REAL] job #50435 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^4*(3n-2)]: 2*zeta(3) + -10*S1 + 15*S2 = 0
+HIT [REAL] job #50438 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(3n+1)^2]: 2*zeta(3) + 5*S0 + 30*S1 + 45*S2 = 0
+HIT [REAL] job #50439 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^4*(3n+1)]: 2*zeta(3) + 5*S1 + 15*S2 = 0
+HIT [REAL] job #50442 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(3n+2)^2]: -2*zeta(3) + -20*S0 + -60*S1 + -45*S2 = 0
+HIT [REAL] job #50426 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(2n+1)^2]: -2*zeta(3) + -5*S0 + -20*S1 + -20*S2 = 0
+HIT [REAL] job #50443 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^4*(3n+2)]: 2*zeta(3) + 10*S1 + 15*S2 = 0
+HIT [REAL] job #50451 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^4*(4n-3)]: 2*zeta(3) + -15*S1 + 20*S2 = 0
+HIT [REAL] job #50450 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(4n-3)^2]: -2*zeta(3) + -45*S0 + 120*S1 + -80*S2 = 0
+HIT [REAL] job #50447 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^4*(4n-1)]: 2*zeta(3) + -5*S1 + 20*S2 = 0
+HIT [REAL] job #50455 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^4*(4n+1)]: -2*zeta(3) + -5*S1 + -20*S2 = 0
+HIT [REAL] job #50454 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(4n+1)^2]: 2*zeta(3) + 5*S0 + 40*S1 + 80*S2 = 0
+HIT [REAL] job #50459 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^4*(4n+3)]: -2*zeta(3) + -15*S1 + -20*S2 = 0
+HIT [REAL] job #50446 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(4n-1)^2]: -2*zeta(3) + -5*S0 + 40*S1 + -80*S2 = 0
+HIT [REAL] job #50458 [w=3 K=n!^2/(2n!) z=-2^0*3^0 D=n^3*(4n+3)^2]: -2*zeta(3) + -45*S0 + -120*S1 + -80*S2 = 0
+PROGRESS 52000/447408 done, REAL 66, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 600.618311091999999007384758443 s
+PROGRESS 54000/447408 done, REAL 66, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 623.99178295700005492108175531 s
+PROGRESS 56000/447408 done, REAL 66, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 646.856389067999998587765730917 s
+PROGRESS 58000/447408 done, REAL 66, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 669.02880093600003874598769471 s
+PROGRESS 60000/447408 done, REAL 66, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 691.385083140000006096670404077 s
+PROGRESS 62000/447408 done, REAL 66, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 713.461578095000049870577640831 s
+PROGRESS 64000/447408 done, REAL 66, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 735.835604289999992033699527383 s
+PROGRESS 66000/447408 done, REAL 66, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 758.105235812000046280445531011 s
+PROGRESS 68000/447408 done, REAL 66, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 780.441380213999991610762663186 s
+HIT [REAL] job #68518 [w=3 K=n!^3/(3n!) z=-2^0*3^0 D=n^3*(2n-1)^2]: -4*zeta(3) + -5*S0 + 32*S1 + -56*S2 = 0
+PROGRESS 70000/447408 done, REAL 67, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 802.679207979000011619064025581 s
+PROGRESS 72000/447408 done, REAL 67, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 824.905513270000028569484129548 s
+PROGRESS 74000/447408 done, REAL 67, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 846.969525031999978637031745166 s
+PROGRESS 76000/447408 done, REAL 67, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 869.170210038000050190021283925 s
+PROGRESS 78000/447408 done, REAL 67, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 891.719257969999944180017337203 s
+PROGRESS 80000/447408 done, REAL 67, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 914.301493190999963189824484289 s
+HIT [REAL] job #81218 [w=3 K=n!^4/(2n!^2) z=+2^0*3^0 D=n^3*(2n-1)]: -4*zeta(3) + -11*S0 + 30*S1 = 0
+HIT [REAL] job #81394 [w=3 K=n!^4/(2n!^2) z=+2^0*3^0 D=n^3*(2n-1)^2]: -4*zeta(3) + 11*S0 + -52*S1 + 60*S2 = 0
+HIT [REAL] job #81395 [w=3 K=n!^4/(2n!^2) z=+2^0*3^0 D=n^4*(2n-1)]: -4*zeta(3) + -11*S1 + 30*S2 = 0
+PROGRESS 82000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 936.709475924999992457742337137 s
+PROGRESS 84000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 958.860145862999956989369820803 s
+PROGRESS 86000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 980.897777431000008618866559118 s
+PROGRESS 88000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1004.14631805399994846084155142 s
+PROGRESS 90000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1026.57067299899995305167976767 s
+PROGRESS 92000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1048.26586200199994891590904444 s
+PROGRESS 94000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1070.01692059800006973091512918 s
+PROGRESS 96000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1091.73581245900004432769492269 s
+PROGRESS 98000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1113.82103437499995379766914994 s
+PROGRESS 100000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1135.78384178300007079087663442 s
+PROGRESS 102000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1157.82850347399994461738970131 s
+PROGRESS 104000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1179.77419108899994171224534512 s
+PROGRESS 106000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1201.80669256400005906471051276 s
+PROGRESS 108000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1223.48341131400002268492244184 s
+PROGRESS 110000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1245.33575085600000420527067035 s
+PROGRESS 112000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1267.2181086099999447469599545 s
+PROGRESS 114000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1289.27111337900009857548866421 s
+PROGRESS 116000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1311.01559068100004878942854702 s
+PROGRESS 118000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1332.79634113599990996590349823 s
+PROGRESS 120000/447408 done, REAL 70, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1354.61681502700002965866588056 s
+HIT [REAL] job #121067 [w=3 K=n!^6/(3n!^2) z=+2^0*3^0 D=n^4*(2n-1)]: -4*zeta(3) + 36*S0 + -227*S1 + 364*S2 = 0
+PROGRESS 122000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1376.40049054599990085989702493 s
+PROGRESS 124000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1398.15694859099994573625735939 s
+PROGRESS 126000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1419.95606154400002196780405939 s
+PROGRESS 128000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1441.73546606400009295612107962 s
+PROGRESS 130000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1463.81248456299999816110357642 s
+PROGRESS 132000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1485.88779448400009641773067415 s
+PROGRESS 134000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1509.15093784200007576146163046 s
+PROGRESS 136000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1532.28624489499998162500560284 s
+PROGRESS 138000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1555.29268487200010895321611315 s
+PROGRESS 140000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1578.37619338500007870607078075 s
+PROGRESS 142000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1601.76539413399996192310936749 s
+PROGRESS 144000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1624.83925411800009896978735924 s
+PROGRESS 146000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1648.12660724800002753909211606 s
+PROGRESS 148000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1671.16106699500005561276338995 s
+PROGRESS 150000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1694.52812727099990297574549913 s
+PROGRESS 152000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1717.74095882000005985901225358 s
+PROGRESS 154000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1741.08363657199993212998379022 s
+PROGRESS 156000/447408 done, REAL 71, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1764.69363988800000697665382177 s
+HIT [REAL] job #157593 [w=3 K=n!^10/(2n!^5) z=-2^0*3^0 D=n^5]: 2*zeta(3) + 32*S0 + -160*S1 + 205*S2 = 0
+HIT [REAL] job #157595 [w=3 K=n!^10/(2n!^5) z=-2^0*3^0 D=(2n+1)^5]: 64*zeta(3) + -77*S0 + -250*S1 + -205*S2 = 0
+PROGRESS 158000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1788.14962229200000365381129086 s
+PROGRESS 160000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1811.18243418900010510697029531 s
+PROGRESS 162000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1834.23417641299988645187113434 s
+PROGRESS 164000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1857.32859407999990253301803023 s
+PROGRESS 166000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+48, elapsed 1880.62111123499994391750078648 s
+PROGRESS 168000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 1905.84245798100005231390241534 s
+PROGRESS 170000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 1930.77016313800004354561679065 s
+PROGRESS 172000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 1956.80200531500008764851372689 s
+PROGRESS 174000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 1982.94047391699996296665631235 s
+PROGRESS 176000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2009.62553946699995321978349239 s
+PROGRESS 178000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2037.14743809900005544477608055 s
+PROGRESS 180000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2064.28718390899985024589113891 s
+PROGRESS 182000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2091.08545184400009020464494824 s
+PROGRESS 184000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2117.90188544000011461321264505 s
+PROGRESS 186000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2144.35445268900002702139317989 s
+PROGRESS 188000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2171.15459562700016249436885118 s
+PROGRESS 190000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2198.10995351200017466908320785 s
+PROGRESS 192000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2224.85338003700007902807556093 s
+PROGRESS 194000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2251.54725083099992843926884234 s
+PROGRESS 196000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2277.70719545500014646677300334 s
+PROGRESS 198000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2304.2131885769999826152343303 s
+PROGRESS 200000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2330.73470484400013447157107294 s
+PROGRESS 202000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2357.82793573299977651913650334 s
+PROGRESS 204000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2384.5683872790000350505579263 s
+PROGRESS 206000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2410.80830579099983879132196307 s
+PROGRESS 208000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2437.24835584399988874793052673 s
+PROGRESS 210000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2463.60194729400018331944011152 s
+PROGRESS 212000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2489.92260354800009736209176481 s
+PROGRESS 214000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2515.68812891900006434298120439 s
+PROGRESS 216000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2541.03734240999983740039169788 s
+PROGRESS 218000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2566.93403671599980953033082187 s
+PROGRESS 220000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2592.93385495599977730307728052 s
+PROGRESS 222000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2618.68399307500021677697077394 s
+PROGRESS 224000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2644.72118398100019476260058582 s
+PROGRESS 226000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2670.48492953499999202904291451 s
+PROGRESS 228000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2696.53078179000021918909624219 s
+PROGRESS 230000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2722.50967319299979862989857793 s
+PROGRESS 232000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2748.49931121899999197921715677 s
+PROGRESS 234000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2774.42813895600011164788156748 s
+PROGRESS 236000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2800.17242376900003364426083863 s
+PROGRESS 238000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2825.94269884999994246754795313 s
+PROGRESS 240000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2851.5364151069998115417547524 s
+PROGRESS 242000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2877.29422214499982146662659943 s
+PROGRESS 244000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2903.22293483800012836582027376 s
+PROGRESS 246000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2929.32935199499979717074893415 s
+PROGRESS 248000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2955.55378894500017850077711046 s
+PROGRESS 250000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 2981.64353359999995518592186272 s
+PROGRESS 252000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3007.7572655119997762085404247 s
+PROGRESS 254000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3033.9710787549997803580481559 s
+PROGRESS 256000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3059.58233227099981377250514925 s
+PROGRESS 258000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3085.37719679700012420653365552 s
+PROGRESS 260000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3111.00556100099993273033760488 s
+PROGRESS 262000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3136.6823829730001307325437665 s
+PROGRESS 264000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3162.67211802300016643130220473 s
+PROGRESS 266000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3188.16870103000019298633560538 s
+PROGRESS 268000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3215.18701871800021763192489743 s
+PROGRESS 270000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3240.23965472600002613035030663 s
+PROGRESS 272000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3265.75730268400002387352287769 s
+PROGRESS 274000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3290.59705255100016074720770121 s
+PROGRESS 276000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3315.29008779700006925850175321 s
+PROGRESS 278000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3340.18783660799999779555946589 s
+PROGRESS 280000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3364.79248914500021783169358969 s
+PROGRESS 282000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3389.6443575469997995242010802 s
+PROGRESS 284000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3414.35091117000001759151928127 s
+PROGRESS 286000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3438.82673590200010949047282338 s
+PROGRESS 288000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3463.71773413399978380766697228 s
+PROGRESS 290000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3488.63594610700010889559052885 s
+PROGRESS 292000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3513.4202552120000291324686259 s
+PROGRESS 294000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3537.9901060940001116250641644 s
+PROGRESS 296000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3562.51496975000009115319699049 s
+PROGRESS 298000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3587.70324595700003555975854397 s
+PROGRESS 300000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3613.51516302900017763022333384 s
+PROGRESS 302000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3638.15487748499981535132974386 s
+PROGRESS 304000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3662.67730221400006485055200756 s
+PROGRESS 306000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3687.30534894799984613200649619 s
+PROGRESS 308000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3712.09720767899989368743263185 s
+PROGRESS 310000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3736.86725144599995473981834948 s
+PROGRESS 312000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3761.31412143399984415736980736 s
+PROGRESS 314000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3786.09084456900018267333507538 s
+PROGRESS 316000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3810.59545640699980140198022127 s
+PROGRESS 318000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3835.61955987400006051757372916 s
+PROGRESS 320000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3860.46895254599985491950064898 s
+PROGRESS 322000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3885.26172994399985327618196607 s
+PROGRESS 324000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3909.82093003499994665617123246 s
+PROGRESS 326000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3934.31157286699999531265348196 s
+PROGRESS 328000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3959.22948193699994590133428574 s
+PROGRESS 330000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 3983.99549660999991829157806933 s
+PROGRESS 332000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4008.87423335599987694877199829 s
+PROGRESS 334000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4033.72674872500010678777471185 s
+PROGRESS 336000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4058.54171863800002029165625572 s
+PROGRESS 338000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4083.36380150200011485139839351 s
+PROGRESS 340000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4108.15778275800039409659802914 s
+PROGRESS 342000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4132.86305717399955028668045998 s
+PROGRESS 344000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4157.55204891700032021617516875 s
+PROGRESS 346000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4182.42396390500016423175111413 s
+PROGRESS 348000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4207.32346511800005828263238072 s
+PROGRESS 350000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4231.83214464899992890423163772 s
+PROGRESS 352000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4256.31889219900040188804268837 s
+PROGRESS 354000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4280.80371685400041315006092191 s
+PROGRESS 356000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4305.71105329599959077313542366 s
+PROGRESS 358000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4330.8032474170004206825979054 s
+PROGRESS 360000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4355.8134742270003698649816215 s
+PROGRESS 362000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4380.69625978299973212415352464 s
+PROGRESS 364000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4405.52026816499983397079631686 s
+PROGRESS 366000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4430.38911687000017991522327065 s
+PROGRESS 368000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4455.45165243799965537618845701 s
+PROGRESS 370000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4479.84790945500026282388716936 s
+PROGRESS 372000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4504.41134215300007781479507685 s
+PROGRESS 374000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4528.96659971200006111757829785 s
+PROGRESS 376000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4553.6199046319998160470277071 s
+PROGRESS 378000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4578.36535713099965505534783006 s
+PROGRESS 380000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4602.88985593300003529293462634 s
+PROGRESS 382000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4627.51726231599968741647899151 s
+PROGRESS 384000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4652.41212936499960051150992513 s
+PROGRESS 386000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4677.1978755099999034428037703 s
+PROGRESS 388000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4702.0221525200004180078394711 s
+PROGRESS 390000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4727.01744567999958235304802656 s
+PROGRESS 392000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4751.61100818100021569989621639 s
+PROGRESS 394000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4776.4798633669997798278927803 s
+PROGRESS 396000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4801.02605074700022669276222587 s
+PROGRESS 398000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4825.92709657999967021169140935 s
+PROGRESS 400000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4850.34214818100008415058255196 s
+PROGRESS 402000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4874.77914371000042592640966177 s
+PROGRESS 404000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4899.48603757000000769039615989 s
+PROGRESS 406000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4924.2156168729998171329498291 s
+PROGRESS 408000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4949.08937884100032533751800656 s
+PROGRESS 410000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4973.43969702899994445033371449 s
+PROGRESS 412000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 4998.14423752800030342768877745 s
+PROGRESS 414000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5023.12765631700040103169158101 s
+PROGRESS 416000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5047.86372694199963007122278214 s
+PROGRESS 418000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5072.73656819999996514525264502 s
+PROGRESS 420000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5097.17830814199987798929214478 s
+PROGRESS 422000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5121.74040284100010467227548361 s
+PROGRESS 424000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5146.61075687399988964898511767 s
+PROGRESS 426000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5171.25141763600004196632653475 s
+PROGRESS 428000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5196.13609391000045434338971972 s
+PROGRESS 430000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5220.60141175999979168409481645 s
+PROGRESS 432000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5245.44064569300007860874757171 s
+PROGRESS 434000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5270.26035538799987989477813244 s
+PROGRESS 436000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5295.29504526399978203698992729 s
+PROGRESS 438000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5320.14321576600013941060751677 s
+PROGRESS 440000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5344.56827975499982130713760853 s
+PROGRESS 442000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5369.34457125599965365836396813 s
+PROGRESS 444000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5394.12211919699984719045460224 s
+PROGRESS 446000/447408 done, REAL 73, spurious 0, basis-only 0, min normBound 1.000e+40, elapsed 5418.64347662900036084465682507 s
+
+===== SUMMARY: families run 447408 of 447408, validation 6/6 PASS, REAL hits 73, spurious 0, basis-only 0 (peeled columns 0), const-only 0, eval failures 0; min normBound 1.000e+40 at [w=5 K=n!^5*3n!/(2n!^4) z=+2^0*3^0 D=n^5*(2n-1)^2]; total elapsed 5436.13314328199976444011554122 s =====

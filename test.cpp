@@ -7942,3 +7942,184 @@ void test_pslq_chowla_milnor(int digits, int qMax, std::vector<int> weights)
 	std::cout << "\n===== SUMMARY: validation failures/errors " << vFail << ", REAL " << nReal << ", spurious " << nSpur << ", none " << nNone << "; min normBound " << (haveNb ? minNb.toString("%.3Re") + " at [" + minNbJob + "]" : std::string("-")) << "; total elapsed " << elapsed() << " s =====" << std::endl;
 	mpreal::set_default_prec(savedPrec);
 }
+
+// ===== log p extension of the non-homogeneous exclusions (weight 3 / weight 5 with log p, p prime) =====
+void test_pslq_zeta3_logprimes(int digits)
+{
+	using Vec = std::vector<mpreal>;
+	using bbp::zetaVal;
+	std::cout.precision(30);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("ZETA_LP_THREADS", 10));
+	digits = (int)envInt("ZETA_LP_DIGITS", digits);
+	const int digitsV = (int)envInt("ZETA_LP_DIGITS_V", 1500);
+	const bool noVal = envInt("ZETA_LP_NOVAL", 0) != 0, countOnly = envInt("ZETA_LP_COUNT_ONLY", 0) != 0, noL2b = envInt("ZETA_LP_NO_L2B", 0) != 0;
+	const char* onlyEnv = std::getenv("ZETA_LP_ONLY"); // comma separated substrings of job names
+	const auto savedPrec = mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	std::cout << "OUTPUT FILE (redirect stdout): results/zeta3_logprimes_" << digits << "digits.txt" << std::endl;
+	std::cout << "log-p extension: L1 {z3,pi^3,pi^2 log p,log^3 p, p<100}; L2a {z3,pi^3,pi^2 log p, logp logq logr, p<=13}; L2b = L2a + pi logp logq; L3 per prime p in 3..97 {pi^i log^j p z3^k, i+j<=5,k<=1}; "
+		"L4 w=5 {z5, pi^2 z3, z3 log^2 p, pi^4 log p, pi^2 log^3 p, log^5 p, p<=31}; m2l, digits " << digits << " (validations " << digitsV << ")" << std::endl;
+
+	struct Job { std::string name, expect; bool val = false; int dg = 0; std::function<Vec(int)> cols; std::vector<std::string> labels; double est = 0; };
+	std::vector<Job> jobs;
+	auto primesBelow = [](int n) { std::vector<int> p; for (int i = 2; i < n; ++i) { bool ok = true; for (int d = 2; d * d <= i; ++d) if (i % d == 0) { ok = false; break; } if (ok) p.push_back(i); } return p; };
+	auto model = [&](int n, int dg) { return 220.0 * std::pow(n / 62.0, 2.9) * std::pow(dg / 3000.0, 2.5); };
+	auto li3half = [](int d) { mpreal s = 0, p = 1; const long K = (long)(d * 3.33) + 20; for (long k = 1; k <= K; ++k) { p /= 2; s += p / mpreal(k * k * k); } return s; };
+	auto ipow = [](const mpreal& x, int e) { mpreal r = 1; for (int i = 0; i < e; ++i) r *= x; return r; };
+
+	// A "column spec" = label + evaluator from (pi, z3, logs map). Build a Job from spec list.
+	struct Spec { std::string label; std::function<mpreal(const mpreal& pi, const mpreal& z3, const std::function<mpreal(int)>& lg)> f; };
+	auto mkJob = [&](const std::string& name, std::vector<Spec> specs, int dg, bool val, const std::string& expect,
+		std::function<mpreal(const mpreal&, const mpreal&, const std::function<mpreal(int)>&)> plant = nullptr)
+	{
+		Job J; J.name = name; J.val = val; J.expect = expect; J.dg = dg;
+		for (auto& s : specs) J.labels.push_back(s.label);
+		J.cols = [=](int d)
+		{
+			mpreal::set_default_prec(mpfr::digits2bits(d));
+			const mpreal pi = mpfr::const_pi();
+			std::map<int, mpreal> cache;
+			std::function<mpreal(int)> lg = [&](int p) { auto it = cache.find(p); if (it == cache.end()) it = cache.emplace(p, mpfr::log(mpreal(p))).first; return it->second; };
+			const mpreal z3 = plant ? plant(pi, mpreal(0), lg) : zetaVal(3); // plant: replacement value for zeta(3) in every column
+			Vec v;
+			for (size_t i = 0; i < specs.size(); ++i) v.push_back(specs[i].f(pi, z3, lg));
+			return v;
+		};
+		J.est = model((int)specs.size(), dg);
+		return J;
+	};
+	using LG = std::function<mpreal(int)>;
+	auto z3Spec = Spec{ "zeta(3)", [](const mpreal&, const mpreal& z3, const LG&) { return z3; } };
+	auto pi3Spec = Spec{ "pi^3", [](const mpreal& pi, const mpreal&, const LG&) { return pi * pi * pi; } };
+	auto L1specs = [&]()
+	{
+		std::vector<Spec> s = { z3Spec, pi3Spec };
+		for (int p : primesBelow(100))
+		{
+			s.push_back({ "pi^2*log" + std::to_string(p), [=](const mpreal& pi, const mpreal&, const LG& lg) { return pi * pi * lg(p); } });
+			s.push_back({ "log" + std::to_string(p) + "^3", [=](const mpreal&, const mpreal&, const LG& lg) { mpreal l = lg(p); return l * l * l; } });
+		}
+		return s;
+	};
+	auto L2specs = [&](bool withPi)
+	{
+		std::vector<Spec> s = { z3Spec, pi3Spec };
+		const auto ps = primesBelow(14);
+		for (int p : ps) s.push_back({ "pi^2*log" + std::to_string(p), [=](const mpreal& pi, const mpreal&, const LG& lg) { return pi * pi * lg(p); } });
+		for (size_t i = 0; i < ps.size(); ++i) for (size_t j = i; j < ps.size(); ++j) for (size_t k = j; k < ps.size(); ++k)
+		{
+			const int a = ps[i], b = ps[j], c = ps[k];
+			s.push_back({ "log" + std::to_string(a) + "*log" + std::to_string(b) + "*log" + std::to_string(c), [=](const mpreal&, const mpreal&, const LG& lg) { return lg(a) * lg(b) * lg(c); } });
+		}
+		if (withPi)
+			for (size_t i = 0; i < ps.size(); ++i) for (size_t j = i; j < ps.size(); ++j)
+			{
+				const int a = ps[i], b = ps[j];
+				s.push_back({ "pi*log" + std::to_string(a) + "*log" + std::to_string(b), [=](const mpreal& pi, const mpreal&, const LG& lg) { return pi * lg(a) * lg(b); } });
+			}
+		return s;
+	};
+	auto L3specs = [&](int p)
+	{
+		std::vector<Spec> s;
+		for (int k = 0; k <= 1; ++k) for (int i = 0; i <= 5; ++i) for (int j = 0; i + j <= 5; ++j)
+		{
+			std::string lab = (i ? "pi^" + std::to_string(i) : std::string()) + (j ? std::string(i ? "*" : "") + "L" + std::to_string(p) + "^" + std::to_string(j) : std::string()) + (k ? std::string(i || j ? "*" : "") + "z3" : std::string());
+			if (lab.empty()) lab = "1";
+			s.push_back({ lab, [=](const mpreal& pi, const mpreal& z3, const LG& lg) { mpreal t = ipow(pi, i) * ipow(lg(p), j); if (k) t *= z3; return t; } });
+		}
+		// put a z3-containing column first so a planted replacement can use index 0
+		std::stable_sort(s.begin(), s.end(), [](const Spec& a, const Spec& b) { return (a.label.find("z3") != std::string::npos) > (b.label.find("z3") != std::string::npos); });
+		return s;
+	};
+	// validations
+	if (!noVal)
+	{
+		{
+			auto s = L1specs(); s.push_back({ "Li3(1/2)", [=](const mpreal&, const mpreal&, const LG&) { return li3half(mpreal::get_default_prec() / 3.32); } });
+			jobs.push_back(mkJob("V1 L1 + Li3(1/2) column", s, digitsV, true, "24 Li3(1/2) = 21 z3 - 2 pi^2 log2 + 4 log2^3"));
+		}
+		jobs.push_back(mkJob("V2 L1 with z3 := w = 3pi^2 log7 - 5 log^3 11 + pi^3/7", L1specs(), digitsV, true, "7w - 21 pi^2 log7 + 35 log11^3 - pi^3",
+			[](const mpreal& pi, const mpreal&, const LG& lg) { return 3 * pi * pi * lg(7) - 5 * lg(11) * lg(11) * lg(11) + pi * pi * pi / 7; }));
+		jobs.push_back(mkJob("V3 L2b with z3 := w = pi^2 log3 + 2 log3 log5 log13 - pi log2 log7/3", L2specs(true), digitsV, true, "3w - 3pi^2 log3 - 6 log3 log5 log13 + pi log2 log7",
+			[](const mpreal& pi, const mpreal&, const LG& lg) { return pi * pi * lg(3) + 2 * lg(3) * lg(5) * lg(13) - pi * lg(2) * lg(7) / 3; }));
+		jobs.push_back(mkJob("V4 L3 p=97 with z3 := w = (pi^2 log97 - 3 log^4 97)/(pi+1)", L3specs(97), digitsV, true, "(pi+1) w - pi^2 log97 + 3 log97^4",
+			[](const mpreal& pi, const mpreal&, const LG& lg) { const mpreal l = lg(97); return (pi * pi * l - 3 * l * l * l * l) / (pi + 1); }));
+	}
+	jobs.push_back(mkJob("L1 weight-3 linear, p<100", L1specs(), digits, false, ""));
+	jobs.push_back(mkJob("L2a weight-3 products p<=13", L2specs(false), digits, false, ""));
+	if (!noL2b) jobs.push_back(mkJob("L2b = L2a + pi*log*log", L2specs(true), digits, false, ""));
+	for (int p : primesBelow(100)) if (p != 2) jobs.push_back(mkJob("L3 p=" + std::to_string(p), L3specs(p), digits, false, ""));
+	{
+		std::vector<Spec> s = { { "zeta(5)", [](const mpreal&, const mpreal&, const LG&) { return zetaVal(5); } },
+			{ "pi^2*z3", [](const mpreal& pi, const mpreal& z3, const LG&) { return pi * pi * z3; } } };
+		for (int p : primesBelow(32))
+		{
+			const std::string P = std::to_string(p);
+			s.push_back({ "z3*log" + P + "^2", [=](const mpreal&, const mpreal& z3, const LG& lg) { return z3 * lg(p) * lg(p); } });
+			s.push_back({ "pi^4*log" + P, [=](const mpreal& pi, const mpreal&, const LG& lg) { return ipow(pi, 4) * lg(p); } });
+			s.push_back({ "pi^2*log" + P + "^3", [=](const mpreal& pi, const mpreal&, const LG& lg) { return pi * pi * ipow(lg(p), 3); } });
+			s.push_back({ "log" + P + "^5", [=](const mpreal&, const mpreal&, const LG& lg) { return ipow(lg(p), 5); } });
+		}
+		jobs.push_back(mkJob("L4 weight-5 restricted, p<=31", s, digits, false, ""));
+	}
+	if (onlyEnv)
+	{
+		std::vector<std::string> only; { std::stringstream ss(onlyEnv); std::string t; while (std::getline(ss, t, ',')) only.push_back(t); }
+		std::vector<Job> keep;
+		for (auto& J : jobs) { bool k = J.val; for (auto& o : only) if (J.name.find(o) != std::string::npos) k = true; if (k) keep.push_back(J); }
+		jobs = keep;
+	}
+	double tot = 0, mx = 0; int nprod = 0;
+	for (auto& J : jobs) if (!J.val) { tot += J.est; mx = std::max(mx, J.est); ++nprod; }
+	std::cout << "JOBS: " << nprod << " production (+" << (jobs.size() - nprod) << " validations); model CPU " << tot / 3600 << " h, wall on " << nThreads << " threads ~ " << std::max(tot / nThreads, mx) / 3600 << " h (longest " << mx / 60 << " min)" << std::endl;
+	for (auto& J : jobs) if (!J.val) std::cout << "  " << J.name << ": n=" << J.labels.size() << " est " << J.est / 60 << " min" << std::endl;
+	if (countOnly) { std::cout << "COUNT_ONLY: done" << std::endl; return; }
+
+	std::stable_sort(jobs.begin(), jobs.end(), [](const Job& a, const Job& b) { return a.val != b.val ? a.val : a.est > b.est; });
+	std::mutex mtx; std::atomic<size_t> next{ 0 };
+	int nReal = 0, nSpur = 0, nNone = 0, vFail = 0;
+	mpreal minNb; bool haveNb = false; std::string minNbJob;
+	std::vector<std::thread> th;
+	for (unsigned t = 0; t < nThreads; ++t)
+		th.emplace_back([&]()
+			{
+				for (size_t kk; (kk = next++) < jobs.size();)
+				{
+					const Job& J = jobs[kk];
+					const auto t0 = std::chrono::steady_clock::now();
+					Vec v = J.cols(J.dg);
+					mpreal::set_default_prec(mpfr::digits2bits(J.dg));
+					const PslqResult r = pslq(v);
+					const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+					if (r.status == PslqResult::Status::Found)
+					{
+						const int d2 = std::min(2 * J.dg, 9500);
+						bool verified = false;
+						if (d2 > J.dg)
+						{
+							Vec w = J.cols(d2);
+							mpreal::set_default_prec(mpfr::digits2bits(d2));
+							mpreal s = 0; for (size_t i = 0; i < w.size(); ++i) s += r.relation[i] * w[i];
+							verified = mpfr::abs(s) < mpfr::pow(mpreal(10), -0.9 * d2);
+						}
+						std::string out = std::string(J.val ? "VALIDATION " : "") + (verified ? "FOUND [REAL" : "FOUND [SPURIOUS") + "] (check at " + std::to_string(d2) + " digits) [" + J.name + "] n=" + std::to_string(v.size()) + " [" + std::to_string(secs) + " s]: " + hyp::relString(r.relation, J.labels) + " = 0" + (J.val ? "   (expected: " + J.expect + ")" : std::string());
+						std::lock_guard<std::mutex> lk(mtx);
+						if (J.val) { if (!verified) ++vFail; } else (verified ? nReal : nSpur) += 1;
+						std::cout << out << std::endl;
+					}
+					else
+					{
+						std::lock_guard<std::mutex> lk(mtx);
+						if (J.val) ++vFail; else { ++nNone; if (!haveNb || r.normBound < minNb) { minNb = r.normBound; haveNb = true; minNbJob = J.name; } }
+						std::cout << (J.val ? "VALIDATION FAIL " : "") << "NONE [" << J.name << "] n=" << v.size() << " digits=" << J.dg << " normBound=" << r.normBound.toString("%.3Re") << " [" << secs << " s]" << std::endl;
+					}
+				}
+			});
+	for (auto& t : th) t.join();
+	std::cout << "\n===== SUMMARY: validation failures " << vFail << ", REAL " << nReal << ", spurious " << nSpur << ", none " << nNone << "; min normBound " << (haveNb ? minNb.toString("%.3Re") + " at [" + minNbJob + "]" : std::string("-")) << "; total elapsed " << elapsed() << " s =====" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}

@@ -12,6 +12,7 @@
 ## エージェントの役割
 - **メインセッション（リード, Opus/Fable）：** ユーザーと対話して、研究方針と実験を決める。詳細は下記の `doc/research/lead.md` を参照。
 - **zeta-coder（Sonnet）：** 実装と短い試し実行を担当する。定義は `.claude/agents/zeta-coder.md`。
+- **zeta-strategist（Fable 5.2, effort max）：** 探索のアイデアを出す参謀役だけを担当する（コードは書かず、計算も実行しない）。定義は `.claude/agents/zeta-strategist.md`。オーケストレーション（実験の決定・依頼・本番実行・解釈）は引き続きリード（Opus 5.5）が担う。
 
 ## ビルド
 ```

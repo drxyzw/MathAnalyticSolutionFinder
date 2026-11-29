@@ -8951,7 +8951,10 @@ void test_pslq_zeta_transcendental_coeff_sweep(int digits)
 	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
 	const unsigned nThreads = (unsigned)std::max(1L, envInt("ZETA_TC_THREADS", 10));
 	digits = (int)envInt("ZETA_TC_DIGITS", digits);
-	const int digitsV = (int)envInt("ZETA_TC_DIGITS_V", 1200), nCapS = (int)envInt("ZETA_TC_SNMAX", 70);
+	const int digitsV = (int)envInt("ZETA_TC_DIGITS_V", 1200), nCapS = (int)envInt("ZETA_TC_SNMAX", 60), nCapP = (int)envInt("ZETA_TC_PNMAX", 50), nCapPH = (int)envInt("ZETA_TC_PHNMAX", 50);
+	const bool t01Big = envInt("ZETA_TC_T01_BIG", 1) != 0; // T01 for Zsets with >= 4 elements
+	const double partHours = (double)envInt("ZETA_TC_PART_MINUTES", 130) / 60.0;
+	auto rOf = [](size_t zs, int cap) { int r = 1; while ((2 * (r + 1) + 1) * (2 * (r + 1) + 1) * (int)zs <= cap) ++r; return r; };
 	const int parts = (int)envInt("ZETA_TC_PARTS", 1), part = (int)envInt("ZETA_TC_PART", 1);
 	const long from = envInt("ZETA_TC_FROM", 0), to = envInt("ZETA_TC_TO", -1), stride = std::max(1L, envInt("ZETA_TC_STRIDE", 1));
 	const bool countOnly = envInt("ZETA_TC_COUNT_ONLY", 0) != 0, noVal = envInt("ZETA_TC_NOVAL", 0) != 0, valAll = envInt("ZETA_TC_VAL", 0) != 0;
@@ -8965,7 +8968,20 @@ void test_pslq_zeta_transcendental_coeff_sweep(int digits)
 	for (auto& f : fams) std::cout << " " << f;
 	std::cout << "; SNMAX " << nCapS << "; part " << part << "/" << parts << " (FROM " << from << " TO " << to << " STRIDE " << stride << ")" << std::endl;
 
-	const std::vector<std::vector<int>> zsets = { {0,3,5}, {0,3,7}, {0,5,7}, {3,5,7}, {0,3,5,7}, {3,5,7,9} };
+	// all subsets of {1,z3,z5,z7,z9} of size 2..4 containing at least one zeta, plus the full 5-element set
+	std::vector<std::vector<int>> zsets;
+	{
+		const int base[5] = { 0, 3, 5, 7, 9 };
+		for (int mask = 1; mask < 32; ++mask)
+		{
+			std::vector<int> z; for (int i = 0; i < 5; ++i) if (mask >> i & 1) z.push_back(base[i]);
+			if (z.size() < 2 || (z.size() == 1)) continue;
+			if (z.size() == 2 && z[0] == 0 && false) continue;
+			bool anyZ = false; for (int x : z) if (x) anyZ = true;
+			if (anyZ) zsets.push_back(z);
+		}
+		std::stable_sort(zsets.begin(), zsets.end(), [](const std::vector<int>& a, const std::vector<int>& b) { return a.size() < b.size(); });
+	}
 	auto zname = [](const std::vector<int>& z) { std::string s = "{"; for (size_t i = 0; i < z.size(); ++i) s += (i ? "," : "") + (z[i] ? "z" + std::to_string(z[i]) : std::string("1")); return s + "}"; };
 	std::vector<Job> jobs;
 	auto add = [&](const std::string& fam, const std::vector<int>& zs, const std::vector<int>& gens, int qd, const std::vector<std::vector<int>>& mono)
@@ -8994,17 +9010,20 @@ void test_pslq_zeta_transcendental_coeff_sweep(int digits)
 			}
 	for (int a = 0; a < 9; ++a) for (int b = a + 1; b < 9; ++b)
 	{
-		if (fams.count("P")) for (auto& zs : zsets) add("P", zs, { a, b }, 1, grid(2, zs.size() == 3 ? std::vector<int>{ -2, -1, 0, 1, 2 } : std::vector<int>{ -1, 0, 1, 2 }));
-		if (fams.count("PH")) for (auto& zs : zsets) if (zs.size() == 3) add("PH", zs, { a, b }, 2, grid(2, { -2, -1, 0, 1, 2 }));
+		auto rng = [](int r) { std::vector<int> v; for (int x = -r; x <= r; ++x) v.push_back(x); return v; };
+		if (fams.count("P")) for (auto& zs : zsets) add("P", zs, { a, b }, 1, grid(2, rng(rOf(zs.size(), nCapP))));
+		if (fams.count("PH")) for (auto& zs : zsets) add("PH", zs, { a, b }, 2, grid(2, rng(rOf(zs.size(), nCapPH))));
 	}
 	for (int a = 0; a < 9; ++a) for (int b = a + 1; b < 9; ++b) for (int c = b + 1; c < 9; ++c)
 	{
-		if (fams.count("T01")) for (auto& zs : zsets) add("T01", zs, { a, b, c }, 1, grid(3, { 0, 1 }));
+		if (fams.count("T01")) for (auto& zs : zsets) { if (!t01Big && zs.size() >= 4) continue; add("T01", zs, { a, b, c }, 1, grid(3, { 0, 1 })); }
 		if (fams.count("T3")) for (auto& zs : zsets) if (zs.size() == 3) add("T3", zs, { a, b, c }, 1, grid(3, { -1, 0, 1 }));
 	}
 	std::map<std::string, std::pair<int, double>> famStat;
 	double total = 0;
 	for (auto& J : jobs) { famStat[J.family].first++; famStat[J.family].second += J.est; total += J.est; }
+	std::cout << "ZSETS " << zsets.size() << ":"; for (auto& z : zsets) std::cout << " " << zname(z); std::cout << std::endl;
+	std::cout << "PARTS NEEDED for <= " << partHours << " h wall each on " << nThreads << " threads: " << std::ceil(total / nThreads / 3600 / partHours) << " (use ZETA_TC_PARTS=<that>, ZETA_TC_PART=1..)" << std::endl;
 	std::cout << "TOTAL JOBS " << jobs.size() << ", model CPU " << total / 3600 << " h (wall on " << nThreads << " threads ~ " << total / nThreads / 3600 << " h)" << std::endl;
 	for (auto& kv : famStat) std::cout << "  family " << kv.first << ": " << kv.second.first << " jobs, model CPU " << kv.second.second / 3600 << " h" << std::endl;
 

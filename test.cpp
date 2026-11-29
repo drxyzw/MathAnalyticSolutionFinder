@@ -7678,3 +7678,267 @@ void test_pslq_zeta_pochhammer_cyclotomic(int digits, std::vector<int> weights)
 	std::cout << "; total elapsed " << elapsed() << " s =====" << std::endl;
 	mpreal::set_default_prec(savedPrec);
 }
+
+// ===== Chowla-Milnor numerical check: Hurwitz zeta values zeta(k, a/q) =====
+namespace cm
+{
+	// c_j = B_{2j}/(2j)! for j=1..J at the current default precision; cached per precision.
+	const std::vector<mpreal>& bernoulliOverFactorial(int J)
+	{
+		static std::mutex mu;
+		static std::map<mp_prec_t, std::vector<mpreal>> cache;
+		static std::vector<mpz_class> T; // tangent numbers T[1..]
+		std::lock_guard<std::mutex> lk(mu);
+		const mp_prec_t prec = mpreal::get_default_prec();
+		auto& v = cache[prec];
+		if ((int)v.size() >= J) return v;
+		const int Jn = std::max(J, 2 * (int)v.size()) + 8;
+		if ((int)T.size() <= Jn)
+		{
+			T.assign(Jn + 1, mpz_class(0));
+			T[1] = 1;
+			for (int k = 2; k <= Jn; ++k) T[k] = (k - 1) * T[k - 1];
+			for (int k = 2; k <= Jn; ++k) for (int j = k; j <= Jn; ++j) T[j] = (j - k) * T[j - 1] + (j - k + 2) * T[j];
+		}
+		v.clear();
+		mpz_class fact = 1; // (2j)!
+		for (int j = 1; j <= Jn; ++j)
+		{
+			fact *= (2 * j - 1) * (2 * j);
+			mpz_class p4; mpz_ui_pow_ui(p4.get_mpz_t(), 4, j);
+			mpz_class num = 2 * j * T[j], den = p4 * (p4 - 1) * fact;
+			mpreal c = mpreal(num.get_mpz_t(), prec) / mpreal(den.get_mpz_t(), prec);
+			if ((j - 1) % 2) c = -c;
+			v.push_back(c);
+		}
+		return v;
+	}
+	// Hurwitz zeta(s, x), integer s>=2, 0<x<=1, Euler-Maclaurin, at the current default precision.
+	mpreal hurwitz(int s, const mpreal& x)
+	{
+		const int D = (int)std::floor(mpreal::get_default_prec() / 3.3219280948873623);
+		const long N = 2L * D + 20;
+		mpreal sum = 0;
+		for (long n = 0; n < N; ++n)
+		{
+			mpreal inv = mpreal(1) / (x + n), t = inv;
+			for (int i = 1; i < s; ++i) t *= inv;
+			sum += t;
+		}
+		const mpreal y = x + N, iy = mpreal(1) / y;
+		mpreal ys = iy; for (int i = 1; i < s; ++i) ys *= iy;     // y^-s
+		sum += ys * y / (s - 1) + ys / 2;
+		const int Jmax = (int)(0.4 * D) + 100;
+		const auto& c = bernoulliOverFactorial(Jmax);
+		const mpreal eps = mpfr::pow(mpreal(10), -(D + 5));
+		mpreal rising = s, pw = ys * iy; // j=1: s * y^{-s-1}
+		const mpreal iy2 = iy * iy;
+		for (int j = 1; j <= Jmax; ++j)
+		{
+			const mpreal term = c[j - 1] * rising * pw;
+			sum += term;
+			if (mpfr::abs(term) < eps) return sum;
+			rising *= mpreal(s + 2 * j - 1) * (s + 2 * j);
+			pw *= iy2;
+		}
+		throw std::runtime_error("hurwitz: Euler-Maclaurin did not converge");
+	}
+	int jacobi(long a, long n) // n odd positive
+	{
+		a %= n; if (a < 0) a += n;
+		int r = 1;
+		while (a)
+		{
+			while (a % 2 == 0) { a /= 2; if (n % 8 == 3 || n % 8 == 5) r = -r; }
+			std::swap(a, n);
+			if (a % 4 == 3 && n % 4 == 3) r = -r;
+			a %= n;
+		}
+		return n == 1 ? r : 0;
+	}
+	int kronecker(long D, long n) // n >= 1
+	{
+		int r = 1;
+		while (n % 2 == 0) { n /= 2; if (D % 2 == 0) return 0; const long m = ((D % 8) + 8) % 8; if (m == 3 || m == 5) r = -r; }
+		return r * jacobi(D, n);
+	}
+	bool isFundamental(int D)
+	{
+		if (D % 4 == 1) { for (int p = 2; p * p <= D; ++p) if (D % (p * p) == 0) return false; return D > 1; }
+		if (D % 4 == 0) { const int m = D / 4; if (m % 4 != 2 && m % 4 != 3) return false; for (int p = 2; p * p <= m; ++p) if (m % (p * p) == 0) return false; return true; }
+		return false;
+	}
+}
+
+void test_pslq_chowla_milnor(int digits, int qMax, std::vector<int> weights)
+{
+	using Vec = std::vector<mpreal>;
+	using bbp::zetaVal;
+	std::cout.precision(30);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("ZETA_CM_THREADS", 10));
+	digits = (int)envInt("ZETA_CM_DIGITS", digits);
+	qMax = (int)envInt("ZETA_CM_QMAX", qMax);
+	const int maxPhiA = (int)envInt("ZETA_CM_MAXPHI_A", 1000), maxQB = (int)envInt("ZETA_CM_MAXQ_B", qMax), maxD = (int)envInt("ZETA_CM_MAXD", 60), minQ = (int)envInt("ZETA_CM_MINQ", 3);
+	const bool both = envInt("ZETA_CM_BOTH", 0) != 0, noVal = envInt("ZETA_CM_NOVAL", 0) != 0, countOnly = envInt("ZETA_CM_COUNT_ONLY", 0) != 0;
+	const int digitsV = (int)envInt("ZETA_CM_DIGITS_V", 1500);
+	const char* onlyEnv = std::getenv("ZETA_CM_ONLY"); // e.g. "A1:5:3,B:7:3,D:5:3"
+	const auto savedPrec = mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	std::cout << "OUTPUT FILE (redirect stdout): results/chowla_milnor_" << digits << "digits.txt" << std::endl;
+	std::cout << "Chowla-Milnor check, Hurwitz zeta(k,a/q) via Euler-Maclaurin; q in [" << minQ << "," << qMax << "], weights";
+	for (int k : weights) std::cout << " " << k;
+	std::cout << "; digits " << digits << "; A1 = {zeta(k,a/q), gcd=1} + {1} (covers A; set ZETA_CM_BOTH=1 to also run A), maxPhiA=" << maxPhiA << "; B = even parts + {1, pi^k}, q<=" << maxQB
+		<< "; D = {L(k,chi_D), zeta(k), pi^k, sqrt(D) pi^k, 1} for fundamental D<=" << maxD << std::endl;
+
+	struct Job { std::string kind; int q, k; bool val = false; std::string name, expect; int dg = 0; std::function<Vec(int)> cols; std::vector<std::string> labels; double est = 0; };
+	std::vector<Job> jobs;
+	auto coprimeList = [](int q) { std::vector<int> r; for (int a = 1; a < q; ++a) if (std::gcd(a, q) == 1) r.push_back(a); return r; };
+	auto model = [&](int n, int dg) { return 80.0 * std::pow(n / 50.0, 3.0) * std::pow(dg / 2500.0, 2.5); };
+	auto hz = [](int k, int a, int q) { return cm::hurwitz(k, mpreal(a) / q); };
+	auto mkA = [&](const std::string& kind, int q, int k, bool withOne, bool val, const std::string& nm, const std::string& expect, int dg, bool addZ)
+	{
+		Job J; J.kind = kind; J.q = q; J.k = k; J.val = val; J.name = nm; J.expect = expect; J.dg = dg;
+		const auto as = coprimeList(q);
+		if (addZ) J.labels.push_back("zeta(" + std::to_string(k) + ")");
+		for (int a : as) J.labels.push_back("H(" + std::to_string(k) + "," + std::to_string(a) + "/" + std::to_string(q) + ")");
+		if (withOne) J.labels.push_back("1");
+		J.cols = [=](int d) { mpreal::set_default_prec(mpfr::digits2bits(d)); Vec v; if (addZ) v.push_back(zetaVal(k)); for (int a : as) v.push_back(hz(k, a, q)); if (withOne) v.push_back(1); return v; };
+		J.est = model((int)J.labels.size(), dg);
+		return J;
+	};
+	// validations
+	if (!noVal)
+	{
+		jobs.push_back(mkA("V1", 5, 3, false, true, "V1 q=5 k=3: {zeta(3), H(3,a/5), a=1..4}", "sum_a H(3,a/5) = 124 zeta(3)", digitsV, true));
+		{
+			Job J; J.kind = "V2"; J.q = 4; J.k = 3; J.val = true; J.name = "V2 q=4 k=3: {H(3,1/4), H(3,3/4), pi^3}"; J.expect = "H(3,1/4)-H(3,3/4) = 2 pi^3"; J.dg = digitsV;
+			J.labels = { "H(3,1/4)", "H(3,3/4)", "pi^3" };
+			J.cols = [=](int d) { mpreal::set_default_prec(mpfr::digits2bits(d)); const mpreal pi = mpfr::const_pi(); return Vec{ cm::hurwitz(3, mpreal(1) / 4), cm::hurwitz(3, mpreal(3) / 4), pi * pi * pi }; };
+			jobs.push_back(J);
+		}
+		{
+			Job J; J.kind = "V3"; J.q = 3; J.k = 3; J.val = true; J.name = "V3 q=3 k=3: {H(3,1/3), H(3,2/3), pi^3/sqrt3}"; J.expect = "H(3,1/3)-H(3,2/3) = 4 pi^3/(3 sqrt3)"; J.dg = digitsV;
+			J.labels = { "H(3,1/3)", "H(3,2/3)", "pi^3/sqrt3" };
+			J.cols = [=](int d) { mpreal::set_default_prec(mpfr::digits2bits(d)); const mpreal pi = mpfr::const_pi(); return Vec{ cm::hurwitz(3, mpreal(1) / 3), cm::hurwitz(3, mpreal(2) / 3), pi * pi * pi / mpfr::sqrt(mpreal(3)) }; };
+			jobs.push_back(J);
+		}
+		{
+			Job J; J.kind = "V4"; J.q = 4; J.k = 2; J.val = true; J.name = "V4 weight 2: {H(2,1/4), pi^2, G}"; J.expect = "H(2,1/4) = pi^2 + 8G"; J.dg = digitsV;
+			J.labels = { "H(2,1/4)", "pi^2", "G" };
+			J.cols = [=](int d) { mpreal::set_default_prec(mpfr::digits2bits(d)); const mpreal pi = mpfr::const_pi(); return Vec{ cm::hurwitz(2, mpreal(1) / 4), pi * pi, mpfr::const_catalan() }; };
+			jobs.push_back(J);
+		}
+	}
+	for (int k : weights)
+	{
+		for (int q = minQ; q <= qMax; ++q)
+		{
+			const int phi = (int)coprimeList(q).size();
+			if (phi + 1 <= maxPhiA)
+			{
+				jobs.push_back(mkA("A1", q, k, true, false, "A1 q=" + std::to_string(q) + " k=" + std::to_string(k), "", digits, false));
+				if (both) jobs.push_back(mkA("A", q, k, false, false, "A q=" + std::to_string(q) + " k=" + std::to_string(k), "", digits, false));
+			}
+			if (q <= maxQB)
+			{
+				Job J; J.kind = "B"; J.q = q; J.k = k; J.name = "B q=" + std::to_string(q) + " k=" + std::to_string(k); J.dg = digits;
+				std::vector<int> half; for (int a : coprimeList(q)) if (2 * a < q) half.push_back(a);
+				for (int a : half) J.labels.push_back("E(" + std::to_string(a) + "/" + std::to_string(q) + ")");
+				J.labels.push_back("1"); J.labels.push_back("pi^" + std::to_string(k));
+				J.cols = [=](int d) { mpreal::set_default_prec(mpfr::digits2bits(d)); Vec v; for (int a : half) v.push_back(hz(k, a, q) + hz(k, q - a, q)); v.push_back(1); v.push_back(mpfr::pow(mpfr::const_pi(), mpreal(k))); return v; };
+				J.est = model((int)J.labels.size(), digits);
+				jobs.push_back(J);
+			}
+		}
+		for (int D = 5; D <= maxD; ++D)
+		{
+			if (!cm::isFundamental(D)) continue;
+			Job J; J.kind = "D"; J.q = D; J.k = k; J.name = "D D=" + std::to_string(D) + " k=" + std::to_string(k); J.dg = digits;
+			J.labels = { "L(" + std::to_string(k) + ",chi_" + std::to_string(D) + ")", "zeta(" + std::to_string(k) + ")", "pi^" + std::to_string(k), "sqrt" + std::to_string(D) + "*pi^" + std::to_string(k), "1" };
+			J.cols = [=](int d)
+			{
+				mpreal::set_default_prec(mpfr::digits2bits(d));
+				mpreal L = 0;
+				for (int a = 1; a < D; ++a) { const int ch = cm::kronecker(D, a); if (ch) L += ch * cm::hurwitz(k, mpreal(a) / D); }
+				L /= mpfr::pow(mpreal(D), mpreal(k));
+				const mpreal pk = mpfr::pow(mpfr::const_pi(), mpreal(k));
+				return Vec{ L, zetaVal(k), pk, mpfr::sqrt(mpreal(D)) * pk, mpreal(1) };
+			};
+			J.est = model(5, digits) + 5; // dominated by Hurwitz evaluation
+			jobs.push_back(J);
+		}
+	}
+	if (onlyEnv)
+	{
+		std::set<std::string> only; { std::stringstream ss(onlyEnv); std::string t; while (std::getline(ss, t, ',')) only.insert(t); }
+		std::vector<Job> keep;
+		for (auto& J : jobs) if (J.val || only.count(J.kind + ":" + std::to_string(J.q) + ":" + std::to_string(J.k))) keep.push_back(J);
+		jobs = keep;
+	}
+	std::map<std::string, int> perKind; double totalEst = 0, maxEst = 0;
+	for (auto& J : jobs) if (!J.val) { ++perKind[J.kind]; totalEst += J.est; maxEst = std::max(maxEst, J.est); }
+	std::cout << "JOBS:"; for (auto& kv : perKind) std::cout << " " << kv.first << "=" << kv.second;
+	std::cout << "; model CPU estimate " << totalEst / 3600 << " h (wall on " << nThreads << " threads ~ " << std::max(totalEst / nThreads, maxEst) / 3600 << " h, longest job " << maxEst / 60 << " min)" << std::endl;
+	if (countOnly) { std::cout << "COUNT_ONLY: done" << std::endl; return; }
+
+	// Hurwitz sanity checks
+	if (!noVal)
+	{
+		mpreal::set_default_prec(mpfr::digits2bits(digitsV));
+		const mpreal pi = mpfr::const_pi(), z3 = zetaVal(3);
+		auto lg = [](const mpreal& x) { return x == 0 ? std::string("exact 0") : "1e" + std::to_string((int)std::floor(mpfr::log10(mpfr::abs(x)).toDouble())); };
+		std::cout << "Hurwitz checks at " << digitsV << " digits (residuals): z(3,1/2)-7z3 " << lg(cm::hurwitz(3, mpreal(1) / 2) - 7 * z3)
+			<< "; z(3,1/4)+z(3,3/4)-56z3 " << lg(cm::hurwitz(3, mpreal(1) / 4) + cm::hurwitz(3, mpreal(3) / 4) - 56 * z3)
+			<< "; z(3,1/4)-z(3,3/4)-2pi^3 " << lg(cm::hurwitz(3, mpreal(1) / 4) - cm::hurwitz(3, mpreal(3) / 4) - 2 * pi * pi * pi)
+			<< "; z(3,1/3)-z(3,2/3)-4pi^3/(3sqrt3) " << lg(cm::hurwitz(3, mpreal(1) / 3) - cm::hurwitz(3, mpreal(2) / 3) - 4 * pi * pi * pi / (3 * mpfr::sqrt(mpreal(3)))) << std::endl;
+	}
+	std::sort(jobs.begin(), jobs.end(), [](const Job& a, const Job& b) { return a.val != b.val ? a.val : a.est > b.est; });
+	std::mutex mtx; std::atomic<size_t> next{ 0 };
+	int nReal = 0, nSpur = 0, nNone = 0, vFail = 0;
+	mpreal minNb; bool haveNb = false; std::string minNbJob;
+	std::vector<std::thread> th;
+	for (unsigned t = 0; t < nThreads; ++t)
+		th.emplace_back([&]()
+			{
+				for (size_t kk; (kk = next++) < jobs.size();)
+				{
+					const Job& J = jobs[kk];
+					const auto t0 = std::chrono::steady_clock::now();
+					std::string out; bool ok = true;
+					try
+					{
+						Vec v = J.cols(J.dg);
+						mpreal::set_default_prec(mpfr::digits2bits(J.dg));
+						const PslqResult r = pslq(v);
+						const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+						if (r.status == PslqResult::Status::Found)
+						{
+							const int d2 = 2 * J.dg;
+							Vec w = J.cols(d2);
+							mpreal::set_default_prec(mpfr::digits2bits(d2));
+							mpreal s = 0; for (size_t i = 0; i < w.size(); ++i) s += r.relation[i] * w[i];
+							const bool verified = mpfr::abs(s) < mpfr::pow(mpreal(10), -0.9 * d2);
+							out = std::string(J.val ? "VALIDATION " : "") + (verified ? "FOUND [REAL" : "FOUND [SPURIOUS") + "] (check at " + std::to_string(d2) + " digits) [" + J.name + "] n=" + std::to_string(v.size()) + " [" + std::to_string(secs) + " s]: " + hyp::relString(r.relation, J.labels) + " = 0" + (J.val ? "   (expected: " + J.expect + ")" : std::string());
+							std::lock_guard<std::mutex> lk(mtx);
+							if (J.val) { if (!verified) ++vFail; } else (verified ? nReal : nSpur) += 1;
+							std::cout << out << std::endl;
+						}
+						else
+						{
+							out = std::string(J.val ? "VALIDATION FAIL " : "") + "NONE [" + J.name + "] n=" + std::to_string(v.size()) + " digits=" + std::to_string(J.dg) + " normBound=" + r.normBound.toString("%.3Re") + " [" + std::to_string(secs) + " s]";
+							std::lock_guard<std::mutex> lk(mtx);
+							if (J.val) ++vFail; else { ++nNone; if (!haveNb || r.normBound < minNb) { minNb = r.normBound; haveNb = true; minNbJob = J.name; } }
+							std::cout << out << std::endl;
+						}
+					}
+					catch (const std::exception& e) { std::lock_guard<std::mutex> lk(mtx); std::cout << "ERROR [" << J.name << "]: " << e.what() << std::endl; ++vFail; }
+					(void)ok;
+				}
+			});
+	for (auto& t : th) t.join();
+	std::cout << "\n===== SUMMARY: validation failures/errors " << vFail << ", REAL " << nReal << ", spurious " << nSpur << ", none " << nNone << "; min normBound " << (haveNb ? minNb.toString("%.3Re") + " at [" + minNbJob + "]" : std::string("-")) << "; total elapsed " << elapsed() << " s =====" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}

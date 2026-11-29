@@ -1,0 +1,35 @@
+OUTPUT FILE (redirect stdout): results/zeta_harmonic_tower_w5_asym_2000digits.txt
+Weight-5 harmonic tower for asymmetric kernels + Sun (5.30)/(5.28) checks; PSLQ m2l 2000 digits, hits verified at 2x
+[job 1] V(5.28) Sun weight 4, kernel d3^2 z=1/729: P(3H_{2k-1}-2H_{k-1}) - (1276k^2-844k+139)/(4k-2) -> pi^4/15 (11 columns, detection ~1e145)
+   HIT [REAL] 1*pi4 + 30*T1_1 + -45*T1_2 + -270*S(5,1;j0) + 930*S(5,1;j1) + 2055*S(5,1;j2) + 270*S(4,2;j0) = 0 (peels 2, first trivial/basis-only: 1*S(5,1;j2) + 1*S(4,2;j1) + -2*S(4,2;j2))
+   job elapsed 24.8734939160000010360818123445 s; total 24.8743079219999998485945980065 s
+[job 0] V(5.30) Sun, kernel d3^2 z=1/729, D=n^4(2n-1): expect 1316 zeta5 with H^(2)_{3k},H^(2)_k coefficients ratio 99:-757 (11 columns, detection ~1e145)
+   HIT [REAL] -4*zeta5 + 1*T2_1 + -3*T2_3 + -24*S(6,1;j0) + 91*S(6,1;j1) + 364*S(6,1;j2) + -180*S(4,3;j0) + 432*S(4,3;j1) = 0 (peels 1, first trivial/basis-only: 1*S(6,1;j2) + -1*S(4,3;j0) + 4*S(4,3;j1) + -4*S(4,3;j2))
+   job elapsed 54.7548220890000010285803000443 s; total 54.7555799699999994345489540137 s
+[job 2] [A: U(1/2),U2(1/2)] d2 d3 d4 z=-16/27, order 2 (weight 5) (18 columns, detection ~1e88)
+   Q=9 -75 172 
+   HIT [REAL] 285696*zeta5 + -1490944*zeta3 + -1296*R2 + -144400*R3 + 61428*R4 + -3375*R6 + 405*R7 + 1296*U2(1/2) + -72*T2_1 + 108*T2_2 = 0 (peels 1, first trivial/basis-only: -1792*zeta3 + -172*R3 + 75*R4 + -9*R5)
+   job elapsed 78.0305737690000000839063432068 s; total 102.904909466999995970581949223 s
+[job 3] [A: U(1/2),U2(1/2)] d2 d5 z=-2^8/5^5, order 2 (weight 5) (17 columns, detection ~1e94)
+   Q=30 -245 483 
+   HIT [REAL] 476160*zeta5 + -7349888*zeta3 + -36000*R1 + -28800*R2 + -3981849*R3 + 1997135*R4 + -124950*R6 + 15300*R7 + 36000*U(1/2) + 10800*U2(1/2) + -600*T2_1 + 360*T2_2 = 0 (peels 1, first trivial/basis-only: -896*zeta3 + -483*R3 + 245*R4 + -30*R5)
+   job elapsed 64.8974552939999966838513500988 s; total 119.653068583999996121747244615 s
+[job 4] [B: all U,U2] d2 d3 d4 z=-16/27, order 2 (weight 5) (26 columns, detection ~1e61)
+   Q=9 -75 172 
+   HIT [REAL] -142848*zeta5 + 43008*zeta3 + 26880*R1 + 6528*R2 + 5616*R3 + -1524*R4 + 375*R6 + -45*R7 + 192*U2(1/2) + -26880*U(3/4) + 1*T2_1 + 37*T2_2 + -84*T2_4 = 0 (peels 1, first trivial/basis-only: -1792*zeta3 + -172*R3 + 75*R4 + -9*R5)
+   job elapsed 94.7344101980000061757891671732 s; total 197.639353215999989288320648484 s
+[job 5] [B: all U,U2] d2 d5 z=-2^8/5^5, order 2 (weight 5) (25 columns, detection ~1e64)
+   Q=30 -245 483 
+   HIT [REAL] -476160*zeta5 + 7349888*zeta3 + 36000*R1 + 28800*R2 + 3981849*R3 + -1997135*R4 + 124950*R6 + -15300*R7 + -36000*U(1/2) + -10800*U2(1/2) + 600*T2_1 + -360*T2_2 = 0 (peels 1, first trivial/basis-only: -896*zeta3 + -483*R3 + 245*R4 + -30*R5)
+   job elapsed 88.3738661980000017592828953639 s; total 208.026969197999989091840689071 s
+
+===== SUMMARY: done; total elapsed 208.027307056000012153162970208 s =====
+
+===== appended: extra job run separately with ZETA_TW5_ONLY=2 (Sun (5.30) in the recalled form, single harmonic column P(99H^(2)_{3k}-757H^(2)_k)) =====
+OUTPUT FILE (redirect stdout): results/zeta_harmonic_tower_w5_asym_2000digits.txt
+Weight-5 harmonic tower for asymmetric kernels + Sun (5.30)/(5.28) checks; PSLQ m2l 2000 digits, hits verified at 2x
+[job 2] V(5.30 as recalled): columns with the single harmonic combination P(99H^(2)_{3k}-757H^(2)_k) (H_{rk-1} vs H_{rk} shifts are absorbed by the S columns) (10 columns, detection ~1e160)
+   HIT [REAL] 1316*zeta5 + -1*Tstar + -26856*S(6,1;j0) + 169342*S(6,1;j1) + -284828*S(6,1;j2) + 10350*S(4,3;j0) + -24840*S(4,3;j1) = 0 (peels 1, first trivial/basis-only: 1*S(6,1;j2) + -1*S(4,3;j0) + 4*S(4,3;j1) + -4*S(4,3;j2))
+   job elapsed 35.186390066999997827679180773 s; total 35.1868269790000027796850190498 s
+
+===== SUMMARY: done; total elapsed 35.1872085440000006428817869164 s =====

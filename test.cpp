@@ -9113,3 +9113,158 @@ void test_pslq_zeta_transcendental_coeff_sweep(int digits)
 	std::cout << "\n===== SUMMARY: validation failures/errors " << vFail << ", REAL " << nReal << ", spurious " << nSpur << ", monomial-only alarms " << nAlarm << ", none " << nNone << ", total elapsed " << elapsed() << " s =====" << std::endl;
 	mpreal::set_default_prec(savedPrec);
 }
+
+// ============================================================================
+// Stage 1c (c): weight-5 harmonic tower for the asymmetric m=5 kernels + Sun (5.30)/(5.28) validations (kernel d3^2, z=1/729).
+// Generic column builder: S (rational), T (harmonic H^(ord)_{rn}), U (poles at n-1+p/q, powers).
+// ============================================================================
+namespace hypp
+{
+	struct Col { std::vector<std::pair<int, long>> comb; int kind = 0; int r = 0, ord = 1; int A = 0, B = 0, j = 0; std::vector<long> poly = { 1 }; int p = 0, q = 1, e = 1; std::string lab; };
+	bool buildCols(const PFam& f, const std::vector<std::string>& constNames, const std::vector<Col>& cols, int digits, SunBuild& out)
+	{
+		const std::vector<mpreal>* T = genTerms(f, digits);
+		if (!T) return false;
+		const auto saved = mpreal::get_default_prec();
+		const mp_prec_t bits = mpfr::digits2bits(digits);
+		mpreal::set_default_prec(bits + 256);
+		std::vector<std::pair<int, int>> hk; // (ord, r)
+		for (auto& c : cols) if (c.kind == 1 && std::find(hk.begin(), hk.end(), std::make_pair(c.ord, c.r)) == hk.end()) hk.push_back({ c.ord, c.r });
+		for (auto& c : cols) if (c.kind == 3) for (auto& pr : c.comb) if (std::find(hk.begin(), hk.end(), std::make_pair(c.ord, pr.first)) == hk.end()) hk.push_back({ c.ord, pr.first });
+		std::vector<mpreal> H(hk.size(), mpreal(0)), sum(cols.size(), mpreal(0));
+		for (long n = 1; n <= (long)T->size(); ++n)
+		{
+			const mpreal& a = (*T)[n - 1];
+			for (size_t h = 0; h < hk.size(); ++h)
+				for (long k = (long)hk[h].second * (n - 1) + 1; k <= (long)hk[h].second * n; ++k)
+				{ unsigned long kp = 1; for (int i = 0; i < hk[h].first; ++i) kp *= (unsigned long)k; H[h] += mpreal(1) / mpreal(kp); }
+			for (size_t ci = 0; ci < cols.size(); ++ci)
+			{
+				const Col& c = cols[ci];
+				mpreal b = a;
+				if (c.kind == 2)
+				{
+					for (int i = 0; i < c.e; ++i) { b *= (long)c.q; b /= (unsigned long)((unsigned long)c.q * (unsigned long)(n - 1) + (unsigned long)c.p); }
+				}
+				else
+				{
+					for (int i = 0; i < c.A; ++i) b /= (unsigned long)n;
+					for (int i = 0; i < c.B; ++i) b /= (unsigned long)(2 * n - 1);
+					long coef = 0, pw = 1; for (long pc : c.poly) { coef += pc * pw; pw *= n; }
+					for (int i = 0; i < c.j; ++i) coef *= n;
+					b *= coef;
+					if (c.kind == 1) { const size_t h = std::find(hk.begin(), hk.end(), std::make_pair(c.ord, c.r)) - hk.begin(); b *= H[h]; }
+					if (c.kind == 3) { mpreal hs = 0; for (auto& pr : c.comb) { const size_t h = std::find(hk.begin(), hk.end(), std::make_pair(c.ord, pr.first)) - hk.begin(); hs += H[h] * pr.second; } b *= hs; }
+				}
+				sum[ci] += b;
+			}
+		}
+		auto rnd = [&](const mpreal& x) { mpreal o; o.set_prec(bits); o = x; return o; };
+		out.vec.clear(); out.lab.clear();
+		mpreal::set_default_prec(bits + 64);
+		const mpreal pi = mpfr::const_pi();
+		for (const auto& nm : constNames)
+		{
+			mpreal v;
+			if (nm == "zeta5") v = mpfr::zeta(mpreal(5)); else if (nm == "zeta3") v = mpfr::zeta(mpreal(3));
+			else if (nm == "pi2zeta3") v = pi * pi * mpfr::zeta(mpreal(3)); else if (nm == "pi4") v = mpfr::pow(pi, mpreal(4));
+			out.vec.push_back(rnd(v)); out.lab.push_back(nm);
+		}
+		out.nconst = (int)out.vec.size();
+		out.vec.push_back(rnd(mpreal(1))); out.lab.push_back("1");
+		out.nbase = (int)out.vec.size();
+		for (size_t ci = 0; ci < cols.size(); ++ci) { out.vec.push_back(rnd(sum[ci])); out.lab.push_back(cols[ci].lab); }
+		mpreal::set_default_prec(saved);
+		return true;
+	}
+}
+
+void test_pslq_zeta_harmonic_tower_w5(int digits)
+{
+	using namespace hypp;
+	std::cout.precision(30);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("ZETA_TW5_THREADS", 2));
+	digits = (int)envInt("ZETA_TW5_DIGITS", digits);
+	const int only = (int)envInt("ZETA_TW5_ONLY", -1);
+	const auto savedPrec = mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	std::cout << "OUTPUT FILE (redirect stdout): results/zeta_harmonic_tower_w5_asym_" << digits << "digits.txt" << std::endl;
+	std::cout << "Weight-5 harmonic tower for asymmetric kernels + Sun (5.30)/(5.28) checks; PSLQ m2l " << digits << " digits, hits verified at 2x" << std::endl;
+	auto mk = [](std::vector<int> blk, int sign, int a, int b, int c) { PFam f; f.w = 0; f.mode = 0; f.blk = blk; f.sign = sign; f.a = a; f.b = b; f.c = c; f.d = 0; std::sort(f.blk.begin(), f.blk.end()); return f; };
+	auto S = [](int A, int B, int j, std::vector<long> poly = { 1 }) { Col c; c.kind = 0; c.A = A; c.B = B; c.j = j; c.poly = poly; c.lab = "S(" + std::to_string(A) + "," + std::to_string(B) + ";j" + std::to_string(j) + ")"; return c; };
+	auto Tc = [](int ord, int r, int A, int B, std::vector<long> poly) { Col c; c.kind = 1; c.ord = ord; c.r = r; c.A = A; c.B = B; c.poly = poly; c.lab = "T" + std::to_string(ord) + "_" + std::to_string(r); return c; };
+	auto Uc = [](int p, int q, int e) { Col c; c.kind = 2; c.p = p; c.q = q; c.e = e; c.lab = std::string(e == 1 ? "U(" : "U2(") + std::to_string(p) + "/" + std::to_string(q) + ")"; return c; };
+	struct Job { std::string name; PFam f; std::vector<std::string> consts; std::vector<Col> cols; bool needQ; std::vector<int> rs; int allU; int kind; std::set<std::string> triv; };
+	std::vector<Job> jobs;
+	{
+		Job v; v.name = "V(5.30) Sun, kernel d3^2 z=1/729, D=n^4(2n-1): expect 1316 zeta5 with H^(2)_{3k},H^(2)_k coefficients ratio 99:-757"; v.f = mk({ 2,2 }, 1, 0, -6, 0); v.consts = { "zeta5", "pi2zeta3" }; v.needQ = false; v.kind = 0; v.allU = 0;
+		const std::vector<long> P = { 36, -227, 364 };
+		v.cols = { Tc(2, 1, 4, 1, P), Tc(2, 3, 4, 1, P), S(6, 1, 0), S(6, 1, 1), S(6, 1, 2), S(4, 3, 0), S(4, 3, 1), S(4, 3, 2) };
+		jobs.push_back(v);
+		Job w = v; w.name = "V(5.28) Sun weight 4, kernel d3^2 z=1/729: P(3H_{2k-1}-2H_{k-1}) - (1276k^2-844k+139)/(4k-2) -> pi^4/15"; w.consts = { "pi4", "zeta3" };
+		w.cols = { Tc(1, 1, 4, 1, P), Tc(1, 2, 4, 1, P), S(5, 1, 0), S(5, 1, 1), S(5, 1, 2), S(4, 2, 0), S(4, 2, 1), S(4, 2, 2) };
+		jobs.push_back(w);
+	}
+	{
+		Job v = jobs[0]; v.name = "V(5.30 as recalled): columns with the single harmonic combination P(99H^(2)_{3k}-757H^(2)_k) (H_{rk-1} vs H_{rk} shifts are absorbed by the S columns)";
+		const std::vector<long> P = { 36, -227, 364 };
+		Col c; c.kind = 3; c.ord = 2; c.A = 4; c.B = 1; c.poly = P; c.comb = { { 3, 99 }, { 1, -757 } }; c.lab = "Tstar";
+		v.cols = { c, S(6, 1, 0), S(6, 1, 1), S(6, 1, 2), S(4, 3, 0), S(4, 3, 1), S(4, 3, 2) };
+		jobs.push_back(v);
+	}
+	struct KK { std::string name; PFam f; std::vector<int> rs; std::vector<std::pair<int, int>> dist; };
+	std::vector<KK> kk = { { "d2 d3 d4 z=-16/27", mk({ 1,2,3 }, -1, 4, -3, 0), { 1,2,3,4 }, { {1,2},{1,3},{2,3},{1,4},{3,4} } },
+		{ "d2 d5 z=-2^8/5^5", mk({ 1,4 }, -1, 8, 0, -5), { 1,2,5 }, { {1,2},{1,5},{2,5},{3,5},{4,5} } } };
+	for (int allU = 0; allU <= 1; ++allU)
+		for (auto& k : kk)
+		{
+			Job j; j.name = std::string(allU ? "[B: all U,U2] " : "[A: U(1/2),U2(1/2)] ") + k.name + ", order 2 (weight 5)"; j.f = k.f; j.consts = { "zeta5", "pi2zeta3", "zeta3", "pi4" }; j.needQ = true; j.rs = k.rs; j.allU = allU; j.kind = 1;
+			for (int s = 1; s <= 7; ++s) { Col c = S(s, 0, 0); c.lab = "R" + std::to_string(s); j.cols.push_back(c); }
+			for (size_t i = 0; i < k.dist.size(); ++i) if (i == 0 || allU) { j.cols.push_back(Uc(k.dist[i].first, k.dist[i].second, 1)); j.cols.push_back(Uc(k.dist[i].first, k.dist[i].second, 2)); }
+			// harmonic columns appended after Q is known
+			jobs.push_back(j);
+		}
+	std::mutex mtx; std::atomic<size_t> next{ 0 };
+	auto worker = [&]()
+	{
+		for (size_t ji; (ji = next++) < jobs.size();)
+		{
+			if (only >= 0 && (int)ji != only) continue;
+			Job J = jobs[ji];
+			const auto t0 = std::chrono::steady_clock::now();
+			std::vector<long> Q;
+			if (J.needQ)
+			{
+				PFam f3 = J.f; f3.w = 3;
+				const auto sv = mpreal::get_default_prec();
+				mpreal::set_default_prec(mpfr::digits2bits(300));
+				std::vector<mpreal> v; std::vector<std::string> lb; int nb;
+				if (buildVector(f3, 300, v, lb, nb))
+				{ const PslqResult r = pslq(v); if (r.status == PslqResult::Status::Found && r.relation[0] != 0) for (int i = 2; i < (int)r.relation.size(); ++i) Q.push_back(r.relation[i].toLong()); }
+				mpreal::set_default_prec(sv);
+				for (int r : J.rs) J.cols.push_back(Tc(2, r, 5, 0, Q));
+			}
+			std::set<std::string> triv; triv.insert("zeta3"); triv.insert("1");
+			if (J.kind == 1) for (auto& c : J.cols) if (c.kind != 1) triv.insert(c.lab);
+			const int ncols = (int)J.consts.size() + 1 + (int)J.cols.size();
+			const SunRes r = runSun([&](int d, SunBuild& out) { return buildCols(J.f, J.consts, J.cols, d, out); }, digits, J.kind == 1 ? &triv : nullptr);
+			std::lock_guard<std::mutex> lk(mtx);
+			std::cout << "[job " << ji << "] " << J.name << " (" << ncols << " columns, detection ~1e" << (int)(0.8 * digits / ncols) << ")" << std::endl;
+			if (J.needQ) { std::cout << "   Q="; for (long q : Q) std::cout << q << " "; std::cout << std::endl; }
+			if (r.evalFail) std::cout << "   EVALFAIL" << std::endl;
+			else if (r.hit) std::cout << "   HIT [" << (r.verified ? "REAL" : "SPURIOUS") << "] " << r.rel << " = 0" << (r.peels ? " (peels " + std::to_string(r.peels) + ", first trivial/basis-only: " + r.basisRel + ")" : "") << std::endl;
+			else std::cout << "   no relation, log10 normBound " << (r.haveNb ? std::to_string(mpfr::log10(r.normBound).toDouble()) : "-") << " (peels " << r.peels << (r.constOnly ? ", const-only" : "") << ")" << std::endl;
+			std::cout << "   job elapsed " << std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() << " s; total " << elapsed() << " s" << std::endl;
+		}
+	};
+	{
+		std::vector<std::thread> th;
+		for (unsigned t = 0; t < nThreads; ++t) th.emplace_back(worker);
+		for (auto& t : th) t.join();
+	}
+	std::cout << "\n===== SUMMARY: done; total elapsed " << elapsed() << " s =====" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}

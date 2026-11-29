@@ -1,0 +1,62 @@
+OUTPUT FILE (redirect stdout): results/headline_exclusions_9800digits_deg50.txt
+polynomial PSLQ (m2l), degree exactly 50 only (contains all lower degrees), 9800 digits; detection ~ 10^(0.8*D/(deg+1)) = 10^153.725490196078425242376397364; zeta values from data files when digits+guard <= 10000 digits, else mpfr::zeta
+
+===== VALIDATIONS (2000 digits) =====
+  [1 / 1] V1 cos(2pi/101) (degree 50), degree 50: Found (29568 ms, normBound 1.57e+18, elapsed 29 s)
+elapsed 29 s
+=== V1 cos(2pi/101) (degree 50) (2000 digits) ===
+degree 50: Found, iter 5348, 29568 ms  VERIFIED (true degree 50)
+    -1125899906842624x^50 - 562949953421312x^49 + 13792273858822144x^48 + 6755399441055744x^47 - 79375943432404992x^46 - 38034306228027392x^45 + 285257296710205440x^44 + 133524692077117440x^43 - 717695219914506240x^42 - 327643469960970240x^41 + 1343338226839977984x^40 + 597039211928879104x^39 - 1940377438768857088x^38 - 837890257650188288x^37 + 2214424252361211904x^36 + 926968291686088704x^35 - 2027743138063319040x^34 - 820753174930391040x^33 + 1504714154039050240x^32 + 587205523527434240x^31 - 910168561467523072x^30 - 341313210550321152x^29 + 449912868452696064x^28 + 161507183547121664x^27 - 181695581490511872x^26 - 62159014720438272x^25 + 59768283385036800x^24 + 19384308124876800x^23 - 15922824531148800x^22 - 4865307495628800x^21 + 3405715246940160x^20 + 973061499125760x^19 - 577755265105920x^18 - 152935217233920x^17 + 76467608616960x^16 + 18537602088960x^15 - 7724000870400x^14 - 1689625190400x^13 + 578029670400x^12 + 111876710400x^11 - 30766095360x^10 - 5127682560x^9 + 1098789120x^8 + 151557120x^7 - 24111360x^6 - 2583360x^5 + 280800x^4 + 20800x^3 - 1300x^2 - 50x + 1 = 0   (residual at 4000 digits: 3.673e-3982)
+1 verified relation(s) for V1 cos(2pi/101) (degree 50)
+  [1 / 1] V2 2^(1/5)+3^(1/6) (degree 30), degree 30: Found (1347 ms, normBound 1.87e+05, elapsed 1 s)
+elapsed 1 s
+=== V2 2^(1/5)+3^(1/6) (degree 30) (2000 digits) ===
+degree 30: Found, iter 953, 1347 ms  VERIFIED (true degree 30)
+    x^30 - 12x^25 - 15x^24 + 60x^20 - 7380x^19 + 90x^18 - 160x^15 - 90360x^14 - 84240x^13 - 270x^12 + 240x^10 - 149520x^9 + 538380x^8 - 98820x^7 + 405x^6 - 192x^5 - 30240x^4 - 65520x^3 - 30780x^2 - 4860x - 179 = 0   (residual at 4000 digits: 3.884e-3989)
+1 verified relation(s) for V2 2^(1/5)+3^(1/6) (degree 30)
+PASS V1 cos(2pi/101)
+PASS V2 2^(1/5)+3^(1/6)
+
+===== PRODUCTION: 10 targets, degree 50, 9800 digits, 10 threads =====
+  [1 / 10] zeta3*zeta7/zeta5^2, degree 50: PrecisionExhausted (2843990 ms, normBound 6.36e+153, elapsed 2843 s)
+  [2 / 10] zeta3^2/(pi*zeta5), degree 50: PrecisionExhausted (2862514 ms, normBound 5.44e+153, elapsed 2862 s)
+  [3 / 10] zeta5, degree 50: PrecisionExhausted (2894044 ms, normBound 5.49e+153, elapsed 2894 s)
+  [4 / 10] zeta7/pi^7, degree 50: PrecisionExhausted (2930049 ms, normBound 5.48e+153, elapsed 2930 s)
+  [5 / 10] zeta3, degree 50: PrecisionExhausted (2956574 ms, normBound 5.52e+153, elapsed 2956 s)
+  [6 / 10] zeta3*zeta5/pi^8, degree 50: PrecisionExhausted (2970759 ms, normBound 5.33e+153, elapsed 2970 s)
+  [7 / 10] zeta3^5/zeta5^3, degree 50: PrecisionExhausted (3007028 ms, normBound 6.46e+153, elapsed 3007 s)
+  [8 / 10] zeta5/pi^5, degree 50: PrecisionExhausted (3007043 ms, normBound 5.80e+153, elapsed 3007 s)
+  [9 / 10] zeta3*zeta5/(pi*zeta7), degree 50: PrecisionExhausted (3310528 ms, normBound 5.32e+153, elapsed 3310 s)
+  [10 / 10] zeta3/pi^3, degree 50: PrecisionExhausted (3481326 ms, normBound 5.49e+153, elapsed 3481 s)
+elapsed 3481 s
+=== zeta3/pi^3 (9800 digits) ===
+degree 50: PrecisionExhausted, iter 43543, 3481326 ms, no polynomial with |coeffs|_2 < 5.490e+153
+0 verified relation(s) for zeta3/pi^3
+=== zeta5/pi^5 (9800 digits) ===
+degree 50: PrecisionExhausted, iter 43248, 3007043 ms, no polynomial with |coeffs|_2 < 5.798e+153
+0 verified relation(s) for zeta5/pi^5
+=== zeta7/pi^7 (9800 digits) ===
+degree 50: PrecisionExhausted, iter 42876, 2930049 ms, no polynomial with |coeffs|_2 < 5.480e+153
+0 verified relation(s) for zeta7/pi^7
+=== zeta3 (9800 digits) ===
+degree 50: PrecisionExhausted, iter 43984, 2956574 ms, no polynomial with |coeffs|_2 < 5.524e+153
+0 verified relation(s) for zeta3
+=== zeta5 (9800 digits) ===
+degree 50: PrecisionExhausted, iter 43839, 2894044 ms, no polynomial with |coeffs|_2 < 5.493e+153
+0 verified relation(s) for zeta5
+=== zeta3*zeta7/zeta5^2 (9800 digits) ===
+degree 50: PrecisionExhausted, iter 43797, 2843990 ms, no polynomial with |coeffs|_2 < 6.356e+153
+0 verified relation(s) for zeta3*zeta7/zeta5^2
+=== zeta3^5/zeta5^3 (9800 digits) ===
+degree 50: PrecisionExhausted, iter 43812, 3007028 ms, no polynomial with |coeffs|_2 < 6.462e+153
+0 verified relation(s) for zeta3^5/zeta5^3
+=== zeta3*zeta5/(pi*zeta7) (9800 digits) ===
+degree 50: PrecisionExhausted, iter 43678, 3310528 ms, no polynomial with |coeffs|_2 < 5.315e+153
+0 verified relation(s) for zeta3*zeta5/(pi*zeta7)
+=== zeta3^2/(pi*zeta5) (9800 digits) ===
+degree 50: PrecisionExhausted, iter 43834, 2862514 ms, no polynomial with |coeffs|_2 < 5.438e+153
+0 verified relation(s) for zeta3^2/(pi*zeta5)
+=== zeta3*zeta5/pi^8 (9800 digits) ===
+degree 50: PrecisionExhausted, iter 42887, 2970759 ms, no polynomial with |coeffs|_2 < 5.330e+153
+0 verified relation(s) for zeta3*zeta5/pi^8
+total elapsed 3512.27205659899982492788694799 s

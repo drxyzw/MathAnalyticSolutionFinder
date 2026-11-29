@@ -7129,3 +7129,243 @@ void test_pslq_zeta_bbp_high(int digits, std::vector<int> weights)
 		<< "; total elapsed " << elapsed() << " s =====" << std::endl;
 	mpreal::set_default_prec(savedPrec);
 }
+
+// ===== Non-homogeneous polynomial relations among pi, log2, zeta(odd) (linear PSLQ over monomials) =====
+void test_pslq_zeta_nonhomogeneous(int digits)
+{
+	using bbp::zetaVal;
+	std::cout.precision(30);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("ZETA_NH_THREADS", 10));
+	digits = (int)envInt("ZETA_NH_DIGITS", digits);
+	const int digitsC = (int)envInt("ZETA_NH_DIGITS_C", 9000), digitsV = (int)envInt("ZETA_NH_DIGITS_V", 2000);
+	const bool noVal = envInt("ZETA_NH_NOVAL", 0) != 0;
+	const char* onlyEnv = std::getenv("ZETA_NH_ONLY"); // comma separated job names
+	const auto savedPrec = mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	std::cout << "OUTPUT FILE (redirect stdout): results/zeta_nonhomogeneous_" << digits << "digits.txt" << std::endl;
+	std::cout << "linear PSLQ (m2l) over non-homogeneous monomials; digits a,b = " << digits << ", c = " << digitsC << ", validations = " << digitsV << " (c: " << std::min(digitsC, 3000) << ")" << std::endl;
+
+	using Vec = std::vector<mpreal>;
+	// generators: gen(name list) evaluated at current default precision
+	struct Shape
+	{
+		std::string name;
+		std::vector<std::string> gnames;
+		std::vector<std::vector<int>> exps;   // exponent vector per column
+		std::function<Vec(int)> gens;          // generator values at the current default precision (arg: digits)
+		int digits = 0;
+		bool isValidation = false;
+		std::string expect;
+	};
+	auto ipow = [](const mpreal& x, int e) { mpreal r = 1; for (int i = 0; i < e; ++i) r *= x; return r; };
+	auto labelOf = [](const Shape& S, const std::vector<int>& e)
+	{
+		std::string s;
+		for (size_t g = 0; g < e.size(); ++g) if (e[g]) s += (s.empty() ? "" : "*") + S.gnames[g] + (e[g] > 1 ? "^" + std::to_string(e[g]) : std::string());
+		return s.empty() ? std::string("1") : s;
+	};
+	// enumerate exponent vectors with per-generator caps and an optional total cap
+	auto enumerate = [](const std::vector<int>& cap, int total)
+	{
+		std::vector<std::vector<int>> out;
+		std::vector<int> e(cap.size(), 0);
+		std::function<void(size_t, int)> rec = [&](size_t i, int used)
+		{
+			if (i == cap.size()) { out.push_back(e); return; }
+			for (int k = 0; k <= cap[i] && (total < 0 || used + k <= total); ++k) { e[i] = k; rec(i + 1, used + k); }
+			e[i] = 0;
+		};
+		rec(0, 0);
+		return out;
+	};
+	auto zv = [&](int k) { return zetaVal(k); };
+	auto piV = []() { return mpfr::const_pi(); };
+	auto y1 = [&](int) { const mpreal pi = piV(); return (3 * pi * pi * pi - 2 * pi + 5) / (7 * pi * pi + 1); };
+
+	std::vector<Shape> shapes;
+	auto addPiZ = [&](const std::string& nm, int imax, int jmax, std::function<mpreal(int)> zlike, const std::string& zname, bool val, const std::string& expect, int dg)
+	{
+		Shape S; S.name = nm; S.gnames = { "pi", zname };
+		S.exps = enumerate({ imax, jmax }, -1);
+		S.gens = [=](int) { return Vec{ mpfr::const_pi(), zlike(0) }; };
+		S.digits = dg; S.isValidation = val; S.expect = expect;
+		shapes.push_back(S);
+	};
+	auto z3f = [&](int) { return zv(3); };
+	// validations
+	if (!noVal)
+	{
+		addPiZ("V1 planted y=(3pi^3-2pi+5)/(7pi^2+1) in a1 shape", 24, 1, y1, "y", true, "(7pi^2+1)y-(3pi^3-2pi+5)", digitsV);
+		addPiZ("V2 zeta(4) in a1 shape", 24, 1, [](int) { return mpfr::zeta(mpreal(4)); }, "z4", true, "pi^4-90 z4", digitsV);
+		{
+			Shape S; S.name = "V3 t=2z3^2-3z5+1/7 replaces z7 in b3 shape"; S.gnames = { "z3", "z5", "t" };
+			S.exps = enumerate({ 5, 5, 5 }, 5);
+			S.gens = [=](int) { const mpreal a = zetaVal(3), b = zetaVal(5); return Vec{ a, b, 2 * a * a - 3 * b + mpreal(1) / 7 }; };
+			S.digits = digitsV; S.isValidation = true; S.expect = "t - 2 z3^2 + 3 z5 - 1/7"; shapes.push_back(S);
+		}
+		{
+			Shape S; S.name = "V4 zeta(99):=zeta(97)+1/3 in c shape"; S.isValidation = true; S.expect = "z99' - z97 - 1/3";
+			for (int k = 3; k <= 99; k += 2) S.gnames.push_back("z" + std::to_string(k));
+			S.exps.push_back(std::vector<int>(S.gnames.size(), 0));
+			for (size_t g = 0; g < S.gnames.size(); ++g) { std::vector<int> e(S.gnames.size(), 0); e[g] = 1; S.exps.push_back(e); }
+			S.gens = [](int) { Vec v; for (int k = 3; k <= 97; k += 2) v.push_back(zetaVal(k)); v.push_back(v.back() + mpreal(1) / 3); return v; };
+			S.digits = std::min(digitsC, 3000); shapes.push_back(S);
+		}
+	}
+	// production shapes
+	addPiZ("a1 pi^i z3^j, i<=24, j<=1", 24, 1, z3f, "z3", false, "", digits);
+	addPiZ("a2 pi^i z3^j, i<=12, j<=2", 12, 2, z3f, "z3", false, "", digits);
+	addPiZ("a3 pi^i z3^j, i<=8, j<=4", 8, 4, z3f, "z3", false, "", digits);
+	addPiZ("a4 pi^i z3^j, i<=6, j<=6", 6, 6, z3f, "z3", false, "", digits);
+	{
+		Shape S; S.name = "a5 pi^i L2^j z3^k, i+j<=5, k<=1"; S.gnames = { "pi", "L2", "z3" };
+		for (auto& e : enumerate({ 5, 5, 1 }, -1)) if (e[0] + e[1] <= 5) S.exps.push_back(e);
+		S.gens = [=](int) { return Vec{ mpfr::const_pi(), mpfr::log(mpreal(2)), zetaVal(3) }; };
+		S.digits = digits; shapes.push_back(S);
+	}
+	{
+		Shape S; S.name = "b1 z3^i z5^j, i+j<=9"; S.gnames = { "z3", "z5" };
+		S.exps = enumerate({ 9, 9 }, 9);
+		S.gens = [=](int) { return Vec{ zetaVal(3), zetaVal(5) }; };
+		S.digits = digits; shapes.push_back(S);
+	}
+	{
+		Shape S; S.name = "b2 pi^(2a) z3^b z5^c, a+b+c<=5"; S.gnames = { "pi^2", "z3", "z5" };
+		S.exps = enumerate({ 5, 5, 5 }, 5);
+		S.gens = [=](int) { const mpreal pi = mpfr::const_pi(); return Vec{ pi * pi, zetaVal(3), zetaVal(5) }; };
+		S.digits = digits; shapes.push_back(S);
+	}
+	{
+		Shape S; S.name = "b3 z3^a z5^b z7^c, a+b+c<=5"; S.gnames = { "z3", "z5", "z7" };
+		S.exps = enumerate({ 5, 5, 5 }, 5);
+		S.gens = [=](int) { return Vec{ zetaVal(3), zetaVal(5), zetaVal(7) }; };
+		S.digits = digits; shapes.push_back(S);
+	}
+	// ---- d shapes: e, Euler gamma
+	auto boxFilter = [&](const std::vector<int>& cap, std::function<bool(const std::vector<int>&)> ok)
+	{
+		std::vector<std::vector<int>> out;
+		for (auto& e : enumerate(cap, -1)) if (ok(e)) out.push_back(e);
+		return out;
+	};
+	auto expV = []() { return mpfr::exp(mpreal(1)); };
+	auto sumRange = [](const std::vector<int>& e, size_t lo, size_t hi) { int s = 0; for (size_t i = lo; i < hi; ++i) s += e[i]; return s; };
+	if (!noVal)
+	{
+		Shape S; S.name = "V5 w=(e^2-3*gamma*pi+1/5)/(2+e) replaces z3 in d3 shape"; S.gnames = { "e", "g", "pi", "L2", "w" };
+		S.exps = boxFilter({ 3, 3, 3, 3, 1 }, [&](const std::vector<int>& e) { return sumRange(e, 0, 4) <= 3; });
+		S.gens = [=](int) { const mpreal E = mpfr::exp(mpreal(1)), g = mpfr::const_euler(), pi = mpfr::const_pi(); return Vec{ E, g, pi, mpfr::log(mpreal(2)), (E * E - 3 * g * pi + mpreal(1) / 5) / (2 + E) }; };
+		S.digits = digitsV; S.isValidation = true; S.expect = "(2+e)w - e^2 + 3 g pi - 1/5"; shapes.push_back(S);
+	}
+	{
+		Shape S; S.name = "d1 e^a pi^b z3^k, a<=4, b<=4, k<=1"; S.gnames = { "e", "pi", "z3" };
+		S.exps = enumerate({ 4, 4, 1 }, -1);
+		S.gens = [=](int) { return Vec{ mpfr::exp(mpreal(1)), mpfr::const_pi(), zetaVal(3) }; };
+		S.digits = digits; shapes.push_back(S);
+	}
+	{
+		Shape S; S.name = "d2 g^a pi^b z3^k, a<=4, b<=4, k<=1"; S.gnames = { "g", "pi", "z3" };
+		S.exps = enumerate({ 4, 4, 1 }, -1);
+		S.gens = [=](int) { return Vec{ mpfr::const_euler(), mpfr::const_pi(), zetaVal(3) }; };
+		S.digits = digits; shapes.push_back(S);
+	}
+	{
+		const bool withL2 = envInt("ZETA_NH_D3_LOG2", 1) != 0;
+		Shape S; S.name = std::string("d3 e^a g^b pi^c ") + (withL2 ? "L2^d " : "") + "z3^k, total<=3, k<=1"; S.gnames = { "e", "g", "pi", "L2", "z3" };
+		S.exps = boxFilter({ 3, 3, 3, withL2 ? 3 : 0, 1 }, [&](const std::vector<int>& e) { return sumRange(e, 0, 4) <= 3; });
+		S.gens = [=](int) { return Vec{ mpfr::exp(mpreal(1)), mpfr::const_euler(), mpfr::const_pi(), mpfr::log(mpreal(2)), zetaVal(3) }; };
+		S.digits = digits; shapes.push_back(S);
+	}
+	{
+		Shape S; S.name = "d4 e^a g^b z3^i z5^j, a+b<=2, i+j<=2"; S.gnames = { "e", "g", "z3", "z5" };
+		S.exps = boxFilter({ 2, 2, 2, 2 }, [&](const std::vector<int>& e) { return e[0] + e[1] <= 2 && e[2] + e[3] <= 2; });
+		S.gens = [=](int) { return Vec{ mpfr::exp(mpreal(1)), mpfr::const_euler(), zetaVal(3), zetaVal(5) }; };
+		S.digits = digits; shapes.push_back(S);
+	}
+	{
+		Shape S; S.name = "d5 e^a pi^b z3^i z5^j z7^l, a<=1, b in {0,2}, i+j+l<=2"; S.gnames = { "e", "pi", "z3", "z5", "z7" };
+		S.exps = boxFilter({ 1, 2, 2, 2, 2 }, [&](const std::vector<int>& e) { return e[1] != 1 && e[2] + e[3] + e[4] <= 2; });
+		S.gens = [=](int) { return Vec{ mpfr::exp(mpreal(1)), mpfr::const_pi(), zetaVal(3), zetaVal(5), zetaVal(7) }; };
+		S.digits = digits; shapes.push_back(S);
+	}
+	{
+		Shape S; S.name = "c {1, z3, z5, ..., z99}"; 
+		for (int k = 3; k <= 99; k += 2) S.gnames.push_back("z" + std::to_string(k));
+		S.exps.push_back(std::vector<int>(S.gnames.size(), 0));
+		for (size_t g = 0; g < S.gnames.size(); ++g) { std::vector<int> e(S.gnames.size(), 0); e[g] = 1; S.exps.push_back(e); }
+		S.gens = [](int) { Vec v; for (int k = 3; k <= 99; k += 2) v.push_back(zetaVal(k)); return v; };
+		S.digits = digitsC; shapes.push_back(S);
+	}
+	if (onlyEnv)
+	{
+		std::set<std::string> only; { std::stringstream ss(onlyEnv); std::string t; while (std::getline(ss, t, ',')) only.insert(t); }
+		std::vector<Shape> keep;
+		for (auto& S : shapes) { std::string key = S.name.substr(0, S.name.find(' ')); if (only.count(key)) keep.push_back(S); }
+		shapes = keep;
+	}
+	for (auto& S : shapes) std::cout << "JOB " << S.name << ": n=" << S.exps.size() << " digits=" << S.digits << std::endl;
+
+	// run a shape at a given digit count; returns columns
+	auto columns = [&](const Shape& S, int dg)
+	{
+		mpreal::set_default_prec(mpfr::digits2bits(dg));
+		const Vec g = S.gens(dg);
+		Vec v;
+		for (auto& e : S.exps) { mpreal t = 1; for (size_t i = 0; i < e.size(); ++i) if (e[i]) t *= ipow(g[i], e[i]); v.push_back(t); }
+		return v;
+	};
+	std::mutex mtx;
+	std::atomic<size_t> next{ 0 };
+	int nReal = 0, nSpur = 0, nNone = 0, vFail = 0;
+	std::vector<std::thread> th;
+	for (unsigned t = 0; t < nThreads; ++t)
+		th.emplace_back([&]()
+			{
+				for (size_t k; (k = next++) < shapes.size();)
+				{
+					const Shape& S = shapes[k];
+					const auto t0 = std::chrono::steady_clock::now();
+					Vec v = columns(S, S.digits);
+					mpreal::set_default_prec(mpfr::digits2bits(S.digits));
+					const PslqResult r = pslq(v);
+					const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+					std::string out;
+					if (r.status == PslqResult::Status::Found)
+					{
+						std::vector<std::string> lab;
+						for (auto& e : S.exps) lab.push_back(labelOf(S, e));
+						const std::string rel = hyp::relString(r.relation, lab);
+						// verify at higher precision
+						int d2 = (S.digits >= 4500) ? std::min(2 * S.digits, 9500) : 2 * S.digits;
+						if (S.digits > 8000) d2 = 9900;
+						bool verified = false; std::string vtxt;
+						if (d2 > S.digits)
+						{
+							Vec w = columns(S, d2);
+							mpreal::set_default_prec(mpfr::digits2bits(d2));
+							mpreal s = 0; for (size_t i = 0; i < w.size(); ++i) s += r.relation[i] * w[i];
+							verified = mpfr::abs(s) < mpfr::pow(mpreal(10), -0.9 * d2);
+							vtxt = " (check at " + std::to_string(d2) + " digits)";
+						}
+						int maxc = 0; for (auto& c : r.relation) { mpreal a = mpfr::abs(c); if (a != 0) maxc = std::max(maxc, (int)std::ceil(mpfr::log10(a).toDouble())); }
+						out = std::string(S.isValidation ? "VALIDATION " : "") + (verified ? "FOUND [REAL" : "FOUND [SPURIOUS") + "]" + vtxt + " [" + S.name + "] max|coef|~1e" + std::to_string(maxc) + " [" + std::to_string(secs) + " s]: " + rel + " = 0" + (S.isValidation ? "   (expected: " + S.expect + ")" : std::string());
+						std::lock_guard<std::mutex> lk(mtx);
+						if (S.isValidation) { if (!verified) ++vFail; } else (verified ? nReal : nSpur) += 1;
+						std::cout << out << std::endl;
+					}
+					else
+					{
+						out = std::string(S.isValidation ? "VALIDATION FAIL " : "") + "NONE [" + S.name + "] n=" + std::to_string(S.exps.size()) + " digits=" + std::to_string(S.digits) + " status=" + toString(r.status) + " normBound=" + r.normBound.toString("%.3Re") + " [" + std::to_string(secs) + " s]";
+						std::lock_guard<std::mutex> lk(mtx);
+						if (S.isValidation) ++vFail; else ++nNone;
+						std::cout << out << std::endl;
+					}
+				}
+			});
+	for (auto& t : th) t.join();
+	std::cout << "\n===== SUMMARY: validation failures " << vFail << ", REAL " << nReal << ", spurious " << nSpur << ", none " << nNone << ", total elapsed " << elapsed() << " s =====" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}

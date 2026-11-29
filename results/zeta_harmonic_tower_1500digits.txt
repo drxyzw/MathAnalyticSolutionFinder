@@ -1,0 +1,20 @@
+OUTPUT FILE (redirect stdout): results/zeta_harmonic_tower_1500digits.txt
+Stage 1c harmonic tower, a_n = z^n (1)_n^5/prod(r)_n, PSLQ m2l 1500 digits, hits verified at 2x
+[AZ d2^5 z=-2^-10, order 1, Q=-32,160,-205] HIT [REAL, expected table entry pi^4 : VALIDATION PASS] 1*pi^4 + 960*S0 + -3840*S1 + 3690*S2 + 60*T1 + -60*T2 = 0
+[Sun d2^3 d3 z=-1/27, order 1, Q=3,-18,28] HIT [REAL, expected table entry pi^4 : VALIDATION PASS] 1*pi^4 + 6*S0 + -24*S1 + 16*S2 + -6*T1 + 8*T2 = 0
+[Guillera d2^5 z=-1/4, order 1, Q=-1,6,-10] HIT [REAL, expected table entry pi^4 : VALIDATION PASS] 1*pi^4 + 2*S1 + -6*S2 + 2*T1 + -4*T2 = 0
+[Sun d2^3 d3 z=-1/27, order 4, Q=3,-18,28] no relation, log10 normBound 133.427310
+[d2 d3 d4 z=-16/27, order 1, Q=9,-75,172] HIT [REAL, asymmetric kernel order 1] 128*pi^4 + -240*R1 + -120*R2 + -60*R3 + 98*R4 + -57*R5 + 9*R6 + 240*U(1/2) + -4*T1 + 6*T2 = 0 (peels 1, first basis-only/trivial relation: 96*R1 + 48*R2 + 24*R3 + -182*R4 + 81*R5 + -9*R6 + -96*U(1/2) + 2*T1 + -3*T2 + 2*T4)
+[d2 d5 z=-2^8/5^5, order 1, Q=30,-245,483] HIT [REAL, asymmetric kernel order 1] -128*pi^4 + -40320*zeta3 + 1200*R1 + 600*R2 + -21435*R3 + 8691*R4 + -180*R6 + -1200*U(1/2) + 12*T1 + -12*T2 = 0 (peels 1, first basis-only/trivial relation: -896*zeta3 + -483*R3 + 245*R4 + -30*R5)
+[AZ d2^5 z=-2^-10, order 2, Q=-32,160,-205] HIT [REAL, expected table entry zeta5 : VALIDATION PASS] -2*zeta5 + -88*S0 + 440*S1 + -553*S2 + -3*T1 + 1*T2 = 0
+[Sun d2^3 d3 z=-1/27, order 2, Q=3,-18,28] HIT [REAL, NOT in validation table] -62*zeta5 + -15*S0 + 90*S1 + -136*S2 + 6*T1 + -4*T2 = 0
+[Guillera d2^5 z=-1/4, order 2, Q=-1,6,-10] HIT [REAL, NOT in validation table] -124*zeta5 + -2*S0 + 12*S1 + -18*S2 + -3*T1 + 4*T2 = 0
+[Sun d2^3 d3 z=-1/27, order 3, Q=3,-18,28] HIT [REAL, expected table entry zeta3^2 : VALIDATION PASS] -98*zeta3^2 + 21*S0 + -126*S1 + 188*S2 + -6*T1 + -8*T2 = 0
+[AZ d2^5 z=-2^-10, order 3, Q=-32,160,-205] HIT [REAL, expected table entry zeta3^2 : VALIDATION PASS] 2*zeta3^2 + -36*S0 + 180*S1 + -215*S2 + -1*T1 + -1*T2 = 0
+[Guillera d2^5 z=-1/4, order 3, Q=-1,6,-10] HIT [REAL, NOT in validation table] -196*zeta3^2 + -2*S2 + -1*T1 + 8*T2 = 0
+[AZ d2^5 z=-2^-10, order 4, Q=-32,160,-205] HIT [REAL, expected table entry zeta7 : VALIDATION PASS] -2*zeta7 + 98*S0 + -490*S1 + 640*S2 + 3*T1 + 1*T2 = 0
+[Guillera d2^5 z=-1/4, order 4, Q=-1,6,-10] HIT [REAL, NOT in validation table] 508*zeta7 + -4*S0 + 24*S1 + -40*S2 + -3*T1 + -16*T2 = 0
+
+STAGE 1c (c): asymmetric kernel hit(s) found; order-2 extension NOT implemented here (needs the richer column set) -> report to lead
+
+===== SUMMARY: validation (table entries) 7/7 PASS (hits among table entries 7), other REAL hits 6 (of which asymmetric (b): 2); total elapsed 16.9068021020000003318273229524 s =====

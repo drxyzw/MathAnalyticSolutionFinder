@@ -7386,7 +7386,7 @@ namespace hypp
 			{ 10, { {1,10},{3,10},{7,10},{9,10} }, "d10" }, { 12, { {1,12},{5,12},{7,12},{11,12} }, "d12" } };
 		return b;
 	}
-	struct PFam { int w; int mode; std::vector<int> blk; int sign, a, b, c, d; }; // mode 0: zeta(w); 1: pi^4 (w=4)
+	struct PFam { int w; int mode; std::vector<int> blk; int sign, a, b, c, d; int A = 0, B = 0; }; // mode 0: zeta(w); 1: pi^4 (w=4)
 	std::string KName(const std::vector<int>& blk)
 	{
 		std::string s; size_t i = 0;
@@ -8121,5 +8121,335 @@ void test_pslq_zeta3_logprimes(int digits)
 			});
 	for (auto& t : th) t.join();
 	std::cout << "\n===== SUMMARY: validation failures " << vFail << ", REAL " << nReal << ", spurious " << nSpur << ", none " << nNone << "; min normBound " << (haveNb ? minNb.toString("%.3Re") + " at [" + minNbJob + "]" : std::string("-")) << "; total elapsed " << elapsed() << " s =====" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}
+
+// ============================================================================
+// Sun-type series with higher-order poles:  S_j = sum_{n>=1} z^n (1)_n^m / prod (r_i)_n * n^j / (n^A (2n-1)^B), j = 0..A+B-w.
+// Columns [weight-w constants, 1, S_0..S_{A+B-w}]. Stage 1b: harmonic columns for the m=5 kernels (w=5).
+// ============================================================================
+namespace hypp
+{
+	// terms t_n (n = 1..N), t_n = z^n (1)_n^m / prod (r_i)_n, computed at digits2bits(digits)+256 bits; cached per thread.
+	struct TCache { std::string key; std::vector<mpreal> t; };
+	const std::vector<mpreal>* genTerms(const PFam& f, int digits)
+	{
+		thread_local TCache cache;
+		const std::string key = KName(f.blk) + "|" + ZName(f) + "|" + std::to_string(digits);
+		if (cache.key == key) return cache.t.empty() ? nullptr : &cache.t;
+		cache.key = key; cache.t.clear();
+		const auto saved = mpreal::get_default_prec();
+		const mp_prec_t bits = mpfr::digits2bits(digits);
+		mpreal::set_default_prec(bits + 256);
+		std::vector<std::pair<int, int>> prm;
+		for (int bi : f.blk) for (auto& pq : blocks()[bi].pq) prm.push_back(pq);
+		const int m = (int)prm.size();
+		mpreal zp = mpfr::pow(mpreal(2), (long)f.a) * mpfr::pow(mpreal(3), (long)f.b) * mpfr::pow(mpreal(5), (long)f.c) * mpfr::pow(mpreal(7), (long)f.d);
+		if (f.sign < 0) zp = -zp;
+		for (auto& pq : prm) zp *= (long)pq.second;
+		const mpreal eps = mpfr::pow(mpreal(2), -(long)bits - 150);
+		mpreal a = 1;
+		bool ok = false; int small = 0;
+		std::vector<unsigned long> den(m), num(m);
+		for (long n = 1; n < 400000; ++n)
+		{
+			for (int j = 0; j < m; ++j) den[j] = (unsigned long)prm[j].second * (unsigned long)(n - 1) + (unsigned long)prm[j].first;
+			mpreal t = a * zp;
+			for (unsigned long g : packFactors(den)) t /= g;
+			for (int j = 0; j < m; ++j) num[j] = (unsigned long)n;
+			a = t;
+			for (unsigned long g : packFactors(num)) a *= g;
+			cache.t.push_back(a);
+			const mpreal tn = mpfr::abs(a) * mpreal(n) * mpreal(n) * mpreal(n) * mpreal(n);
+			if (tn < eps && n > 10) { if (++small >= 3) { ok = true; break; } } else small = 0;
+			if (mpfr::abs(a) > mpfr::pow(mpreal(2), (long)200)) break;
+		}
+		mpreal::set_default_prec(saved);
+		if (!ok) { cache.t.clear(); return nullptr; }
+		return &cache.t;
+	}
+	// weight-w constants (target constants first); then "1" is appended by the caller
+	const PC& sunConsts(int w, int digits)
+	{
+		static std::mutex m;
+		static std::map<std::pair<int, int>, std::shared_ptr<PC>> cache;
+		{ std::lock_guard<std::mutex> lk(m); auto it = cache.find({ w, digits }); if (it != cache.end()) return *it->second; }
+		const auto saved = mpreal::get_default_prec();
+		const mp_prec_t bits = mpfr::digits2bits(digits);
+		mpreal::set_default_prec(bits + 64);
+		auto c = std::make_shared<PC>();
+		const mpreal pi = mpfr::const_pi();
+		auto Z = [](int k) { return mpfr::zeta(mpreal(k)); };
+		std::vector<mpreal> v; std::vector<std::string> lab;
+		auto add = [&](const mpreal& x, const std::string& l) { v.push_back(x); lab.push_back(l); };
+		if (w == 3) add(Z(3), "zeta3");
+		else if (w == 4) add(mpfr::pow(pi, mpreal(4)), "pi^4");
+		else if (w == 5) { add(Z(5), "zeta5"); add(pi * pi * Z(3), "pi^2*zeta3"); }
+		else if (w == 6) { add(mpfr::pow(pi, mpreal(6)), "pi^6"); add(Z(3) * Z(3), "zeta3^2"); }
+		else if (w == 7) { add(Z(7), "zeta7"); add(pi * pi * Z(5), "pi^2*zeta5"); add(mpfr::pow(pi, mpreal(4)) * Z(3), "pi^4*zeta3"); }
+		for (auto& x : v) { mpreal o; o.set_prec(bits); o = x; c->v.push_back(o); }
+		c->lab = lab;
+		mpreal::set_default_prec(saved);
+		std::lock_guard<std::mutex> lk(m);
+		auto& slot = cache[{ w, digits }]; if (!slot) slot = c; return *slot;
+	}
+	// Generic vector builder: returns the full column vector, labels, nconst (number of weight constants, before the "1" column), nbase (index of first S/T column)
+	struct SunBuild { std::vector<mpreal> vec; std::vector<std::string> lab; int nconst = 0, nbase = 0; };
+	bool buildSun(const PFam& f, int w, int digits, SunBuild& out, bool harmonic = false, const std::vector<long>* Q = nullptr)
+	{
+		const std::vector<mpreal>* T = genTerms(f, digits);
+		if (!T) return false;
+		const auto saved = mpreal::get_default_prec();
+		const mp_prec_t bits = mpfr::digits2bits(digits);
+		mpreal::set_default_prec(bits + 256);
+		const int ncol = harmonic ? 3 : f.A + f.B - w + 1;
+		std::vector<mpreal> S(ncol, mpreal(0)), Hs;
+		if (harmonic) Hs.assign(4, mpreal(0));
+		mpreal H[5] = { mpreal(0), mpreal(0), mpreal(0), mpreal(0), mpreal(0) };
+		for (size_t n = 1; n <= T->size(); ++n)
+		{
+			mpreal base = (*T)[n - 1];
+			if (!harmonic)
+			{
+				for (int i = 0; i < f.A; ++i) base /= (unsigned long)n;
+				for (int i = 0; i < f.B; ++i) base /= (unsigned long)(2 * n - 1);
+				S[0] += base; mpreal tk = base;
+				for (int k = 1; k < ncol; ++k) { tk *= (unsigned long)n; S[k] += tk; }
+			}
+			else
+			{
+				mpreal b7 = (*T)[n - 1];
+				for (int i = 0; i < 7; ++i) b7 /= (unsigned long)n;
+				S[0] += b7; mpreal tk = b7;
+				for (int k = 1; k < 3; ++k) { tk *= (unsigned long)n; S[k] += tk; }
+				long q = 0, pw = 1; for (long c : *Q) { q += c * pw; pw *= (long)n; }
+				mpreal b5 = (*T)[n - 1];
+				for (int i = 0; i < 5; ++i) b5 /= (unsigned long)n;
+				b5 *= q;
+				for (int r = 1; r <= 4; ++r)
+				{
+					for (long k = (long)r * ((long)n - 1) + 1; k <= (long)r * (long)n; ++k) H[r] += mpreal(1) / mpreal((unsigned long)(k * k));
+					Hs[r - 1] += b5 * H[r];
+				}
+			}
+		}
+		const PC& C = sunConsts(w, digits);
+		auto rnd = [&](const mpreal& x) { mpreal o; o.set_prec(bits); o = x; return o; };
+		out.vec.clear(); out.lab = C.lab;
+		for (auto& c : C.v) out.vec.push_back(rnd(c));
+		out.nconst = (int)out.vec.size();
+		out.vec.push_back(rnd(mpreal(1))); out.lab.push_back("1");
+		out.nbase = (int)out.vec.size();
+		for (int k = 0; k < ncol; ++k) { out.vec.push_back(rnd(S[k])); out.lab.push_back("S" + std::to_string(k)); }
+		for (size_t r = 0; r < Hs.size(); ++r) { out.vec.push_back(rnd(Hs[r])); out.lab.push_back("T" + std::to_string(r + 1)); }
+		mpreal::set_default_prec(saved);
+		return true;
+	}
+	struct SunRes { bool evalFail = false, hit = false, verified = false, constOnly = false, haveNb = false; int peels = 0; std::string rel, basisRel; mpreal normBound; std::vector<mpreal> relation; };
+	SunRes runSun(const std::function<bool(int, SunBuild&)>& builder, int digits)
+	{
+		SunRes R;
+		const auto saved = mpreal::get_default_prec();
+		mpreal::set_default_prec(mpfr::digits2bits(digits));
+		SunBuild B;
+		if (!builder(digits, B)) { R.evalFail = true; mpreal::set_default_prec(saved); return R; }
+		std::vector<int> active; for (int i = 0; i < (int)B.vec.size(); ++i) active.push_back(i);
+		while (true)
+		{
+			mpreal::set_default_prec(mpfr::digits2bits(digits));
+			std::vector<mpreal> x; std::vector<std::string> xl;
+			for (int c : active) { x.push_back(B.vec[c]); xl.push_back(B.lab[c]); }
+			const PslqResult r = pslq(x);
+			if (r.status != PslqResult::Status::Found) { R.normBound = r.normBound; R.haveNb = true; break; }
+			std::string s;
+			for (size_t i = 0; i < r.relation.size(); ++i) { const std::string c = r.relation[i].toString("%.0Rf"); if (c == "0" || c == "-0") continue; s += (s.empty() ? "" : " + ") + c + "*" + xl[i]; }
+			R.rel = s;
+			bool involvesConst = false;
+			for (size_t i = 0; i < active.size(); ++i) if (active[i] < B.nconst && r.relation[i] != 0) involvesConst = true;
+			if (involvesConst)
+			{
+				R.hit = true; R.relation = r.relation;
+				SunBuild B2;
+				mpreal::set_default_prec(mpfr::digits2bits(2 * digits));
+				if (builder(2 * digits, B2))
+				{
+					mpreal::set_default_prec(mpfr::digits2bits(2 * digits));
+					mpreal sm = 0;
+					for (size_t i = 0; i < active.size(); ++i) sm += r.relation[i] * B2.vec[active[i]];
+					R.verified = mpfr::abs(sm) < mpfr::pow(mpreal(10), -1.6 * digits);
+				}
+				break;
+			}
+			int drop = -1;
+			for (int i = (int)active.size() - 1; i >= 0; --i) if (active[i] >= B.nbase && r.relation[i] != 0) { drop = i; break; }
+			if (R.peels == 0) R.basisRel = R.rel;
+			if (drop < 0) { R.constOnly = true; break; }
+			active.erase(active.begin() + drop); ++R.peels;
+		}
+		mpreal::set_default_prec(saved);
+		return R;
+	}
+}
+
+void test_pslq_zeta_sun_type(int digits)
+{
+	using namespace hypp;
+	std::cout.precision(30);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("ZETA_SUN_THREADS", 10));
+	digits = (int)envInt("ZETA_SUN_DIGITS", digits);
+	const bool noVal = envInt("ZETA_SUN_NOVAL", 0) != 0, countOnly = envInt("ZETA_SUN_COUNT_ONLY", 0) != 0;
+	const int amax = (int)envInt("ZETA_SUN_AMAX", 9), bmax = (int)envInt("ZETA_SUN_BMAX", 6), wmin = (int)envInt("ZETA_SUN_WMIN", 3), wmax = (int)envInt("ZETA_SUN_WMAX", 7);
+	const int stage = (int)envInt("ZETA_SUN_STAGE", 3); // bit0: stage 1, bit1: stage 1b
+	const auto savedPrec = mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	std::cout << "OUTPUT FILE (redirect stdout): results/zeta_sun_type_" << digits << "digits.txt" << std::endl;
+	std::cout << "Sun-type: S_j = sum z^n (1)_n^m/prod(r)_n n^j/(n^A (2n-1)^B), j=0..A+B-w, A<=" << amax << ", B<=" << bmax << ", w=" << wmin << ".." << wmax << ", PSLQ m2l " << digits << " digits, hits verified at 2x" << std::endl;
+	// block indices: 0:d1 1:d2 2:d3 3:d4 4:d5
+	struct Pt { std::string name; PFam f; bool cg; };
+	auto mk = [](std::vector<int> blk, int sign, int a, int b, int c) { PFam f; f.w = 0; f.mode = 0; f.blk = blk; f.sign = sign; f.a = a; f.b = b; f.c = c; f.d = 0; return f; };
+	std::vector<Pt> pts;
+	auto add = [&](std::vector<int> blk, int sign, int a, int b, int c, bool cg = false) { PFam f = mk(blk, sign, a, b, c); std::sort(f.blk.begin(), f.blk.end()); pts.push_back({ Name(f), f, cg }); };
+	add({ 1 }, -1, -2, 0, 0); add({ 1 }, 1, -2, 0, 0); add({ 1 }, -1, -3, 0, 0);
+	add({ 1,1 }, 1, -4, 0, 0); add({ 2 }, -1, 0, -3, 0);
+	add({ 1,1,1 }, 1, -6, 0, 0); add({ 1,1,1 }, 1, -2, 0, 0); add({ 1,1,1 }, -1, -3, 0, 0);
+	add({ 1,2 }, 1, 1, -3, 0); add({ 1,2 }, 1, 4, -3, 0); add({ 1,2 }, -1, -2, 0, 0);
+	add({ 1,3 }, -1, -4, 2, 0); add({ 1,3 }, 1, -8, 4, 0);
+	add({ 2,2 }, 1, 0, -6, 0);
+	add({ 1,1,1,1,1 }, -1, -2, 0, 0, true); add({ 1,1,1,1,1 }, -1, -10, 0, 0, true); add({ 1,1,1,2 }, -1, 0, -3, 0, true);
+	add({ 1,4 }, -1, 8, 0, -5, true); add({ 1,2,3 }, -1, 4, -3, 0, true);
+	add({ 1,1,1,1,1,2 }, 1, 2, -3, 0); // m=7 d2^5*d3, z=4/27 (w=4 validation, Cohen-Guillera #20)
+	struct Val { std::string name; int ptIdx; int w, A, B; };
+	std::vector<Val> vals;
+	auto findPt = [&](std::vector<int> blk, int sign, int a, int b, int c) { PFam f = mk(blk, sign, a, b, c); std::sort(f.blk.begin(), f.blk.end()); for (size_t i = 0; i < pts.size(); ++i) { const PFam& g = pts[i].f; if (g.blk == f.blk && g.sign == f.sign && g.a == f.a && g.b == f.b && g.c == f.c) return (int)i; } return -1; };
+	vals.push_back({ "V-Amdeberhan w=3: sum (-1)^(n-1)(56n^2-32n+5)/(n^3(2n-1)^2 C(2n,n)C(3n,n)) = 4 zeta3 [d3, z=-1/27, A=3,B=2]", findPt({ 2 }, -1, 0, -3, 0), 3, 3, 2 });
+	vals.push_back({ "V-Amdeberhan w=4: (28n^2-18n+3)/(n^4(2n-1)^3) -> zeta(4) multiple [d3, z=-1/27, A=4,B=3]", findPt({ 2 }, -1, 0, -3, 0), 4, 4, 3 });
+	vals.push_back({ "V-Sun/Au w=5: (560n^4-640n^3+408n^2-136n+17)/(n^5(2n-1)^4) -> 180 zeta5 - 56/3 pi^2 zeta3 [d3, z=-1/27, A=5,B=4]", findPt({ 2 }, -1, 0, -3, 0), 5, 5, 4 });
+	vals.push_back({ "V-Apery w=3: sum (-1)^(n-1)/(n^3 C(2n,n)) = 2/5 zeta3 [d2, z=-1/4, A=3,B=0]", findPt({ 1 }, -1, -2, 0, 0), 3, 3, 0 });
+	vals.push_back({ "V-Gosper w=3: (30n-11)/(n^3(2n-1)) over C(2n,n)^2 [d2^2, z=1/16, A=3,B=1]", findPt({ 1,1 }, 1, -4, 0, 0), 3, 3, 1 });
+	vals.push_back({ "V-ChuZhang118 w=3: (364n^2-227n+36)/(n^4(2n-1)) [d3^2, z=1/729, A=4,B=1]", findPt({ 2,2 }, 1, 0, -6, 0), 3, 4, 1 });
+	vals.push_back({ "V-CG#20 w=4: d2^5 d3, z=4/27, (92n^3-84n^2+27n-3)/n^7 = 720 zeta4 [A=7,B=0]", findPt({ 1,1,1,1,1,2 }, 1, 2, -3, 0), 4, 7, 0 });
+	// jobs: (point, w)
+	struct Job { int pt, w; };
+	std::vector<Job> jobs;
+	if (stage & 1) for (size_t i = 0; i < pts.size(); ++i) for (int w = wmin; w <= wmax; ++w) jobs.push_back({ (int)i, w });
+	long long nPairs = 0;
+	for (int A = 0; A <= amax; ++A) for (int B = 0; B <= bmax; ++B) for (int w = wmin; w <= wmax; ++w) if (A + B >= w) ++nPairs;
+	std::cout << "STAGE 1: " << pts.size() << " special points, " << jobs.size() << " (point,w) groups, (A,B,w) triples per point " << nPairs << ", total PSLQ runs <= " << nPairs * (long long)pts.size() << std::endl;
+	std::cout << "STAGE 1b: 5 m=5 kernels, harmonic columns w=5" << std::endl;
+	if (countOnly) return;
+
+	auto runOne = [&](const PFam& base, int w, int A, int B) {
+		PFam f = base; f.A = A; f.B = B;
+		return runSun([&](int d, SunBuild& out) { return buildSun(f, w, d, out); }, digits);
+	};
+	int vPass = 0, vTotal = 0;
+	if (!noVal)
+	{
+		std::cout << "\n===== VALIDATIONS (stage 1, direct) =====" << std::endl;
+		for (const auto& v : vals)
+		{
+			if (v.ptIdx < 0) { std::cout << "FAIL " << v.name << " (point missing)" << std::endl; ++vTotal; continue; }
+			++vTotal;
+			const SunRes r = runOne(pts[v.ptIdx].f, v.w, v.A, v.B);
+			const bool pass = !r.evalFail && r.hit && r.verified;
+			std::cout << (pass ? "PASS " : "FAIL ") << v.name << std::endl << "   relation: " << r.rel << " (peels " << r.peels << ")" << std::endl;
+			if (pass) ++vPass;
+		}
+	}
+	std::mutex mtx;
+	long long nHitReal = 0, nHitSpur = 0, nHitNew = 0, nFail = 0, nRuns = 0;
+	std::map<std::string, int> firstHit; // group key -> first hit A+B (for dominance info)
+	// ---------- stage 1
+	std::atomic<size_t> next{ 0 };
+	auto stage1worker = [&]()
+	{
+		for (size_t k; (k = next++) < jobs.size();)
+		{
+			const Pt& P = pts[jobs[k].pt]; const int w = jobs[k].w;
+			std::vector<std::pair<int, int>> hitPairs;
+			std::vector<std::pair<int, int>> order;
+			for (int A = 0; A <= amax; ++A) for (int B = 0; B <= bmax; ++B) if (A + B >= w) order.push_back({ A, B });
+			std::sort(order.begin(), order.end(), [](auto& x, auto& y) { return x.first + x.second != y.first + y.second ? x.first + x.second < y.first + y.second : x.first < y.first; });
+			double minNbLog = 1e300; std::string out;
+			long long runs = 0, fails = 0;
+			for (auto pr : order)
+			{
+				bool dom = false;
+				for (auto h : hitPairs) if (h.first <= pr.first && h.second <= pr.second) { dom = true; break; }
+				if (dom) continue;
+				const SunRes r = runOne(P.f, w, pr.first, pr.second);
+				++runs;
+				if (r.evalFail) { ++fails; continue; }
+				if (r.haveNb) minNbLog = std::min(minNbLog, (double)mpfr::log10(r.normBound).toDouble());
+				if (r.hit)
+				{
+					hitPairs.push_back(pr);
+					bool known = P.cg && w == 3;
+					for (const auto& v : vals) if (v.ptIdx == jobs[k].pt && v.w == w && v.A == pr.first && v.B == pr.second) known = true;
+					const bool isNew = r.verified && !known;
+					std::lock_guard<std::mutex> lk(mtx);
+					(r.verified ? nHitReal : nHitSpur) += 1; if (isNew) ++nHitNew;
+					std::cout << "HIT [" << (r.verified ? "REAL" : "SPURIOUS") << (known ? ", known" : ", NOT in validation list") << "] " << P.name << " w=" << w << " A=" << pr.first << " B=" << pr.second << ": " << r.rel << " = 0" << std::endl;
+				}
+			}
+			std::lock_guard<std::mutex> lk(mtx);
+			nRuns += runs; nFail += fails;
+			std::cout << "GROUP done " << P.name << " w=" << w << ": runs " << runs << ", hits " << hitPairs.size() << ", min log10 normBound " << (minNbLog < 1e299 ? std::to_string(minNbLog) : "-") << ", elapsed " << elapsed() << " s" << std::endl;
+		}
+	};
+	if (stage & 1)
+	{
+		std::vector<std::thread> th;
+		for (unsigned t = 0; t < nThreads; ++t) th.emplace_back(stage1worker);
+		for (auto& t : th) t.join();
+	}
+	// ---------- stage 1b
+	if (stage & 2)
+	{
+		std::cout << "\n===== STAGE 1b (harmonic, w=5) =====" << std::endl;
+		std::vector<int> cgIdx; for (size_t i = 0; i < pts.size(); ++i) if (pts[i].cg) cgIdx.push_back((int)i);
+		std::atomic<size_t> nx{ 0 };
+		int hpPass = -1;
+		auto w1b = [&]()
+		{
+			for (size_t k; (k = nx++) < cgIdx.size();)
+			{
+				const Pt& P = pts[cgIdx[k]];
+				// numerator Q(n) from the w=3 relation of this kernel
+				PFam f3 = P.f; f3.w = 3;
+				std::vector<long> Q;
+				{
+					const auto sv = mpreal::get_default_prec();
+					mpreal::set_default_prec(mpfr::digits2bits(300));
+					std::vector<mpreal> v; std::vector<std::string> lb; int nb;
+					if (buildVector(f3, 300, v, lb, nb))
+					{
+						const PslqResult r = pslq(v);
+						if (r.status == PslqResult::Status::Found && r.relation[0] != 0)
+							for (int i = 2; i < (int)r.relation.size(); ++i) Q.push_back(r.relation[i].toLong());
+					}
+					mpreal::set_default_prec(sv);
+				}
+				std::lock_guard<std::mutex> lk0(mtx);
+				if (Q.empty()) { std::cout << "STAGE1b " << P.name << ": could not determine Q" << std::endl; continue; }
+				std::string qs; for (size_t i = 0; i < Q.size(); ++i) qs += (i ? "," : "") + std::to_string(Q[i]);
+				// run (outside lock would be nicer; keep simple)
+				const SunRes r = runSun([&](int d, SunBuild& out) { return buildSun(P.f, 5, d, out, true, &Q); }, digits);
+				const bool hp = (P.f.blk == std::vector<int>({ 1,1,1,1,1 }) && P.f.a == -10);
+				std::cout << "STAGE1b " << P.name << " (Q coeffs " << qs << ", columns zeta5, pi^2 zeta3, 1, S0..S2, T1..T4): " << (r.evalFail ? "EVALFAIL" : r.hit ? std::string("HIT [") + (r.verified ? "REAL" : "SPURIOUS") + "] " + r.rel + " = 0" : std::string("no relation, log10 normBound ") + (r.haveNb ? std::to_string(mpfr::log10(r.normBound).toDouble()) : "-")) << (r.peels ? " (peels " + std::to_string(r.peels) + ", first basis-only: " + r.basisRel + ")" : "") << (hp ? "   <- Hessami Pilehrood 2008 validation" : "") << std::endl;
+				if (hp) hpPass = (r.hit && r.verified) ? 1 : 0;
+				if (r.hit && r.verified) { ++nHitReal; if (!hp) ++nHitNew; }
+			}
+		};
+		std::vector<std::thread> th;
+		for (unsigned t = 0; t < std::min<unsigned>(nThreads, 5); ++t) th.emplace_back(w1b);
+		for (auto& t : th) t.join();
+		std::cout << "STAGE1b validation (Hessami Pilehrood): " << (hpPass == 1 ? "PASS" : "FAIL") << std::endl;
+		++vTotal; if (hpPass == 1) ++vPass;
+	}
+	std::cout << "\n===== SUMMARY: validation " << vPass << "/" << vTotal << " PASS, PSLQ runs " << nRuns << ", REAL hits " << nHitReal << " (not in validation/known list: " << nHitNew << "), spurious " << nHitSpur << ", eval failures " << nFail << "; total elapsed " << elapsed() << " s =====" << std::endl;
 	mpreal::set_default_prec(savedPrec);
 }

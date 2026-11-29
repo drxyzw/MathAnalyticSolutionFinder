@@ -6505,3 +6505,290 @@ void test_pslq_zeta_hypergeometric_series_ext(int digits)
 		<< "; total elapsed " << elapsed() << " s =====" << std::endl;
 	mpreal::set_default_prec(savedPrec);
 }
+
+// ===================== BBP-type formulas: zeta(s) vs sum_k b^-k/(mk+j)^s =====================
+namespace bbp
+{
+	struct Job { long long b; int p; int m; int s; int mode; }; // mode 0: zeta(s); 1: pi (s=1, no consts); 2: pi^2 (s=2, no consts); 3: planted 3*S1-S5 (consts kept)
+	struct Res
+	{
+		bool evalFail = false, zetaRel = false, verified = false, constOnly = false;
+		int peels = 0, n = 0;
+		std::string rel, basisRel;
+		mpreal normBound; bool haveNb = false;
+		double secs = 0;
+	};
+	// zeta(s) from data/zeta (10000 digits) when possible: mpfr::zeta is very slow for integer s at thousands of digits
+	mpreal zetaVal(int s)
+	{
+		static std::map<int, std::string> cache;
+		static std::mutex mu;
+		std::string str;
+		{
+			std::lock_guard<std::mutex> lk(mu);
+			auto it = cache.find(s);
+			if (it == cache.end())
+			{
+				std::string txt;
+				std::ifstream f("data/zeta/zeta" + std::to_string(s) + ".txt");
+				std::string line;
+				while (f && std::getline(f, line)) for (char c : line) if (std::isdigit((unsigned char)c) || c == '.') txt += c;
+				it = cache.emplace(s, txt).first;
+			}
+			str = it->second;
+		}
+		const mp_prec_t bits = mpreal::get_default_prec();
+		if (!str.empty() && (double)str.size() * 3.3219 > (double)bits + 64) return mpreal(str, bits, 10);
+		return mpfr::zeta(mpreal(s));
+	}
+	bool isPow3(long long b) { b = b < 0 ? -b : b; while (b % 3 == 0) b /= 3; return b == 1; }
+	int nCols(int s, bool withL3, int m) // 1 + #constants + m
+	{
+		int c = 0;
+		for (int e = 0; 5 * e <= s; ++e)
+			for (int d = 0; 3 * d + 5 * e <= s; ++d)
+			{
+				const int r = s - 3 * d - 5 * e;
+				if (r == 0 && ((d == 1 && e == 0 && s == 3) || (d == 0 && e == 1 && s == 5))) continue;
+				c += withL3 ? (r + 1) * (r + 2) / 2 : r + 1;
+			}
+		return 1 + c + m;
+	}
+	std::string JobLabel(const Job& j)
+	{
+		return "b=" + std::to_string(j.b) + " m=" + std::to_string(j.m) + " s=" + std::to_string(j.s) + (j.mode ? " mode=" + std::to_string(j.mode) : std::string());
+	}
+	// weight-s monomials in pi, log2, [log3], zeta3, zeta5 (target zeta(s) itself is never generated: generators are only zeta3, zeta5 and
+	// zeta(s) would need to be a bare generator; it is skipped explicitly)
+	void constantsFor(int s, bool withL3, std::vector<mpreal>& v, std::vector<std::string>& lab)
+	{
+		const mpreal pi = mpfr::const_pi(), l2 = mpfr::log(mpreal(2)), l3 = mpfr::log(mpreal(3)), z3 = zetaVal(3), z5 = zetaVal(5);
+		for (int e = 0; 5 * e <= s; ++e)
+			for (int d = 0; 3 * d + 5 * e <= s; ++d)
+			{
+				const int r = s - 3 * d - 5 * e;
+				if (r == 0 && ((d == 1 && e == 0 && s == 3) || (d == 0 && e == 1 && s == 5))) continue; // the target itself
+				for (int c = 0; c <= (withL3 ? r : 0); ++c)
+					for (int b = 0; b + c <= r; ++b)
+					{
+						const int a = r - b - c;
+						mpreal x = mpfr::pow(pi, mpreal(a)) * mpfr::pow(l2, mpreal(b)) * mpfr::pow(l3, mpreal(c)) * mpfr::pow(z3, mpreal(d)) * mpfr::pow(z5, mpreal(e));
+						std::string l;
+						auto add = [&](const std::string& nm, int k) { if (!k) return; l += (l.empty() ? "" : "*") + nm + (k > 1 ? "^" + std::to_string(k) : std::string()); };
+						add("pi", a); add("L2", b); add("L3", c); add("z3", d); add("z5", e);
+						v.push_back(x); lab.push_back(l);
+					}
+			}
+	}
+	bool buildVec(const Job& J, int digits, std::vector<mpreal>& vec, std::vector<std::string>& lab, int& nbase)
+	{
+		const auto saved = mpreal::get_default_prec();
+		const mp_prec_t bits = mpfr::digits2bits(digits);
+		mpreal::set_default_prec(bits + 192);
+		const double lb = std::log((double)std::llabs(J.b));
+		const long K = (long)std::ceil((digits + 8) * std::log(10.0) / lb) + 2;
+		std::vector<mpreal> S(J.m, mpreal(0));
+		mpreal pw = 1;
+		const mpreal ib = mpreal(1) / mpreal(J.b);
+		for (long k = 0; k <= K; ++k)
+		{
+			for (int j = 1; j <= J.m; ++j)
+			{
+				mpreal d = mpreal(1) / mpreal((long)J.m * k + j), t = d;
+				for (int i = 1; i < J.s; ++i) t *= d;
+				S[j - 1] += pw * t;
+			}
+			pw *= ib;
+		}
+		auto rnd = [&](const mpreal& x) { mpreal o; o.set_prec(bits); o = x; return o; };
+		vec.clear(); lab.clear();
+		std::vector<mpreal> cv; std::vector<std::string> cl;
+		if (J.mode == 0 || J.mode == 3) constantsFor(J.s, isPow3(J.b), cv, cl);
+		mpreal target; std::string tl;
+		if (J.mode == 0) { target = zetaVal(J.s); tl = "zeta(" + std::to_string(J.s) + ")"; }
+		else if (J.mode == 1) { target = mpfr::const_pi(); tl = "pi"; }
+		else if (J.mode == 2) { target = mpfr::pow(mpfr::const_pi(), mpreal(2)); tl = "pi^2"; }
+		else { target = 3 * S[0] - S[4]; tl = "planted(3*S1-S5)"; }
+		vec.push_back(rnd(target)); lab.push_back(tl);
+		for (size_t i = 0; i < cv.size(); ++i) { vec.push_back(rnd(cv[i])); lab.push_back(cl[i]); }
+		nbase = (int)vec.size();
+		for (int j = 0; j < J.m; ++j) { vec.push_back(rnd(S[j])); lab.push_back("S" + std::to_string(j + 1)); }
+		mpreal::set_default_prec(saved);
+		return true;
+	}
+	Res runJob(const Job& J, int digits, int maxPeels)
+	{
+		Res R;
+		const auto t0 = std::chrono::steady_clock::now();
+		const auto saved = mpreal::get_default_prec();
+		mpreal::set_default_prec(mpfr::digits2bits(digits));
+		std::vector<mpreal> vec; std::vector<std::string> lab; int nbase = 0;
+		buildVec(J, digits, vec, lab, nbase);
+		R.n = (int)vec.size();
+		std::vector<int> active;
+		for (int i = 0; i < (int)vec.size(); ++i) active.push_back(i);
+		while (true)
+		{
+			mpreal::set_default_prec(mpfr::digits2bits(digits));
+			std::vector<mpreal> x; std::vector<std::string> xl;
+			for (int c : active) { x.push_back(vec[c]); xl.push_back(lab[c]); }
+			const PslqResult r = pslq(x);
+			if (r.status != PslqResult::Status::Found) { R.normBound = r.normBound; R.haveNb = true; break; }
+			R.rel = hyp::relString(r.relation, xl);
+			if (r.relation[0] != 0)
+			{
+				R.zetaRel = true;
+				std::vector<mpreal> v2; std::vector<std::string> l2; int nb2;
+				mpreal::set_default_prec(mpfr::digits2bits(2 * digits));
+				buildVec(J, 2 * digits, v2, l2, nb2);
+				mpreal::set_default_prec(mpfr::digits2bits(2 * digits));
+				mpreal s = 0;
+				for (size_t i = 0; i < active.size(); ++i) s += r.relation[i] * v2[active[i]];
+				R.verified = mpfr::abs(s) < mpfr::pow(mpreal(10), -1.6 * digits);
+				break;
+			}
+			if (R.peels == 0) R.basisRel = R.rel;
+			// peel: drop the highest-index S column involved; else the highest-index constant involved (never the target, which has coefficient 0 here)
+			int drop = -1;
+			for (int i = (int)active.size() - 1; i >= 1; --i) if (r.relation[i] != 0) { drop = i; break; }
+			if (drop < 0 || R.peels >= maxPeels) { R.constOnly = (drop < 0); if (R.peels >= maxPeels) R.constOnly = false; break; }
+			active.erase(active.begin() + drop);
+			++R.peels;
+		}
+		mpreal::set_default_prec(saved);
+		R.secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+		return R;
+	}
+}
+
+void test_pslq_zeta_bbp(int digits, std::vector<int> weights)
+{
+	using namespace bbp;
+	std::cout.precision(30);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("ZETA_BBP_THREADS", 10));
+	digits = (int)envInt("ZETA_BBP_DIGITS", digits);
+	const bool countOnly = envInt("ZETA_BBP_COUNT_ONLY", 0) != 0, noVal = envInt("ZETA_BBP_NOVAL", 0) != 0, noMain = envInt("ZETA_BBP_NOMAIN", 0) != 0;
+	const long maxJobs = envInt("ZETA_BBP_MAXJOBS", -1), skipDone = envInt("ZETA_BBP_SKIP_DONE", 0), stride = std::max(1L, envInt("ZETA_BBP_STRIDE", 1));
+	const int maxPeels = (int)envInt("ZETA_BBP_MAXPEELS", 20), maxM = (int)envInt("ZETA_BBP_MAXM", 48), max2 = (int)envInt("ZETA_BBP_MAXP2", 24), max3 = (int)envInt("ZETA_BBP_MAXP3", 12), maxN = (int)envInt("ZETA_BBP_MAXN", 0), skipT4 = (int)envInt("ZETA_BBP_SKIP_T4", 0);
+	const char* onlyEnv = std::getenv("ZETA_BBP_ONLY"); // comma separated "b:m:s"
+	const auto savedPrec = mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	std::cout << "OUTPUT FILE (redirect stdout): results/zeta_bbp_" << digits << "digits.txt" << std::endl;
+	std::cout << "BBP-type: S_j = sum_k b^-k/(mk+j)^s, j=1..m; columns [zeta(s), weight-s monomials in pi,log2,(log3 if b=+-3^p),zeta3,zeta5 (minus zeta(s)), S_1..S_m]; "
+		"b=+-2^p (p<=" << max2 << "), +-3^p (p<=" << max3 << "), m in {p,2p,3p,4p}, m<=" << maxM << "; PSLQ m2l, " << digits << " digits, peeling (max " << maxPeels << "), MAXN=" << maxN << " SKIP_T4=" << skipT4 << std::endl;
+	{
+		std::vector<mpreal> v; std::vector<std::string> l;
+		mpreal::set_default_prec(mpfr::digits2bits(60));
+		for (int s : weights)
+		{
+			for (bool w3 : { false, true })
+			{
+				v.clear(); l.clear(); constantsFor(s, w3, v, l);
+				std::cout << "CONSTANTS s=" << s << (w3 ? " (with log3)" : "") << ": " << l.size() << " :";
+				for (auto& x : l) std::cout << " " << x;
+				std::cout << std::endl;
+			}
+		}
+		mpreal::set_default_prec(savedPrec);
+	}
+
+	std::vector<Job> jobs;
+	std::set<std::string> only;
+	if (onlyEnv) { std::stringstream ss(onlyEnv); std::string t; while (std::getline(ss, t, ',')) only.insert(t); }
+	for (int base : { 2, 3 })
+		for (int p = 1; p <= (base == 2 ? max2 : max3); ++p)
+		{
+			long long bp = 1; for (int i = 0; i < p; ++i) bp *= base;
+			for (int t = 1; t <= 4; ++t)
+			{
+				const int m = t * p;
+				if (m > maxM || (skipT4 && t == 4)) continue;
+				for (int sg : { 1, -1 })
+					for (int s : weights)
+					{
+						Job j{ sg * bp, p, m, s, 0 };
+						if (maxN > 0 && nCols(s, isPow3(j.b), m) > maxN) continue;
+						if (!only.empty() && !only.count(std::to_string(j.b) + ":" + std::to_string(m) + ":" + std::to_string(s))) continue;
+						jobs.push_back(j);
+					}
+			}
+		}
+	std::map<int, int> perS; for (auto& j : jobs) ++perS[j.s];
+	std::cout << "TOTAL JOBS = " << jobs.size(); for (auto& kv : perS) std::cout << ", s=" << kv.first << ": " << kv.second;
+	std::cout << "  (elapsed " << elapsed() << " s)" << std::endl;
+	if (countOnly) { std::cout << "COUNT_ONLY: done" << std::endl; return; }
+
+	int vPass = 0, vTotal = 0;
+	if (!noVal)
+	{
+		std::cout << "\n===== VALIDATIONS =====" << std::endl;
+		struct Val { std::string name; Job j; bool count; };
+		std::vector<Val> vals = {
+			{ "V1 BBP pi (b=16,m=8,s=1, no consts)", Job{ 16, 4, 8, 1, 1 }, true },
+			{ "V2 BBP pi^2 (b=64,m=6,s=2, no consts)", Job{ 64, 6, 6, 2, 2 }, true },
+			{ "V3 Broadhurst zeta(3) (b=2^12,m=24,s=3)", Job{ 4096, 12, 24, 3, 0 }, true },
+			{ "V3b Broadhurst-type zeta(5) (b=2^12,m=24,s=5) [informational]", Job{ 4096, 12, 24, 5, 0 }, false },
+			{ "V4 planted 3*S1-S5 as target (b=64,m=12,s=3, with consts)", Job{ 64, 6, 12, 3, 3 }, true },
+			{ "V4b planted 3*S1-S5 as target (b=-8,m=6,s=5, with consts)", Job{ -8, 3, 6, 5, 3 }, true },
+		};
+		for (auto& v : vals)
+		{
+			const Res r = runJob(v.j, digits, maxPeels);
+			const bool pass = r.zetaRel && r.verified;
+			std::cout << (v.count ? (pass ? "PASS " : "FAIL ") : (pass ? "INFO-FOUND " : "INFO-NOTFOUND ")) << v.name << "  n=" << r.n << " peels=" << r.peels << " verified=" << r.verified << " [" << r.secs << " s]" << std::endl;
+			std::cout << "   relation: " << r.rel << std::endl;
+			if (!r.zetaRel && r.haveNb) std::cout << "   normBound " << r.normBound.toString("%.3Re") << std::endl;
+			if (!r.basisRel.empty() && r.zetaRel) std::cout << "   first basis-only relation: " << r.basisRel << std::endl;
+			if (v.count) { ++vTotal; if (pass) ++vPass; }
+		}
+		std::cout << "VALIDATION: " << vPass << "/" << vTotal << " PASS" << std::endl;
+	}
+	if (noMain) return;
+
+	std::vector<size_t> ids;
+	for (size_t i = (size_t)std::min<long>(skipDone, (long)jobs.size()); i < jobs.size(); i += (size_t)stride) { ids.push_back(i); if (maxJobs >= 0 && (long)ids.size() >= maxJobs) break; }
+	if (envInt("ZETA_BBP_SORT", 1)) // heavy jobs first
+		std::stable_sort(ids.begin(), ids.end(), [&](size_t a, size_t b) { return jobs[a].m + jobs[a].s * 3 + (isPow3(jobs[a].b) ? 20 : 0) > jobs[b].m + jobs[b].s * 3 + (isPow3(jobs[b].b) ? 20 : 0); });
+	std::cout << "\nRUN: " << ids.size() << " jobs" << std::endl;
+	std::mutex mtx;
+	long long nReal = 0, nSpur = 0, nBasis = 0, nPeeled = 0, nConstOnly = 0;
+	mpreal minNb; bool haveNb = false; std::string minNbJob;
+	std::atomic<long long> done{ 0 };
+	{
+		std::atomic<size_t> next{ 0 };
+		std::vector<std::thread> th;
+		for (unsigned t = 0; t < nThreads; ++t)
+			th.emplace_back([&]()
+				{
+					for (size_t k; (k = next++) < ids.size();)
+					{
+						const Job& J = jobs[ids[k]];
+						const Res r = runJob(J, digits, maxPeels);
+						mpreal::set_default_prec(mpfr::digits2bits(digits));
+						std::lock_guard<std::mutex> lk(mtx);
+						if (r.peels > 0) { ++nBasis; nPeeled += r.peels; std::cout << "BASIS-ONLY (peels " << r.peels << ") [" << JobLabel(J) << "]: " << r.basisRel << std::endl; }
+						if (r.constOnly) { ++nConstOnly; std::cout << "CONST-ONLY (peeling stopped) [" << JobLabel(J) << "]: " << r.rel << std::endl; }
+						if (r.zetaRel)
+						{
+							(r.verified ? nReal : nSpur) += 1;
+							std::cout << "HIT [" << (r.verified ? "REAL" : "SPURIOUS") << "] [" << JobLabel(J) << "] n=" << r.n << " peels=" << r.peels << " [" << r.secs << " s]: " << r.rel << " = 0" << std::endl;
+						}
+						else if (r.haveNb)
+						{
+							if (!haveNb || r.normBound < minNb) { minNb = r.normBound; haveNb = true; minNbJob = JobLabel(J); }
+							std::cout << "NONE [" << JobLabel(J) << "] n=" << r.n << " peels=" << r.peels << " normBound=" << r.normBound.toString("%.3Re") << " [" << r.secs << " s]" << std::endl;
+						}
+						++done;
+					}
+				});
+		for (auto& t : th) t.join();
+	}
+	std::cout << "\n===== SUMMARY: jobs run " << done << " of " << jobs.size() << ", validation " << vPass << "/" << vTotal << " PASS, REAL hits " << nReal << ", spurious " << nSpur
+		<< ", basis-only jobs " << nBasis << " (peeled columns " << nPeeled << "), const-only/stopped " << nConstOnly
+		<< "; min normBound " << (haveNb ? minNb.toString("%.3Re") : "-") << (haveNb ? " at [" + minNbJob + "]" : std::string())
+		<< "; total elapsed " << elapsed() << " s =====" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}

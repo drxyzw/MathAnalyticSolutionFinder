@@ -79,6 +79,7 @@ int main()
 	//test_pslq_zeta3_logprimes(5000); // production -> results/zeta3_logprimes_5000digits.txt 
 	test_pslq_headline_exclusions_highprec(9800, 50); // P2 -> results/headline_exclusions_9800digits_deg50.txt
 	//test_pslq_independence_bundle(3000); // P3 -> results/independence_bundle.txt
+	//test_pslq_zeta_transcendental_coeff_sweep(3000); // sweep -> results/zeta_transcendental_coeff_sweep_<digits>digits_part<k>.txt (env ZETA_TC_*)
 	//test_pslq_zeta_sun_type(1500); // production -> results/zeta_sun_type_1500digits.txt
 	//test_pslq_zeta_harmonic_tower(1500); // production -> results/zeta_harmonic_tower_1500digits.txt
 	//test_pslq_zeta_bbp(2000, { 3, 5, 7 }); // production -> results/zeta_bbp_2000digits.txt

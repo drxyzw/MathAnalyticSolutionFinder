@@ -7369,3 +7369,312 @@ void test_pslq_zeta_nonhomogeneous(int digits)
 	std::cout << "\n===== SUMMARY: validation failures " << vFail << ", REAL " << nReal << ", spurious " << nSpur << ", none " << nNone << ", total elapsed " << elapsed() << " s =====" << std::endl;
 	mpreal::set_default_prec(savedPrec);
 }
+
+// ============================================================================
+// Pochhammer / cyclotomic-block series (Zhao / Guillera / Au type):
+//   a_n = z^n (1)_n^m / prod_{j=1..m} (r_j)_n,  m = 2w-1,  {r_j} = disjoint union of cyclotomic blocks,
+//   S_k = sum_{n>=1} a_n n^(k-m), k = 0..w-1.  Columns [zeta(w), pi^2 zeta(w-2)..., 1, S_0..S_{w-1}].
+// ============================================================================
+namespace hypp
+{
+	struct Blk { int d; std::vector<std::pair<int, int>> pq; std::string name; };
+	const std::vector<Blk>& blocks()
+	{
+		static const std::vector<Blk> b = {
+			{ 1, { {1,1} }, "d1" }, { 2, { {1,2} }, "d2" }, { 3, { {1,3},{2,3} }, "d3" }, { 4, { {1,4},{3,4} }, "d4" },
+			{ 5, { {1,5},{2,5},{3,5},{4,5} }, "d5" }, { 6, { {1,6},{5,6} }, "d6" }, { 8, { {1,8},{3,8},{5,8},{7,8} }, "d8" },
+			{ 10, { {1,10},{3,10},{7,10},{9,10} }, "d10" }, { 12, { {1,12},{5,12},{7,12},{11,12} }, "d12" } };
+		return b;
+	}
+	struct PFam { int w; int mode; std::vector<int> blk; int sign, a, b, c, d; }; // mode 0: zeta(w); 1: pi^4 (w=4)
+	std::string KName(const std::vector<int>& blk)
+	{
+		std::string s; size_t i = 0;
+		while (i < blk.size()) { size_t j = i; while (j < blk.size() && blk[j] == blk[i]) ++j; s += (s.empty() ? "" : "*") + blocks()[blk[i]].name + (j - i > 1 ? "^" + std::to_string(j - i) : ""); i = j; }
+		return s;
+	}
+	std::string ZName(const PFam& f)
+	{
+		return std::string(f.sign < 0 ? "-" : "+") + "2^" + std::to_string(f.a) + "*3^" + std::to_string(f.b) + "*5^" + std::to_string(f.c) + "*7^" + std::to_string(f.d);
+	}
+	std::string Name(const PFam& f) { return "w=" + std::to_string(f.w) + " K=" + KName(f.blk) + " z=" + ZName(f); }
+	void kernelsOfSize(int m, std::vector<std::vector<int>>& out, bool allowD1)
+	{
+		const auto& B = blocks();
+		std::vector<int> cur;
+		std::function<void(int, int)> rec = [&](int idx, int left)
+		{
+			if (left == 0) { out.push_back(cur); return; }
+			if (idx >= (int)B.size()) return;
+			const int sz = (int)B[idx].pq.size();
+			if (idx == 0 && !allowD1) { rec(1, left); return; }
+			for (int c = 0; c * sz <= left; ++c)
+			{
+				for (int i = 0; i < c; ++i) cur.push_back(idx);
+				rec(idx + 1, left - c * sz);
+				for (int i = 0; i < c; ++i) cur.pop_back();
+			}
+		};
+		rec(0, m);
+	}
+	struct PC { std::vector<mpreal> v; std::vector<std::string> lab; };
+	const PC& constsFor(int w, int mode, int digits)
+	{
+		static std::mutex m;
+		static std::map<std::tuple<int, int, int>, std::shared_ptr<PC>> cache;
+		{ std::lock_guard<std::mutex> lk(m); auto it = cache.find({ w, mode, digits }); if (it != cache.end()) return *it->second; }
+		const auto saved = mpreal::get_default_prec();
+		const mp_prec_t bits = mpfr::digits2bits(digits);
+		mpreal::set_default_prec(bits + 64);
+		auto c = std::make_shared<PC>();
+		std::vector<mpreal> v; std::vector<std::string> lab;
+		const mpreal pi = mpfr::const_pi();
+		if (mode == 0)
+		{
+			v.push_back(mpfr::zeta(mpreal(w))); lab.push_back("zeta(" + std::to_string(w) + ")");
+			for (int j = 1; w - 2 * j >= 3; ++j) { v.push_back(mpfr::pow(pi, mpreal(2 * j)) * mpfr::zeta(mpreal(w - 2 * j))); lab.push_back("pi^" + std::to_string(2 * j) + "*zeta(" + std::to_string(w - 2 * j) + ")"); }
+		}
+		else { v.push_back(mpfr::pow(pi, mpreal(4))); lab.push_back("pi^4"); }
+		v.push_back(mpreal(1)); lab.push_back("1");
+		for (auto& x : v) { mpreal o; o.set_prec(bits); o = x; c->v.push_back(o); }
+		c->lab = lab;
+		mpreal::set_default_prec(saved);
+		std::lock_guard<std::mutex> lk(m);
+		auto& slot = cache[{ w, mode, digits }]; if (!slot) slot = c; return *slot;
+	}
+	// packs integer factors into products < 2^63
+	std::vector<unsigned long> packFactors(const std::vector<unsigned long>& f)
+	{
+		std::vector<unsigned long> out; unsigned long cur = 1;
+		for (unsigned long x : f)
+		{
+			if (cur > (unsigned long)(9223372036854775807ULL / x)) { out.push_back(cur); cur = 1; }
+			cur *= x;
+		}
+		if (cur > 1 || out.empty()) out.push_back(cur);
+		return out;
+	}
+	bool buildVector(const PFam& f, int digits, std::vector<mpreal>& vec, std::vector<std::string>& lab, int& nbase)
+	{
+		const auto saved = mpreal::get_default_prec();
+		const mp_prec_t bits = mpfr::digits2bits(digits);
+		mpreal::set_default_prec(bits + 256);
+		const int m = 2 * f.w - 1;
+		std::vector<std::pair<int, int>> prm;
+		for (int bi : f.blk) for (auto& pq : blocks()[bi].pq) prm.push_back(pq);
+		if ((int)prm.size() != m) { mpreal::set_default_prec(saved); return false; }
+		mpreal zp = mpfr::pow(mpreal(2), (long)f.a) * mpfr::pow(mpreal(3), (long)f.b) * mpfr::pow(mpreal(5), (long)f.c) * mpfr::pow(mpreal(7), (long)f.d);
+		if (f.sign < 0) zp = -zp;
+		for (auto& pq : prm) zp *= (long)pq.second;
+		const mpreal eps = mpfr::pow(mpreal(2), -(long)bits - 150);
+		std::vector<mpreal> S(f.w, mpreal(0));
+		mpreal a = 1;
+		bool ok = false; int small = 0;
+		const long NMAX = 400000;
+		std::vector<unsigned long> den(m), num(m);
+		for (long n = 1; n < NMAX; ++n)
+		{
+			for (int j = 0; j < m; ++j) den[j] = (unsigned long)prm[j].second * (unsigned long)(n - 1) + (unsigned long)prm[j].first;
+			mpreal t = a * zp;
+			for (unsigned long g : packFactors(den)) t /= g;
+			for (int j = 0; j < m; ++j) num[j] = (unsigned long)n;
+			a = t;
+			for (unsigned long g : packFactors(num)) a *= g;
+			S[0] += t;
+			mpreal tk = t;
+			for (int k = 1; k < f.w; ++k) { tk *= (unsigned long)n; S[k] += tk; }
+			if (mpfr::abs(tk) < eps && n > 10) { if (++small >= 3) { ok = true; break; } } else small = 0;
+			if (mpfr::abs(a) > mpfr::pow(mpreal(2), (long)200)) break;
+		}
+		if (!ok) { mpreal::set_default_prec(saved); return false; }
+		const PC& C = constsFor(f.w, f.mode, digits);
+		auto rnd = [&](const mpreal& x) { mpreal o; o.set_prec(bits); o = x; return o; };
+		vec.clear(); lab = C.lab;
+		for (auto& c : C.v) vec.push_back(rnd(c));
+		nbase = (int)vec.size();
+		for (int k = 0; k < f.w; ++k) { vec.push_back(rnd(S[k])); lab.push_back("S" + std::to_string(k)); }
+		mpreal::set_default_prec(saved);
+		return true;
+	}
+	struct Res { bool evalFail = false, zetaRel = false, verified = false, constOnly = false, haveNb = false; int peels = 0; std::string rel, basisRel; mpreal normBound; double secs = 0; };
+	Res run(const PFam& f, int digits)
+	{
+		Res R;
+		const auto t0 = std::chrono::steady_clock::now();
+		const auto saved = mpreal::get_default_prec();
+		mpreal::set_default_prec(mpfr::digits2bits(digits));
+		std::vector<mpreal> vec; std::vector<std::string> lab; int nbase = 0;
+		if (!buildVector(f, digits, vec, lab, nbase)) { R.evalFail = true; mpreal::set_default_prec(saved); return R; }
+		std::vector<int> active; for (int i = 0; i < (int)vec.size(); ++i) active.push_back(i);
+		while (true)
+		{
+			mpreal::set_default_prec(mpfr::digits2bits(digits));
+			std::vector<mpreal> x; std::vector<std::string> xl;
+			for (int c : active) { x.push_back(vec[c]); xl.push_back(lab[c]); }
+			const PslqResult r = pslq(x);
+			if (r.status != PslqResult::Status::Found) { R.normBound = r.normBound; R.haveNb = true; break; }
+			std::string s;
+			for (size_t i = 0; i < r.relation.size(); ++i) { const std::string c = r.relation[i].toString("%.0Rf"); if (c == "0" || c == "-0") continue; s += (s.empty() ? "" : " + ") + c + "*" + xl[i]; }
+			R.rel = s;
+			if (r.relation[0] != 0)
+			{
+				R.zetaRel = true;
+				std::vector<mpreal> v2; std::vector<std::string> l2; int nb2;
+				mpreal::set_default_prec(mpfr::digits2bits(2 * digits));
+				if (buildVector(f, 2 * digits, v2, l2, nb2))
+				{
+					mpreal::set_default_prec(mpfr::digits2bits(2 * digits));
+					mpreal sm = 0;
+					for (size_t i = 0; i < active.size(); ++i) sm += r.relation[i] * v2[active[i]];
+					R.verified = mpfr::abs(sm) < mpfr::pow(mpreal(10), -1.6 * digits);
+				}
+				break;
+			}
+			int drop = -1;
+			for (int i = (int)active.size() - 1; i >= 0; --i) if (active[i] >= nbase && r.relation[i] != 0) { drop = i; break; }
+			if (R.peels == 0) R.basisRel = R.rel;
+			if (drop < 0) { R.constOnly = true; break; }
+			active.erase(active.begin() + drop); ++R.peels;
+		}
+		mpreal::set_default_prec(saved);
+		R.secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+		return R;
+	}
+}
+
+void test_pslq_zeta_pochhammer_cyclotomic(int digits, std::vector<int> weights)
+{
+	using namespace hypp;
+	std::cout.precision(30);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("ZETA_POCH_THREADS", 10));
+	digits = (int)envInt("ZETA_POCH_DIGITS", digits);
+	const bool countOnly = envInt("ZETA_POCH_COUNT_ONLY", 0) != 0, noVal = envInt("ZETA_POCH_NOVAL", 0) != 0;
+	const long maxJobs = envInt("ZETA_POCH_MAXJOBS", -1), skipDone = envInt("ZETA_POCH_SKIP_DONE", 0), progEvery = envInt("ZETA_POCH_PROGRESS", 20000), stride = std::max(1L, envInt("ZETA_POCH_STRIDE", 1));
+	const int amax = (int)envInt("ZETA_POCH_A", 30), bmax = (int)envInt("ZETA_POCH_B", 5), cmax = (int)envInt("ZETA_POCH_C", 5), dmax = (int)envInt("ZETA_POCH_D", 4);
+	const int pmax = (int)envInt("ZETA_POCH_PRIMEBUDGET", 1000); // max |a|+|b|+|c|+|d| weight (see below)
+	const int confDigits = (int)envInt("ZETA_POCH_CONFIRM_DIGITS", 600);
+	const double zlo = std::log(1e-12), zhi = std::log(0.9);
+	const auto savedPrec = mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	std::cout << "OUTPUT FILE (redirect stdout): results/zeta_pochhammer_cyclotomic.txt" << std::endl;
+	std::cout << "a_n = z^n (1)_n^m / prod (r_j)_n, m=2w-1, r_j from cyclotomic blocks; columns [zeta(w), pi^2 zeta(w-2).., 1, S_0..S_{w-1}]; screening " << digits << " digits, hits re-run at "
+		<< std::max(confDigits, digits) << " and verified at 2x; z=+-2^a3^b5^c7^d, |a|<=" << amax << ", |b|<=" << bmax << ", |c|<=" << cmax << ", |d|<=" << dmax << ", 1e-12<=|z|<=0.9, weighted-exponent budget " << pmax << std::endl;
+	// z set (kernel independent: the term ratio -> z)
+	std::vector<PFam> zs; // blk empty
+	for (int a = -amax; a <= amax; ++a) for (int b = -bmax; b <= bmax; ++b) for (int c = -cmax; c <= cmax; ++c) for (int d = -dmax; d <= dmax; ++d)
+	{
+		const double lz = a * std::log(2.0) + b * std::log(3.0) + c * std::log(5.0) + d * std::log(7.0);
+		if (lz < zlo || lz > zhi) continue;
+		if (std::abs(a) + 2 * std::abs(b) + 3 * std::abs(c) + 4 * std::abs(d) > pmax) continue;
+		for (int sgn : { 1, -1 }) { PFam f; f.w = 0; f.mode = 0; f.sign = sgn; f.a = a; f.b = b; f.c = c; f.d = d; zs.push_back(f); }
+	}
+	std::map<int, std::vector<std::vector<int>>> ker;
+	for (int w : weights) kernelsOfSize(2 * w - 1, ker[w], envInt("ZETA_POCH_D1", 0) != 0);
+	std::vector<long long> base; long long total = 0;
+	for (int w : weights) { base.push_back(total); total += (long long)ker[w].size() * (long long)zs.size(); }
+	std::cout << "Z VALUES = " << zs.size() << std::endl;
+	for (int w : weights) std::cout << "KERNELS w=" << w << ": " << ker[w].size() << " (m=" << 2 * w - 1 << "), families " << (long long)ker[w].size() * (long long)zs.size() << std::endl;
+	std::cout << "TOTAL FAMILIES = " << total << "  (elapsed " << elapsed() << " s)" << std::endl;
+	if (countOnly) { std::cout << "COUNT_ONLY: done, elapsed " << elapsed() << " s" << std::endl; return; }
+	auto decode = [&](long long i)
+	{
+		size_t wi = 0; while (wi + 1 < weights.size() && i >= base[wi + 1]) ++wi;
+		const long long r = i - base[wi]; const int w = weights[wi];
+		PFam f = zs[(size_t)(r % (long long)zs.size())];
+		f.w = w; f.blk = ker[w][(size_t)(r / (long long)zs.size())];
+		return f;
+	};
+	auto mk = [](int w, int mode, std::vector<std::pair<int, int>> bl, int sign, int a, int b, int c, int d)
+	{
+		PFam f; f.w = w; f.mode = mode; f.sign = sign; f.a = a; f.b = b; f.c = c; f.d = d;
+		for (auto& p : bl) for (int i = 0; i < p.second; ++i) f.blk.push_back(p.first);
+		std::sort(f.blk.begin(), f.blk.end()); return f;
+	};
+	// block indices: 0:d1 1:d2 2:d3 3:d4 4:d5 5:d6 6:d8 7:d10 8:d12
+	struct Val { std::string name; PFam f; bool checkEnum; };
+	std::vector<Val> vals = {
+		{ "V-Zhao w=5: zeta(5) = -1/380928 * sum (-2^10/5^5)^n (1)_n^9/((1/2)_n^5 (1/5)_n..(4/5)_n) (5532n^4-5600n^3+2275n^2-425n+30)/n^9", mk(5, 0, { {1,5},{4,1} }, -1, 10, 0, -5, 0), true },
+		{ "V-AZ w=3: Amdeberhan-Zeilberger, kernel d2^5, z=-2^-10", mk(3, 0, { {1,5} }, -1, -10, 0, 0, 0), true },
+		{ "V-Guillera w=3: sum (-256)^n (10n^2-6n+1)/(n^5 C(2n,n)^5) = -28 zeta3, kernel d2^5, z=-1/4", mk(3, 0, { {1,5} }, -1, -2, 0, 0, 0), true },
+		{ "V-Sun w=3: sum (-64)^k (28k^2-18k+3)/(k^5 C(2k,k)^4 C(3k,k)) = -14 zeta3, kernel d2^3*d3, z=-1/27", mk(3, 0, { {1,3},{2,1} }, -1, 0, -3, 0, 0), true },
+		{ "V-Au w=3: sum (-2^8/5^5)^n (1)_n^5/((1/2)_n (1/5)_n..(4/5)_n) (-483n^2+245n-30)/n^5 = 896 zeta3", mk(3, 0, { {1,1},{4,1} }, -1, 8, 0, -5, 0), true },
+		{ "V-w4 sanity: sum 2^-6n (1)_n^7/(1/2)_n^7 (21n^3-22n^2+8n-1)/n^7 = pi^4/8 (columns [pi^4, 1, S0..S3])", mk(4, 1, { {1,7} }, 1, -6, 0, 0, 0), false } };
+	auto inEnum = [&](const PFam& f)
+	{
+		auto it = ker.find(f.w); if (it == ker.end()) return false;
+		bool kf = std::find(it->second.begin(), it->second.end(), f.blk) != it->second.end();
+		bool zf = false; for (auto& z : zs) if (z.sign == f.sign && z.a == f.a && z.b == f.b && z.c == f.c && z.d == f.d) { zf = true; break; }
+		return kf && zf;
+	};
+	int vPass = 0, vTotal = 0;
+	if (!noVal)
+	{
+		std::cout << "\n===== VALIDATIONS =====" << std::endl;
+		for (const auto& v : vals)
+		{
+			if (v.checkEnum && std::find(weights.begin(), weights.end(), v.f.w) == weights.end()) continue;
+			++vTotal;
+			const Res r = run(v.f, digits);
+			const bool pass = !r.evalFail && r.zetaRel && r.verified;
+			std::cout << (pass ? "PASS " : "FAIL ") << v.name << " [" << Name(v.f) << "]" << (v.checkEnum ? (inEnum(v.f) ? " (in enumeration)" : " (NOT in enumeration!)") : "") << std::endl;
+			std::cout << "   zetaRel=" << r.zetaRel << " verified=" << r.verified << " peels=" << r.peels << " relation: " << r.rel << "  [" << r.secs << " s]" << std::endl;
+			if (pass) ++vPass;
+		}
+		std::cout << "VALIDATION: " << vPass << "/" << vTotal << " PASS" << std::endl;
+	}
+	std::vector<long long> ids;
+	for (long long i = std::min<long long>(skipDone, total); i < total; i += stride) { ids.push_back(i); if (maxJobs >= 0 && (long)ids.size() >= maxJobs) break; }
+	std::cout << "\nRUN: " << ids.size() << " families (SKIP_DONE=" << skipDone << ", STRIDE=" << stride << ", MAXJOBS=" << maxJobs << ")" << std::endl;
+	std::mutex mtx;
+	long long nReal = 0, nSpur = 0, nBasis = 0, nFail = 0, nConstOnly = 0, nUnconf = 0;
+	std::map<int, mpreal> minNb; std::map<int, bool> haveNb;
+	std::atomic<long long> done{ 0 };
+	{
+		std::atomic<size_t> next{ 0 };
+		std::vector<std::thread> th;
+		for (unsigned t = 0; t < nThreads; ++t)
+			th.emplace_back([&]()
+				{
+					for (size_t k; (k = next++) < ids.size();)
+					{
+						const PFam f = decode(ids[k]);
+						Res r = run(f, digits);
+						std::string conf;
+						if (r.zetaRel && !r.evalFail)
+						{
+							const int cd = std::max(confDigits, digits);
+							const Res r2 = run(f, cd);
+							conf = std::string(" | rerun at ") + std::to_string(cd) + " digits: " + (r2.zetaRel && r2.verified ? "CONFIRMED (verified at 2x)" : "NOT confirmed") + ", relation: " + r2.rel;
+							if (!(r2.zetaRel && r2.verified)) r.verified = false; else r.verified = true;
+						}
+						mpreal::set_default_prec(mpfr::digits2bits(digits));
+						std::lock_guard<std::mutex> lk(mtx);
+						if (r.evalFail) { ++nFail; if (nFail <= 20) std::cout << "EVALFAIL [" << Name(f) << "]" << std::endl; }
+						else
+						{
+							if (r.peels > 0) { ++nBasis; std::cout << "BASIS-ONLY (peels " << r.peels << ") [" << Name(f) << "]: " << r.basisRel << std::endl; }
+							if (r.constOnly) { ++nConstOnly; std::cout << "CONST-ONLY relation [" << Name(f) << "]: " << r.rel << std::endl; }
+							if (r.zetaRel)
+							{
+								(r.verified ? nReal : nSpur) += 1;
+								std::cout << "HIT [" << (r.verified ? "REAL" : "SPURIOUS") << "] job #" << ids[k] << " [" << Name(f) << "]: " << r.rel << " = 0" << conf << std::endl;
+							}
+							else if (r.haveNb && (!haveNb[f.w] || r.normBound < minNb[f.w])) { minNb[f.w] = r.normBound; haveNb[f.w] = true; }
+						}
+						const long long dn = ++done;
+						if (progEvery > 0 && dn % progEvery == 0)
+							std::cout << "PROGRESS " << dn << "/" << ids.size() << " done, REAL " << nReal << ", spurious " << nSpur << ", basis-only " << nBasis << ", elapsed " << elapsed() << " s" << std::endl;
+					}
+				});
+		for (auto& t : th) t.join();
+	}
+	(void)nUnconf;
+	std::cout << "\n===== SUMMARY: families run " << done << " of " << total << ", validation " << vPass << "/" << vTotal << " PASS, REAL hits " << nReal << ", spurious " << nSpur
+		<< ", basis-only " << nBasis << ", const-only " << nConstOnly << ", eval failures " << nFail << "; min normBound";
+	for (int w : weights) std::cout << " w" << w << " " << (haveNb[w] ? minNb[w].toString("%.3Re") : "-");
+	std::cout << "; total elapsed " << elapsed() << " s =====" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}

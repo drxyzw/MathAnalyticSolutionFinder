@@ -1,0 +1,65 @@
+OUTPUT FILE (redirect stdout): results/zeta3_logprimes_5000digits.txt
+log-p extension: L1 {z3,pi^3,pi^2 log p,log^3 p, p<100}; L2a {z3,pi^3,pi^2 log p, logp logq logr, p<=13}; L2b = L2a + pi logp logq; L3 per prime p in 3..97 {pi^i log^j p z3^k, i+j<=5,k<=1}; L4 w=5 {z5, pi^2 z3, z3 log^2 p, pi^4 log p, pi^2 log^3 p, log^5 p, p<=31}; m2l, digits 5000 (validations 1500)
+JOBS: 28 production (+4 validations); model CPU 2.7112239828744035818886004563 h, wall on 10 threads ~ 0.547168439064327660759090576903 h (longest 32.8301063438596614219022740144 min)
+  L1 weight-3 linear, p<100: n=52 est 7.89527209080780334460314406897 min
+  L2a weight-3 products p<=13: n=64 est 14.4171470949181177445552748395 min
+  L2b = L2a + pi*log*log: n=85 est 32.8301063438596614219022740144 min
+  L3 p=3: n=42 est 4.24991600807960612229408070561 min
+  L3 p=5: n=42 est 4.24991600807960612229408070561 min
+  L3 p=7: n=42 est 4.24991600807960612229408070561 min
+  L3 p=11: n=42 est 4.24991600807960612229408070561 min
+  L3 p=13: n=42 est 4.24991600807960612229408070561 min
+  L3 p=17: n=42 est 4.24991600807960612229408070561 min
+  L3 p=19: n=42 est 4.24991600807960612229408070561 min
+  L3 p=23: n=42 est 4.24991600807960612229408070561 min
+  L3 p=29: n=42 est 4.24991600807960612229408070561 min
+  L3 p=31: n=42 est 4.24991600807960612229408070561 min
+  L3 p=37: n=42 est 4.24991600807960612229408070561 min
+  L3 p=41: n=42 est 4.24991600807960612229408070561 min
+  L3 p=43: n=42 est 4.24991600807960612229408070561 min
+  L3 p=47: n=42 est 4.24991600807960612229408070561 min
+  L3 p=53: n=42 est 4.24991600807960612229408070561 min
+  L3 p=59: n=42 est 4.24991600807960612229408070561 min
+  L3 p=61: n=42 est 4.24991600807960612229408070561 min
+  L3 p=67: n=42 est 4.24991600807960612229408070561 min
+  L3 p=71: n=42 est 4.24991600807960612229408070561 min
+  L3 p=73: n=42 est 4.24991600807960612229408070561 min
+  L3 p=79: n=42 est 4.24991600807960612229408070561 min
+  L3 p=83: n=42 est 4.24991600807960612229408070561 min
+  L3 p=89: n=42 est 4.24991600807960612229408070561 min
+  L3 p=97: n=42 est 4.24991600807960612229408070561 min
+  L4 weight-5 restricted, p<=31: n=46 est 5.53292924896812277069102492533 min
+VALIDATION FOUND [REAL] (check at 3000 digits) [V4 L3 p=97 with z3 := w = (pi^2 log97 - 3 log^4 97)/(pi+1)] n=42 [0.279562 s]: 1*pi^1*z3 + 1*pi^2*z3 + 3*pi^1*L97^4 + -1*pi^3*L97^1 = 0   (expected: (pi+1) w - pi^2 log97 + 3 log97^4)
+VALIDATION FOUND [REAL] (check at 3000 digits) [V2 L1 with z3 := w = 3pi^2 log7 - 5 log^3 11 + pi^3/7] n=52 [2.331016 s]: 7*zeta(3) + -1*pi^3 + -21*pi^2*log7 + 35*log11^3 = 0   (expected: 7w - 21 pi^2 log7 + 35 log11^3 - pi^3)
+VALIDATION FOUND [REAL] (check at 3000 digits) [V1 L1 + Li3(1/2) column] n=53 [2.674778 s]: 21*zeta(3) + -2*pi^2*log2 + 4*log2^3 + -24*Li3(1/2) = 0   (expected: 24 Li3(1/2) = 21 z3 - 2 pi^2 log2 + 4 log2^3)
+VALIDATION FOUND [REAL] (check at 3000 digits) [V3 L2b with z3 := w = pi^2 log3 + 2 log3 log5 log13 - pi log2 log7/3] n=85 [9.965512 s]: -3*zeta(3) + 3*pi^2*log3 + 6*log3*log5*log13 + -1*pi*log2*log7 = 0   (expected: 3w - 3pi^2 log3 - 6 log3 log5 log13 + pi log2 log7)
+NONE [L3 p=13] n=42 digits=5000 normBound=1.794e+95 [334.590176228000018454622477293 s]
+NONE [L3 p=11] n=42 digits=5000 normBound=2.037e+95 [340.702225672999986727518262342 s]
+NONE [L3 p=7] n=42 digits=5000 normBound=1.889e+95 [355.19171823499999618434230797 s]
+NONE [L3 p=3] n=42 digits=5000 normBound=1.816e+95 [359.259442146000026241381419823 s]
+NONE [L3 p=17] n=42 digits=5000 normBound=1.914e+95 [359.431972631000007822876796126 s]
+NONE [L3 p=5] n=42 digits=5000 normBound=1.777e+95 [425.012074956999981623084750026 s]
+NONE [L4 weight-5 restricted, p<=31] n=46 digits=5000 normBound=9.655e+86 [520.588536941000029401038773358 s]
+NONE [L1 weight-3 linear, p<100] n=52 digits=5000 normBound=9.124e+76 [605.578200123999977222410961986 s]
+NONE [L3 p=19] n=42 digits=5000 normBound=1.959e+95 [321.534105087000000366970198229 s]
+NONE [L3 p=29] n=42 digits=5000 normBound=1.813e+95 [326.941024469000012686592526734 s]
+NONE [L3 p=31] n=42 digits=5000 normBound=1.769e+95 [333.973119714000006297283107415 s]
+NONE [L3 p=37] n=42 digits=5000 normBound=1.789e+95 [374.984362932999999884486896917 s]
+NONE [L3 p=41] n=42 digits=5000 normBound=1.791e+95 [320.380215985000006639893399552 s]
+NONE [L3 p=23] n=42 digits=5000 normBound=1.754e+95 [457.515881686999989597097737715 s]
+NONE [L3 p=43] n=42 digits=5000 normBound=1.889e+95 [385.843052471000021341751562431 s]
+NONE [L3 p=47] n=42 digits=5000 normBound=1.747e+95 [461.145666553000012299889931455 s]
+NONE [L3 p=53] n=42 digits=5000 normBound=1.760e+95 [512.240310056999987864401191473 s]
+NONE [L3 p=59] n=42 digits=5000 normBound=1.928e+95 [550.121566701999995530059095472 s]
+NONE [L3 p=61] n=42 digits=5000 normBound=1.786e+95 [553.617064624000022377003915608 s]
+NONE [L3 p=71] n=42 digits=5000 normBound=2.002e+95 [583.158029416999966088042128831 s]
+NONE [L2a weight-3 products p<=13] n=64 digits=5000 normBound=1.475e+62 [1333.48042387899999994260724634 s]
+NONE [L3 p=67] n=42 digits=5000 normBound=1.960e+95 [595.254094151999993300705682486 s]
+NONE [L3 p=73] n=42 digits=5000 normBound=1.763e+95 [562.048081336999985069269314408 s]
+NONE [L3 p=79] n=42 digits=5000 normBound=1.749e+95 [519.380005859999982931185513735 s]
+NONE [L3 p=83] n=42 digits=5000 normBound=1.742e+95 [424.224020837000011852069292217 s]
+NONE [L3 p=89] n=42 digits=5000 normBound=1.839e+95 [366.261183691999974598729750142 s]
+NONE [L3 p=97] n=42 digits=5000 normBound=1.848e+95 [344.742391402000009748007869348 s]
+NONE [L2b = L2a + pi*log*log] n=85 digits=5000 normBound=5.121e+45 [2480.4674097140000412764493376 s]
+
+===== SUMMARY: validation failures 0, REAL 0, spurious 0, none 28; min normBound 5.121e+45 at [L2b = L2a + pi*log*log]; total elapsed 2480.47922649000020101084373891 s =====

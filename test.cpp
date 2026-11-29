@@ -5856,6 +5856,8 @@ namespace hyp
 		int e[4];
 		int sign, a, b;           // z = sign * 2^a * 3^b
 		std::vector<int> D;       // sorted factor indices (with multiplicity)
+		int e5 = 0, e6 = 0;       // exponents of (5n)!, (6n)!
+		long zn = 0, zd = 1;      // if zn != 0: z = sign * zn / zd (overrides a, b)
 		bool harm = false;        // add T_k = sum t_n n^(k+2) H_{n-1}^(2) columns (requires n0=1)
 		int w, mode;              // mode 0: target zeta(w); 1: pi^4 (w=4, consts {1}); 2: planted target 3*S0+S1 (w=5)
 	};
@@ -5894,7 +5896,13 @@ namespace hyp
 	std::string FamLabel(const Fam& f)
 	{
 		std::string z = std::string(f.sign < 0 ? "-" : "+") + "2^" + std::to_string(f.a) + "*3^" + std::to_string(f.b);
-		return std::string(f.harm ? "H2 " : "") + "w=" + std::to_string(f.w) + " K=" + KLabel(f.e) + " z=" + z + " D=" + DLabel(f.D);
+		if (f.zn != 0) z = std::string(f.sign < 0 ? "-" : "+") + std::to_string(f.zn) + "/" + std::to_string(f.zd);
+		std::string k = KLabel(f.e);
+		if (f.e5 || f.e6)
+		{
+			k += std::string(" * ") + (f.e5 ? "5n!^" + std::to_string(f.e5) : "") + (f.e5 && f.e6 ? "*" : "") + (f.e6 ? "6n!^" + std::to_string(f.e6) : "");
+		}
+		return std::string(f.harm ? "H2 " : "") + "w=" + std::to_string(f.w) + " K=" + k + " z=" + z + " D=" + DLabel(f.D);
 	}
 	int degD(const Fam& f) { return (int)f.D.size(); }
 	int n0Of(const Fam& f) { for (int d : f.D) if (d == 0) return 1; return 0; }
@@ -5975,7 +5983,7 @@ namespace hyp
 	bool uTerms(const Fam& f, int digits, const std::vector<mpreal>*& out)
 	{
 		thread_local UCache cache;
-		const std::string key = std::to_string(f.e[0]) + "," + std::to_string(f.e[1]) + "," + std::to_string(f.e[2]) + "," + std::to_string(f.e[3]) + "," + std::to_string(f.sign) + "," + std::to_string(f.a) + "," + std::to_string(f.b) + "," + std::to_string(digits);
+		const std::string key = std::to_string(f.e[0]) + "," + std::to_string(f.e[1]) + "," + std::to_string(f.e[2]) + "," + std::to_string(f.e[3]) + "," + std::to_string(f.sign) + "," + std::to_string(f.a) + "," + std::to_string(f.b) + "," + std::to_string(digits) + "," + std::to_string(f.e5) + "," + std::to_string(f.e6) + "," + std::to_string(f.zn) + "/" + std::to_string(f.zd);
 		if (cache.key == key) { out = &cache.u; return !cache.u.empty(); }
 		cache.key = key; cache.u.clear();
 		const auto saved = mpreal::get_default_prec();
@@ -5983,6 +5991,7 @@ namespace hyp
 		mpreal::set_default_prec(P);
 		const mpreal eps = mpfr::pow(mpreal(2), -(long)mpfr::digits2bits(digits) - 150);
 		mpreal zv = mpfr::pow(mpreal(2), (long)f.a) * mpfr::pow(mpreal(3), (long)f.b);
+		if (f.zn != 0) zv = mpreal(f.zn) / mpreal(f.zd);
 		if (f.sign < 0) zv = -zv;
 		mpreal u = 1;
 		const long NMAX = 40000;
@@ -5995,9 +6004,9 @@ namespace hyp
 			if (au > mpfr::pow(mpreal(2), (long)200)) break; // huge terms: cancellation risk
 			if (n > 30 && au * mpreal(n) * mpreal(n) * mpreal(n) < eps) { if (++small >= 3) { ok = true; break; } } else small = 0;
 			u *= zv;
-			for (int i = 1; i <= 4; ++i)
+			for (int i = 1; i <= 6; ++i)
 			{
-				const int ei = f.e[i - 1];
+				const int ei = i <= 4 ? f.e[i - 1] : (i == 5 ? f.e5 : f.e6);
 				for (int j = 1; j <= i; ++j)
 				{
 					const long fac = (long)i * n + j;
@@ -6789,6 +6798,187 @@ void test_pslq_zeta_bbp(int digits, std::vector<int> weights)
 	std::cout << "\n===== SUMMARY: jobs run " << done << " of " << jobs.size() << ", validation " << vPass << "/" << vTotal << " PASS, REAL hits " << nReal << ", spurious " << nSpur
 		<< ", basis-only jobs " << nBasis << " (peeled columns " << nPeeled << "), const-only/stopped " << nConstOnly
 		<< "; min normBound " << (haveNb ? minNb.toString("%.3Re") : "-") << (haveNb ? " at [" + minNbJob + "]" : std::string())
+		<< "; total elapsed " << elapsed() << " s =====" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}
+
+// zeta(5) only: pure factorial-ratio series with kernels including (5n)!, (6n)! and "natural" z = +-1/(L r) (L = limit of the kernel ratio) plus simple z for the new kernels.
+void test_pslq_zeta5_hypergeometric_wide(int digits)
+{
+	using namespace hyp;
+	std::cout.precision(30);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("ZETA_HYP_THREADS", 10));
+	digits = (int)envInt("ZETA_HYP_DIGITS", digits);
+	const bool countOnly = envInt("ZETA_HYP_COUNT_ONLY", 0) != 0, noVal = envInt("ZETA_HYP_NOVAL", 0) != 0;
+	const long maxJobs = envInt("ZETA_HYP_MAXJOBS", -1), skipDone = envInt("ZETA_HYP_SKIP_DONE", 0), progEvery = envInt("ZETA_HYP_PROGRESS", 2000), stride = std::max(1L, envInt("ZETA_HYP_STRIDE", 1));
+	const int cap = (int)envInt("ZETA_HYP_CAP", 20), e56max = (int)envInt("ZETA_HYP_E56MAX", 2), dMode = (int)envInt("ZETA_HYP_DMODE", 2), simpleZ = (int)envInt("ZETA_HYP_SIMPLEZ", 1);
+	std::vector<long> rList;
+	{
+		std::string rs = std::getenv("ZETA_HYP_RLIST") ? std::getenv("ZETA_HYP_RLIST") : "2,4,8";
+		std::stringstream ss(rs); std::string tok;
+		while (std::getline(ss, tok, ',')) rList.push_back(std::atol(tok.c_str()));
+	}
+	const auto savedPrec = mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	std::cout << "OUTPUT FILE (redirect stdout): results/zeta5_hypergeometric_wide_" << digits << "digits.txt" << std::endl;
+	std::cout << "zeta(5), K = prod_{i<=6} ((i n)!)^e_i balanced, cap " << cap << ", |e5|,|e6|<=" << e56max << ", z = +-1/(L r), r in list (" << rList.size() << "), simple z {+-1,2,1/2,3,1/3} for new kernels: " << simpleZ
+		<< ", D mode " << dMode << "; PSLQ m2l, " << digits << " digits" << std::endl;
+
+	// D sets: mode 0: deg5,6 (<=2 types) + restricted 7; mode 1: deg5 (<=2 types) + restricted 6 + restricted 7; mode 2: restricted 5 + restricted 6
+	auto restricted = [](int dg, std::vector<std::vector<int>>& ds)
+	{
+		for (int i = 0; i < 11; ++i) ds.push_back(std::vector<int>(dg, i));
+		for (int j = 1; j < 11; ++j) for (int c = 1; c < dg; ++c) { std::vector<int> d(c, 0); d.insert(d.end(), dg - c, j); ds.push_back(d); }
+	};
+	std::vector<std::vector<int>> Ds;
+	if (dMode == 0) { addDs(5, 2, Ds); addDs(6, 2, Ds); restricted(7, Ds); }
+	else if (dMode == 1) { addDs(5, 2, Ds); restricted(6, Ds); restricted(7, Ds); }
+	else { restricted(5, Ds); restricted(6, Ds); }
+
+	struct Ker { std::array<int, 6> e; bool old; };
+	std::vector<Ker> kernels;
+	for (int e1 = -10; e1 <= 10; ++e1) for (int e2 = -5; e2 <= 5; ++e2) for (int e3 = -3; e3 <= 3; ++e3) for (int e4 = -2; e4 <= 2; ++e4)
+		for (int e5 = -e56max; e5 <= e56max; ++e5) for (int e6 = -e56max; e6 <= e56max; ++e6)
+		{
+			if (e1 + 2 * e2 + 3 * e3 + 4 * e4 + 5 * e5 + 6 * e6 != 0) continue;
+			if (!e1 && !e2 && !e3 && !e4 && !e5 && !e6) continue;
+			const int cx = std::abs(e1) + 2 * std::abs(e2) + 3 * std::abs(e3) + 4 * std::abs(e4) + 5 * std::abs(e5) + 6 * std::abs(e6);
+			if (cx > cap) continue;
+			const int cOld = std::abs(e1) + 2 * std::abs(e2) + 3 * std::abs(e3) + 4 * std::abs(e4);
+			kernels.push_back({ { e1, e2, e3, e4, e5, e6 }, (!e5 && !e6 && cOld <= 20) });
+		}
+	// already-done z set for old kernels: +-2^a 3^b, |a|<=1, |b|<=1
+	std::set<std::string> doneZ;
+	for (int a = -1; a <= 1; ++a) for (int b = -1; b <= 1; ++b) { mpq_class q = 1; for (int i = 0; i < std::abs(a); ++i) q *= (a > 0 ? 2 : mpq_class(1, 2)); for (int i = 0; i < std::abs(b); ++i) q *= (b > 0 ? 3 : mpq_class(1, 3)); q.canonicalize(); doneZ.insert(q.get_str()); }
+	std::vector<Fam> jobs;
+	long long nKerNew = 0, nKerOld = 0, nZ = 0, skipOld = 0;
+	for (const auto& k : kernels)
+	{
+		(k.old ? nKerOld : nKerNew)++;
+		mpq_class L = 1;
+		double lnL = 0;
+		for (int i = 1; i <= 6; ++i)
+		{
+			mpz_class pw; mpz_ui_pow_ui(pw.get_mpz_t(), (unsigned long)i, (unsigned long)(i * std::abs(k.e[i - 1])));
+			if (k.e[i - 1] > 0) L *= pw; else if (k.e[i - 1] < 0) L /= pw;
+			lnL += k.e[i - 1] * i * std::log((double)i);
+		}
+		L.canonicalize();
+		std::set<std::string> seen;
+		std::vector<mpq_class> zs;
+		for (long r : rList) { mpq_class z = 1 / (L * r); z.canonicalize(); if (seen.insert(z.get_str()).second) zs.push_back(z); }
+		if (simpleZ && !k.old)
+			for (mpq_class z : { mpq_class(1), mpq_class(2), mpq_class(1, 2), mpq_class(3), mpq_class(1, 3) }) if (seen.insert(z.get_str()).second) zs.push_back(z);
+		for (const auto& z : zs)
+		{
+			if (!z.get_num().fits_slong_p() || !z.get_den().fits_slong_p()) continue;
+			const long zn = z.get_num().get_si(), zd = z.get_den().get_si();
+			if (zn > 1000000000000L || zd > 1000000000000L) continue;
+			const double lz = lnL + std::log((double)zn) - std::log((double)zd);
+			if (lz < std::log(1e-6) || lz > std::log(0.5) + 1e-9) continue;
+			if (k.old && doneZ.count(z.get_str())) { ++skipOld; continue; }
+			for (int sgn : { 1, -1 })
+			{
+				if (k.old && false) continue;
+				++nZ;
+				for (const auto& D : Ds)
+				{
+					Fam f; for (int i = 0; i < 4; ++i) f.e[i] = k.e[i];
+					f.e5 = k.e[4]; f.e6 = k.e[5]; f.sign = sgn; f.a = 0; f.b = 0; f.zn = zn; f.zd = zd; f.D = D; f.w = 5; f.mode = 0;
+					jobs.push_back(f);
+				}
+			}
+		}
+	}
+	std::cout << "KERNELS = " << kernels.size() << " (new with e5/e6: " << nKerNew << ", old-type: " << nKerOld << "); D sets " << Ds.size() << "; (K,z,sign) groups " << nZ << " (skipped old-kernel done-z: " << skipOld << ")" << std::endl;
+	std::cout << "TOTAL FAMILIES = " << jobs.size() << "  (elapsed " << elapsed() << " s)" << std::endl;
+	if (countOnly) { std::cout << "COUNT_ONLY: done, elapsed " << elapsed() << " s" << std::endl; return; }
+
+	auto mkFam = [](std::array<int, 4> e, int sign, int a, int b, std::vector<int> D, int w, int mode, int e5 = 0, long zn = 0, long zd = 1)
+	{
+		Fam f; for (int i = 0; i < 4; ++i) f.e[i] = e[i];
+		f.sign = sign; f.a = a; f.b = b; std::sort(D.begin(), D.end()); f.D = D; f.w = w; f.mode = mode; f.e5 = e5; f.zn = zn; f.zd = zd; return f;
+	};
+	auto inEnum = [&](const Fam& f)
+	{
+		for (const auto& j : jobs)
+			if (j.w == f.w && j.mode == 0 && std::equal(f.e, f.e + 4, j.e) && j.e5 == f.e5 && j.e6 == f.e6 && j.sign == f.sign && j.zn == f.zn && j.zd == f.zd && j.D == f.D) return true;
+		return false;
+	};
+	struct Val { std::string name; Fam f; int expect; };
+	std::vector<Val> vals;
+	vals.push_back({ "V1 Apery (standalone)", mkFam({ 2,-1,0,0 }, -1, 0, 0, { 0,0,0 }, 3, 0), 0 });
+	vals.push_back({ "V3 Amdeberhan-Zeilberger zeta3 (standalone)", mkFam({ 10,-5,0,0 }, -1, 0, 0, { 2,2,2,2,2 }, 3, 0), 0 });
+	vals.push_back({ "V5a planted w=5 with (5n)! kernel: K=n!^5/(5n)!, z=1, target 3*S0+S1, D=n^6", mkFam({ 5,0,0,0 }, 1, 0, 0, { 0,0,0,0,0,0 }, 5, 2, -1, 1, 1), 2 });
+	vals.push_back({ "V5b planted w=5 via rational-z path: K=n!^3/(3n)!, z=27/2, D=n^6", mkFam({ 3,0,-1,0 }, 1, 0, 0, { 0,0,0,0,0,0 }, 5, 2, 0, 27, 2), 2 });
+	vals.push_back({ "V5c planted w=5 (6n)! kernel with e5=e6 mix: K=n!^2*(2n)!^0*(4n)!^... skipped if invalid", mkFam({ 6,0,0,0 }, 1, 0, 0, { 0,0,0,0,0,0 }, 5, 2, 0, 1, 1), 5 });
+	int vPass = 0, vTotal = 0;
+	if (!noVal)
+	{
+		std::cout << "\n===== VALIDATIONS =====" << std::endl;
+		for (auto& v : vals)
+		{
+			if (v.expect == 5) { v.f.e[0] = 6; v.f.e6 = -1; v.name = "V5c planted w=5 with (6n)! kernel: K=n!^6/(6n)!, z=1, D=n^6"; v.expect = 2; }
+			++vTotal;
+			const Res r = runFam(v.f, digits);
+			const bool pass = !r.evalFail && r.zetaRel && r.verified;
+			std::cout << (pass ? "PASS " : "FAIL ") << v.name << " [" << FamLabel(v.f) << "]" << (v.f.w == 5 ? (inEnum(v.f) ? " (in enumeration)" : " (not in enumeration)") : "") << std::endl;
+			std::cout << "   zetaRel=" << r.zetaRel << " verified=" << r.verified << " relation: " << r.rel << "  [" << r.secs << " s]" << std::endl;
+			if (pass) ++vPass;
+		}
+		std::cout << "VALIDATION: " << vPass << "/" << vTotal << " PASS" << std::endl;
+	}
+
+	size_t lo = (size_t)std::min<long>(skipDone, (long)jobs.size());
+	std::vector<size_t> ids;
+	for (size_t i = lo; i < jobs.size(); i += (size_t)stride) { ids.push_back(i); if (maxJobs >= 0 && (long)ids.size() >= maxJobs) break; }
+	std::cout << "\nRUN: " << ids.size() << " families (SKIP_DONE=" << skipDone << ", STRIDE=" << stride << ", MAXJOBS=" << maxJobs << ")" << std::endl;
+	std::mutex mtx;
+	long long nReal = 0, nSpur = 0, nBasis = 0, nFail = 0, nConstOnly = 0, nPeeled = 0;
+	std::set<std::string> hitGroups;
+	mpreal minNb; bool haveNb = false; std::string minNbFam;
+	std::atomic<long long> done{ 0 };
+	{
+		std::atomic<size_t> next{ 0 };
+		std::vector<std::thread> th;
+		for (unsigned t = 0; t < nThreads; ++t)
+			th.emplace_back([&]()
+				{
+					for (size_t k; (k = next++) < ids.size();)
+					{
+						const Fam& f = jobs[ids[k]];
+						const Res r = runFam(f, digits);
+						mpreal::set_default_prec(mpfr::digits2bits(digits));
+						std::lock_guard<std::mutex> lk(mtx);
+						if (r.evalFail) ++nFail;
+						else
+						{
+							if (r.peels > 0) { ++nBasis; nPeeled += r.peels; std::cout << "BASIS-ONLY (peels " << r.peels << ") [" << FamLabel(f) << "]: " << r.basisRel << std::endl; }
+							if (r.constOnly) { ++nConstOnly; std::cout << "CONST-ONLY relation [" << FamLabel(f) << "]: " << r.rel << std::endl; }
+							if (r.zetaRel)
+							{
+								(r.verified ? nReal : nSpur) += 1;
+								Fam g = f; g.D.clear();
+								hitGroups.insert(FamLabel(g));
+								std::cout << "HIT [" << (r.verified ? "REAL" : "SPURIOUS") << "] job #" << ids[k] << " [" << FamLabel(f) << "]: " << r.rel << " = 0" << std::endl;
+							}
+							else if (r.haveNb && (!haveNb || r.normBound < minNb)) { minNb = r.normBound; haveNb = true; minNbFam = FamLabel(f); }
+						}
+						const long long dn = ++done;
+						if (progEvery > 0 && dn % progEvery == 0)
+							std::cout << "PROGRESS " << dn << "/" << ids.size() << " done, REAL " << nReal << ", spurious " << nSpur << ", basis-only " << nBasis << ", elapsed " << elapsed() << " s" << std::endl;
+					}
+				});
+		for (auto& t : th) t.join();
+	}
+	std::cout << "\nHIT GROUPS (K,z): " << hitGroups.size() << std::endl;
+	for (auto& g : hitGroups) std::cout << "  " << g << std::endl;
+	std::cout << "\n===== SUMMARY: families run " << done << " of " << jobs.size() << ", validation " << vPass << "/" << vTotal << " PASS, REAL hits " << nReal << ", spurious " << nSpur
+		<< ", basis-only " << nBasis << " (peeled columns " << nPeeled << "), const-only " << nConstOnly << ", eval failures " << nFail
+		<< "; min normBound " << (haveNb ? minNb.toString("%.3Re") : "-") << (haveNb ? " at [" + minNbFam + "]" : std::string())
 		<< "; total elapsed " << elapsed() << " s =====" << std::endl;
 	mpreal::set_default_prec(savedPrec);
 }

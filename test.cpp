@@ -8246,7 +8246,7 @@ namespace hypp
 		return true;
 	}
 	struct SunRes { bool evalFail = false, hit = false, verified = false, constOnly = false, haveNb = false; int peels = 0; std::string rel, basisRel; mpreal normBound; std::vector<mpreal> relation; };
-	SunRes runSun(const std::function<bool(int, SunBuild&)>& builder, int digits)
+	SunRes runSun(const std::function<bool(int, SunBuild&)>& builder, int digits, const std::set<std::string>* trivialSet = nullptr)
 	{
 		SunRes R;
 		const auto saved = mpreal::get_default_prec();
@@ -8266,6 +8266,12 @@ namespace hypp
 			R.rel = s;
 			bool involvesConst = false;
 			for (size_t i = 0; i < active.size(); ++i) if (active[i] < B.nconst && r.relation[i] != 0) involvesConst = true;
+			if (involvesConst && trivialSet) // relation made only of "trivial" columns (e.g. the w=3 formula re-expressed): treat as basis-only
+			{
+				bool allTriv = true;
+				for (size_t i = 0; i < active.size(); ++i) if (r.relation[i] != 0 && !trivialSet->count(xl[i])) allTriv = false;
+				if (allTriv) involvesConst = false;
+			}
 			if (involvesConst)
 			{
 				R.hit = true; R.relation = r.relation;
@@ -8708,5 +8714,165 @@ void test_pslq_independence_bundle(int digits)
 			});
 	for (auto& t : th) t.join();
 	std::cout << "\n===== SUMMARY: validation failures/errors " << vFail << ", REAL " << nReal << ", spurious " << nSpur << ", none " << nNone << "; total elapsed " << elapsed() << " s =====" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}
+
+// ============================================================================
+// Stage 1c: harmonic "twist tower" for the m=5 Pochhammer kernels.
+//   (a) symmetric kernels, orders m=1..4: columns [consts(order), 1, S_j = sum a_n n^j/n^(5+m) (j=0..2), T_r = sum a_n Q(n) H^(m)_{rn}/n^5 (r=1,2)]
+//   (b) asymmetric kernels, order 1: columns [pi^4, zeta3, 1, T_r = sum a_n Q(n) H_{rn}/n^5, R_s = sum a_n/n^s (s=1..6), U_i = sum a_n/(n-1+r_i)]
+// ============================================================================
+namespace hypp
+{
+	// kind 0: (a) with order `order`; kind 1: (b)
+	bool buildTower(const PFam& f, int kind, int order, const std::vector<int>& rs, const std::vector<long>& Q, int digits, SunBuild& out)
+	{
+		const std::vector<mpreal>* T = genTerms(f, digits);
+		if (!T) return false;
+		const auto saved = mpreal::get_default_prec();
+		const mp_prec_t bits = mpfr::digits2bits(digits);
+		mpreal::set_default_prec(bits + 256);
+		std::vector<std::pair<int, int>> prm;
+		for (int bi : f.blk) for (auto& pq : blocks()[bi].pq) prm.push_back(pq);
+		std::vector<std::pair<int, int>> dist; // distinct parameters
+		for (auto& p : prm) if (std::find(dist.begin(), dist.end(), p) == dist.end()) dist.push_back(p);
+		std::vector<mpreal> S, R, U, Tr(rs.size(), mpreal(0)), H(rs.size(), mpreal(0));
+		if (kind == 0) S.assign(3, mpreal(0));
+		if (kind == 1) { R.assign(6, mpreal(0)); U.assign(dist.size(), mpreal(0)); }
+		const int hord = kind == 0 ? order : 1;
+		for (long n = 1; n <= (long)T->size(); ++n)
+		{
+			const mpreal& a = (*T)[n - 1];
+			if (kind == 0)
+			{
+				mpreal b = a;
+				for (int i = 0; i < 5 + order; ++i) b /= (unsigned long)n;
+				S[0] += b; mpreal tk = b;
+				for (int k = 1; k < 3; ++k) { tk *= (unsigned long)n; S[k] += tk; }
+			}
+			else
+			{
+				mpreal b = a;
+				for (int s = 1; s <= 6; ++s) { b /= (unsigned long)n; R[s - 1] += b; }
+				for (size_t i = 0; i < dist.size(); ++i) U[i] += a * (long)dist[i].second / (unsigned long)((unsigned long)dist[i].second * (unsigned long)(n - 1) + (unsigned long)dist[i].first);
+			}
+			long q = 0, pw = 1; for (long c : Q) { q += c * pw; pw *= n; }
+			mpreal b5 = a;
+			for (int i = 0; i < 5; ++i) b5 /= (unsigned long)n;
+			b5 *= q;
+			for (size_t ri = 0; ri < rs.size(); ++ri)
+			{
+				const long r = rs[ri];
+				for (long k = r * (n - 1) + 1; k <= r * n; ++k)
+				{
+					unsigned long kp = 1; for (int i = 0; i < hord; ++i) kp *= (unsigned long)k;
+					H[ri] += mpreal(1) / mpreal(kp);
+				}
+				Tr[ri] += b5 * H[ri];
+			}
+		}
+		auto rnd = [&](const mpreal& x) { mpreal o; o.set_prec(bits); o = x; return o; };
+		out.vec.clear(); out.lab.clear();
+		if (kind == 0)
+		{
+			const PC& C = sunConsts(order + 3, digits);
+			for (size_t i = 0; i < C.v.size(); ++i) { out.vec.push_back(rnd(C.v[i])); out.lab.push_back(C.lab[i]); }
+		}
+		else
+		{
+			mpreal::set_default_prec(bits + 64);
+			const mpreal p4 = mpfr::pow(mpfr::const_pi(), mpreal(4)), z3 = mpfr::zeta(mpreal(3));
+			out.vec.push_back(rnd(p4)); out.lab.push_back("pi^4");
+			out.vec.push_back(rnd(z3)); out.lab.push_back("zeta3");
+		}
+		out.nconst = (int)out.vec.size();
+		out.vec.push_back(rnd(mpreal(1))); out.lab.push_back("1");
+		out.nbase = (int)out.vec.size();
+		for (size_t k = 0; k < S.size(); ++k) { out.vec.push_back(rnd(S[k])); out.lab.push_back("S" + std::to_string(k)); }
+		for (size_t k = 0; k < R.size(); ++k) { out.vec.push_back(rnd(R[k])); out.lab.push_back("R" + std::to_string(k + 1)); }
+		for (size_t k = 0; k < U.size(); ++k) { out.vec.push_back(rnd(U[k])); out.lab.push_back("U(" + std::to_string(dist[k].first) + "/" + std::to_string(dist[k].second) + ")"); }
+		for (size_t k = 0; k < Tr.size(); ++k) { out.vec.push_back(rnd(Tr[k])); out.lab.push_back("T" + std::to_string(rs[k])); }
+		mpreal::set_default_prec(saved);
+		return true;
+	}
+}
+
+void test_pslq_zeta_harmonic_tower(int digits)
+{
+	using namespace hypp;
+	std::cout.precision(30);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("ZETA_TOWER_THREADS", 10));
+	digits = (int)envInt("ZETA_TOWER_DIGITS", digits);
+	const int maxOrder = (int)envInt("ZETA_TOWER_MAXORDER", 4);
+	const auto savedPrec = mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	std::cout << "OUTPUT FILE (redirect stdout): results/zeta_harmonic_tower_" << digits << "digits.txt" << std::endl;
+	std::cout << "Stage 1c harmonic tower, a_n = z^n (1)_n^5/prod(r)_n, PSLQ m2l " << digits << " digits, hits verified at 2x" << std::endl;
+	auto mk = [](std::vector<int> blk, int sign, int a, int b, int c) { PFam f; f.w = 0; f.mode = 0; f.blk = blk; f.sign = sign; f.a = a; f.b = b; f.c = c; f.d = 0; std::sort(f.blk.begin(), f.blk.end()); return f; };
+	struct K { std::string name; PFam f; bool sym; std::vector<int> rs; };
+	std::vector<K> ks = {
+		{ "AZ d2^5 z=-2^-10", mk({ 1,1,1,1,1 }, -1, -10, 0, 0), true, { 1, 2 } },
+		{ "Guillera d2^5 z=-1/4", mk({ 1,1,1,1,1 }, -1, -2, 0, 0), true, { 1, 2 } },
+		{ "Sun d2^3 d3 z=-1/27", mk({ 1,1,1,2 }, -1, 0, -3, 0), true, { 1, 2 } },
+		{ "d2 d3 d4 z=-16/27", mk({ 1,2,3 }, -1, 4, -3, 0), false, { 1, 2, 3, 4 } },
+		{ "d2 d5 z=-2^8/5^5", mk({ 1,4 }, -1, 8, 0, -5), false, { 1, 2, 5, 10 } } };
+	// table of known entries: (kernel idx, order) -> expected constant column index in the relation
+	struct Exp { int k, order, cidx; const char* what; };
+	const std::vector<Exp> known = { { 0,1,0,"pi^4" }, { 0,2,0,"zeta5" }, { 0,3,1,"zeta3^2" }, { 0,4,0,"zeta7" }, { 1,1,0,"pi^4" }, { 2,1,0,"pi^4" }, { 2,3,1,"zeta3^2" } };
+	struct Job { int k, order; };
+	std::vector<Job> jobs;
+	for (int k = 0; k < 3; ++k) for (int o = 1; o <= maxOrder; ++o) jobs.push_back({ k, o });
+	jobs.push_back({ 3, 1 }); jobs.push_back({ 4, 1 });
+	std::mutex mtx;
+	std::atomic<size_t> next{ 0 };
+	int nKnownPass = 0, nKnown = 0; long long nNew = 0, nBHits = 0;
+	auto worker = [&]()
+	{
+		for (size_t j; (j = next++) < jobs.size();)
+		{
+			const K& K0 = ks[jobs[j].k]; const int order = jobs[j].order;
+			// Q(n) from the kernel's w=3 relation
+			std::vector<long> Q;
+			{
+				PFam f3 = K0.f; f3.w = 3;
+				const auto sv = mpreal::get_default_prec();
+				mpreal::set_default_prec(mpfr::digits2bits(300));
+				std::vector<mpreal> v; std::vector<std::string> lb; int nb;
+				if (buildVector(f3, 300, v, lb, nb))
+				{
+					const PslqResult r = pslq(v);
+					if (r.status == PslqResult::Status::Found && r.relation[0] != 0)
+						for (int i = 2; i < (int)r.relation.size(); ++i) Q.push_back(r.relation[i].toLong());
+				}
+				mpreal::set_default_prec(sv);
+			}
+			if (Q.empty()) { std::lock_guard<std::mutex> lk(mtx); std::cout << "[" << K0.name << " order " << order << "] could not determine Q" << std::endl; continue; }
+			const int kind = K0.sym ? 0 : 1;
+			static const std::set<std::string> trivB = { "zeta3", "1", "R1", "R2", "R3", "R4", "R5", "R6" };
+			const SunRes r = runSun([&](int d, SunBuild& out) { return buildTower(K0.f, kind, order, K0.rs, Q, d, out); }, digits, kind == 1 ? &trivB : nullptr);
+			std::lock_guard<std::mutex> lk(mtx);
+			std::string qs; for (size_t i = 0; i < Q.size(); ++i) qs += (i ? "," : "") + std::to_string(Q[i]);
+			std::cout << "[" << K0.name << ", order " << order << ", Q=" << qs << "] ";
+			if (r.evalFail) { std::cout << "EVALFAIL" << std::endl; continue; }
+			if (!r.hit) { std::cout << "no relation, log10 normBound " << (r.haveNb ? std::to_string(mpfr::log10(r.normBound).toDouble()) : "-") << (r.peels ? " (peels " + std::to_string(r.peels) + ")" : "") << std::endl; continue; }
+			bool isKnown = false, pass = false; const char* what = "";
+			for (const auto& e : known) if (e.k == jobs[j].k && e.order == order && K0.sym) { isKnown = true; what = e.what; pass = r.relation.size() > (size_t)e.cidx && r.relation[e.cidx] != 0 && r.verified; }
+			std::cout << "HIT [" << (r.verified ? "REAL" : "SPURIOUS") << (isKnown ? ", expected table entry " + std::string(what) + (pass ? " : VALIDATION PASS" : " : VALIDATION FAIL") : std::string(K0.sym ? ", NOT in validation table" : ", asymmetric kernel order 1")) << "] " << r.rel << " = 0" << (r.peels ? " (peels " + std::to_string(r.peels) + ", first basis-only/trivial relation: " + r.basisRel + ")" : "") << std::endl;
+			if (isKnown) { ++nKnown; if (pass) ++nKnownPass; }
+			else if (r.verified) { ++nNew; if (!K0.sym) ++nBHits; }
+		}
+	};
+	{
+		std::vector<std::thread> th;
+		for (unsigned t = 0; t < nThreads; ++t) th.emplace_back(worker);
+		for (auto& t : th) t.join();
+	}
+	// expected count of known entries among jobs run
+	int expected = 0; for (const auto& e : known) if (e.order <= maxOrder) ++expected;
+	std::cout << "\nSTAGE 1c (c): " << (nBHits ? "asymmetric kernel hit(s) found; order-2 extension NOT implemented here (needs the richer column set) -> report to lead" : "skipped (no asymmetric-kernel hit in (b))") << std::endl;
+	std::cout << "\n===== SUMMARY: validation (table entries) " << nKnownPass << "/" << expected << " PASS (hits among table entries " << nKnown << "), other REAL hits " << nNew << " (of which asymmetric (b): " << nBHits << "); total elapsed " << elapsed() << " s =====" << std::endl;
 	mpreal::set_default_prec(savedPrec);
 }

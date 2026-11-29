@@ -76,8 +76,10 @@ int main()
 	//test_pslq_zeta_nonhomogeneous(5000); // production -> results/zeta_nonhomogeneous_5000digits.txt
 	//test_pslq_zeta_pochhammer_cyclotomic(300, {3, 5});
 	//test_pslq_chowla_milnor(3000, 100, { 3, 5 });
-	test_pslq_zeta3_logprimes(5000); // production -> results/zeta3_logprimes_5000digits.txt 
-	//test_pslq_zeta_sun_type(1500); // production -> results/zeta_sun_type_1500digits.txt
+	//test_pslq_zeta3_logprimes(5000); // production -> results/zeta3_logprimes_5000digits.txt 
+	//test_pslq_headline_exclusions_highprec(9800, 50); // P2 -> results/headline_exclusions_9800digits_deg50.txt
+	//test_pslq_independence_bundle(3000); // P3 -> results/independence_bundle.txt
+	test_pslq_zeta_sun_type(1500); // production -> results/zeta_sun_type_1500digits.txt
 	//test_pslq_zeta_bbp(2000, { 3, 5, 7 }); // production -> results/zeta_bbp_2000digits.txt
 	//test_pslq_zeta3_transcendental_exponent_absorbed_ext(3000, 31, 31);
 

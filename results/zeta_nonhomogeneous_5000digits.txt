@@ -1,0 +1,42 @@
+OUTPUT FILE (redirect stdout): results/zeta_nonhomogeneous_5000digits.txt
+linear PSLQ (m2l) over non-homogeneous monomials; digits a,b = 5000, c = 9000, validations = 2000 (c: 3000)
+JOB V1 planted y=(3pi^3-2pi+5)/(7pi^2+1) in a1 shape: n=50 digits=2000
+JOB V2 zeta(4) in a1 shape: n=50 digits=2000
+JOB V3 t=2z3^2-3z5+1/7 replaces z7 in b3 shape: n=56 digits=2000
+JOB V4 zeta(99):=zeta(97)+1/3 in c shape: n=50 digits=3000
+JOB a1 pi^i z3^j, i<=24, j<=1: n=50 digits=5000
+JOB a2 pi^i z3^j, i<=12, j<=2: n=39 digits=5000
+JOB a3 pi^i z3^j, i<=8, j<=4: n=45 digits=5000
+JOB a4 pi^i z3^j, i<=6, j<=6: n=49 digits=5000
+JOB a5 pi^i L2^j z3^k, i+j<=5, k<=1: n=42 digits=5000
+JOB b1 z3^i z5^j, i+j<=9: n=55 digits=5000
+JOB b2 pi^(2a) z3^b z5^c, a+b+c<=5: n=56 digits=5000
+JOB b3 z3^a z5^b z7^c, a+b+c<=5: n=56 digits=5000
+JOB V5 w=(e^2-3*gamma*pi+1/5)/(2+e) replaces z3 in d3 shape: n=70 digits=2000
+JOB d1 e^a pi^b z3^k, a<=4, b<=4, k<=1: n=50 digits=5000
+JOB d2 g^a pi^b z3^k, a<=4, b<=4, k<=1: n=50 digits=5000
+JOB d3 e^a g^b pi^c L2^d z3^k, total<=3, k<=1: n=70 digits=5000
+JOB d4 e^a g^b z3^i z5^j, a+b<=2, i+j<=2: n=36 digits=5000
+JOB d5 e^a pi^b z3^i z5^j z7^l, a<=1, b in {0,2}, i+j+l<=2: n=40 digits=5000
+JOB c {1, z3, z5, ..., z99}: n=50 digits=9000
+VALIDATION FOUND [REAL] (check at 4000 digits) [V1 planted y=(3pi^3-2pi+5)/(7pi^2+1) in a1 shape] max|coef|~1e1 [0.979555 s]: 5*pi^4 + -1*pi^4*y + -2*pi^5 + 5*pi^6 + -8*pi^6*y + 1*pi^7 + -7*pi^8*y + 3*pi^9 = 0   (expected: (7pi^2+1)y-(3pi^3-2pi+5))
+VALIDATION FOUND [REAL] (check at 6000 digits) [V4 zeta(99):=zeta(97)+1/3 in c shape] max|coef|~1e1 [3.014604 s]: 1*1 + 3*z97 + -3*z99 = 0   (expected: z99' - z97 - 1/3)
+VALIDATION FOUND [REAL] (check at 4000 digits) [V3 t=2z3^2-3z5+1/7 replaces z7 in b3 shape] max|coef|~1e2 [3.484670 s]: 1*z5*t^2 + -7*z5*t^3 + -21*z5^2*t^2 + 1*z5^3 + -7*z5^3*t + -21*z5^4 + 14*z3^2*z5*t^2 + 14*z3^2*z5^3 = 0   (expected: t - 2 z3^2 + 3 z5 - 1/7)
+VALIDATION FOUND [REAL] (check at 4000 digits) [V5 w=(e^2-3*gamma*pi+1/5)/(2+e) replaces z3 in d3 shape] max|coef|~1e2 [8.699986 s]: -1*e + 10*e*w + 15*e*g*pi + 5*e^2*w + -5*e^3 = 0   (expected: (2+e)w - e^2 + 3 g pi - 1/5)
+VALIDATION FOUND [REAL] (check at 4000 digits) [V2 zeta(4) in a1 shape] max|coef|~1e2 [4.404163 s]: 90*z4 + 90*pi^2*z4 + -1*pi^4 + -1*pi^6 + -90*pi^7*z4 + 1*pi^11 + -90*pi^15*z4 + -90*pi^16*z4 + 1*pi^19 + 1*pi^20 + 90*pi^20*z4 + -1*pi^24 = 0   (expected: pi^4-90 z4)
+NONE [a2 pi^i z3^j, i<=12, j<=2] n=39 digits=5000 status=PrecisionExhausted normBound=3.979e+102 [342.314675 s]
+NONE [a5 pi^i L2^j z3^k, i+j<=5, k<=1] n=42 digits=5000 status=PrecisionExhausted normBound=1.753e+95 [422.686531 s]
+NONE [a3 pi^i z3^j, i<=8, j<=4] n=45 digits=5000 status=PrecisionExhausted normBound=9.124e+88 [485.406976 s]
+NONE [a4 pi^i z3^j, i<=6, j<=6] n=49 digits=5000 status=PrecisionExhausted normBound=4.411e+81 [561.294729 s]
+NONE [d2 g^a pi^b z3^k, a<=4, b<=4, k<=1] n=50 digits=5000 status=PrecisionExhausted normBound=1.074e+80 [637.511647 s]
+NONE [a1 pi^i z3^j, i<=24, j<=1] n=50 digits=5000 status=PrecisionExhausted normBound=1.153e+80 [674.424464 s]
+NONE [d4 e^a g^b z3^i z5^j, a+b<=2, i+j<=2] n=36 digits=5000 status=PrecisionExhausted normBound=1.293e+111 [274.047727 s]
+NONE [d1 e^a pi^b z3^k, a<=4, b<=4, k<=1] n=50 digits=5000 status=PrecisionExhausted normBound=1.112e+80 [719.334940 s]
+NONE [d5 e^a pi^b z3^i z5^j z7^l, a<=1, b in {0,2}, i+j+l<=2] n=40 digits=5000 status=PrecisionExhausted normBound=1.031e+100 [303.284569 s]
+NONE [b2 pi^(2a) z3^b z5^c, a+b+c<=5] n=56 digits=5000 status=PrecisionExhausted normBound=2.751e+71 [806.396423 s]
+NONE [b1 z3^i z5^j, i+j<=9] n=55 digits=5000 status=PrecisionExhausted normBound=5.367e+72 [813.763530 s]
+NONE [b3 z3^a z5^b z7^c, a+b+c<=5] n=56 digits=5000 status=PrecisionExhausted normBound=2.695e+71 [841.994576 s]
+NONE [d3 e^a g^b pi^c L2^d z3^k, total<=3, k<=1] n=70 digits=5000 status=PrecisionExhausted normBound=3.163e+56 [1204.283490 s]
+NONE [c {1, z3, z5, ..., z99}] n=50 digits=9000 status=PrecisionExhausted normBound=1.054e+144 [1974.479032 s]
+
+===== SUMMARY: validation failures 0, REAL 0, spurious 0, none 14, total elapsed 2535.78911922399993272847495973 s =====

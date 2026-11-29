@@ -1,0 +1,27 @@
+OUTPUT FILE (redirect stdout): results/independence_bundle.txt
+independence bundle: (a) {1, z(2k+1)/pi^(2k+1), k=1..49} 9000 digits; (a') (1,sqrt d) x {1, z(2k+1)/pi^(2k+1), k<=12}, d=2,3,5, 5000 digits; (b) {z(k), pi^k, 1, L(k,chi_D), sqrt(D) L(k,chi_D)}, k=3,5, 18 real quad D<=60, 3000 digits; (c) zeta3 with {pi L(2,chi_-d), sqrt(d) pi L(2,chi_-d)} d<=60 + {pi^3, pi^2 log2, pi^2 log3}, 3000 digits
+real quadratic D (18): 5 8 12 13 17 21 24 28 29 33 37 40 41 44 53 56 57 60
+imaginary quadratic -d (21): 3 4 7 8 11 15 19 20 23 24 31 35 39 40 43 47 51 52 55 56 59
+JOBS: 7 production (+6 validations); model CPU 0.750443581758685973603917318542 h, wall ~ 0.253124999999999988897769753748 h
+  a {1, z(2k+1)/pi^(2k+1), k=1..49}: n=50 digits=9000 est 15.1875 min
+  a' d=2: n=26 digits=5000 est 0.524462842857730482393208149006 min
+  a' d=3: n=26 digits=5000 est 0.524462842857730482393208149006 min
+  a' d=5: n=26 digits=5000 est 0.524462842857730482393208149006 min
+  b k=3: n=39 digits=3000 est 8.87397725553810623466688412009 min
+  b k=5: n=39 digits=3000 est 8.87397725553810623466688412009 min
+  c zeta3 vs pi L(2,chi_-d): n=45 digits=3000 est 10.5177718658717598287921646261 min
+VALIDATION FOUND [REAL] (check at 1600 digits) [Va' d=2 planted] n=26 [0.029802 s]: 3*1 + 1*z3/pi^3 + -1*z25/pi^25 + 1*sqrt2*z3/pi^3 = 0   (expected: x25 - (1+sqrt2) x3 - 3)
+VALIDATION FOUND [REAL] (check at 1600 digits) [V-G zeta(2,1/4)=pi^2+8G] n=3 [0.019506 s]: 1*H(2,1/4) + -1*pi^2 + -8*G = 0   (expected: H - pi^2 - 8G)
+VALIDATION FOUND [REAL] (check at 1600 digits) [Va planted (a): z99/pi^99 := 3 z97/pi^97 + 1/5] n=50 [0.269518 s]: 1*1 + 15*z97/pi^97 + -5*z99/pi^99 = 0   (expected: x99 - 3 x97 - 1/5)
+VALIDATION FOUND [REAL] (check at 1600 digits) [V-L L(3,chi_-4)=pi^3/32: {L(3,chi_-4), pi^3}] n=2 [0.026196 s]: -32*L(3,chi_-4) + 1*pi^3 = 0   (expected: 32 L - pi^3)
+VALIDATION FOUND [REAL] (check at 1600 digits) [Vc planted zeta3 vs pi L(2,chi_-d)] n=45 [2.425913 s]: 3*zeta(3) + -6*pi*L(2,chi_-7) + 15*sqrt19*pi*L(2,chi_-19) + -1*pi^2*log3 = 0   (expected: zeta3 - 2 piL(2,-7) + 5 sqrt19 pi L(2,-19) - pi^2 log3/3)
+VALIDATION FOUND [REAL] (check at 1600 digits) [Vb planted k=3] n=39 [2.436225 s]: -7*zeta(3) + -1*pi^3 + 14*L(3,chi_5) + 21*sqrt5*L5 = 0   (expected: zeta3 - 2 L5 - 3 sqrt5 L5 + pi^3/7)
+NONE [a' d=2] n=26 digits=5000 normBound=8.111e+153 [60.0843559770000013031676644459 s]
+NONE [a' d=3] n=26 digits=5000 normBound=7.052e+153 [61.0412105859999982726549205836 s]
+NONE [a' d=5] n=26 digits=5000 normBound=7.225e+153 [61.1595720039999974915190250613 s]
+NONE [b k=3] n=39 digits=3000 normBound=3.589e+61 [115.399838982999995096179191023 s]
+NONE [c zeta3 vs pi L(2,chi_-d)] n=45 digits=3000 normBound=2.232e+53 [141.12857168599998658464755863 s]
+NONE [b k=5] n=39 digits=3000 normBound=3.572e+61 [148.120100382000003946814103983 s]
+NONE [a {1, z(2k+1)/pi^(2k+1), k=1..49}] n=50 digits=9000 normBound=1.013e+144 [1736.08707442800005082972347736 s]
+
+===== SUMMARY: validation failures/errors 0, REAL 0, spurious 0, none 7; total elapsed 1736.09020619800003260024823248 s =====

@@ -1,0 +1,143 @@
+OUTPUT FILE (redirect stdout): results/zeta_sun_type_1500digits.txt
+Sun-type: S_j = sum z^n (1)_n^m/prod(r)_n n^j/(n^A (2n-1)^B), j=0..A+B-w, A<=9, B<=6, w=3..7, PSLQ m2l 1500 digits, hits verified at 2x
+STAGE 1: 20 special points, 100 (point,w) groups, (A,B,w) triples per point 270, total PSLQ runs <= 5400
+STAGE 1b: 5 m=5 kernels, harmonic columns w=5
+
+===== VALIDATIONS (stage 1, direct) =====
+PASS V-Amdeberhan w=3: sum (-1)^(n-1)(56n^2-32n+5)/(n^3(2n-1)^2 C(2n,n)C(3n,n)) = 4 zeta3 [d3, z=-1/27, A=3,B=2]
+   relation: -4*zeta3 + -5*S0 + 32*S1 + -56*S2 (peels 0)
+PASS V-Amdeberhan w=4: (28n^2-18n+3)/(n^4(2n-1)^3) -> zeta(4) multiple [d3, z=-1/27, A=4,B=3]
+   relation: 1*pi^4 + 135*S0 + -810*S1 + 1260*S2 (peels 0)
+PASS V-Sun/Au w=5: (560n^4-640n^3+408n^2-136n+17)/(n^5(2n-1)^4) -> 180 zeta5 - 56/3 pi^2 zeta3 [d3, z=-1/27, A=5,B=4]
+   relation: 540*zeta5 + -56*pi^2*zeta3 + -51*S0 + 408*S1 + -1224*S2 + 1920*S3 + -1680*S4 (peels 0)
+PASS V-Apery w=3: sum (-1)^(n-1)/(n^3 C(2n,n)) = 2/5 zeta3 [d2, z=-1/4, A=3,B=0]
+   relation: 2*zeta3 + 5*S0 (peels 0)
+PASS V-Gosper w=3: (30n-11)/(n^3(2n-1)) over C(2n,n)^2 [d2^2, z=1/16, A=3,B=1]
+   relation: -4*zeta3 + -11*S0 + 30*S1 (peels 0)
+PASS V-ChuZhang118 w=3: (364n^2-227n+36)/(n^4(2n-1)) [d3^2, z=1/729, A=4,B=1]
+   relation: -4*zeta3 + 36*S0 + -227*S1 + 364*S2 (peels 0)
+PASS V-CG#20 w=4: d2^5 d3, z=4/27, (92n^3-84n^2+27n-3)/n^7 = 720 zeta4 [A=7,B=0]
+   relation: 8*pi^4 + 3*S0 + -27*S1 + 84*S2 + -92*S3 (peels 0)
+HIT [REAL, known] w=0 K=d2 z=-2^-2*3^0*5^0*7^0 w=3 A=3 B=0: 2*zeta3 + 5*S0 = 0
+HIT [REAL, NOT in validation list] w=0 K=d2 z=+2^-2*3^0*5^0*7^0 w=4 A=4 B=0: -17*pi^4 + 3240*S0 = 0
+GROUP done w=0 K=d2 z=-2^-2*3^0*5^0*7^0 w=3: runs 16, hits 1, min log10 normBound 150.005766, elapsed 23.2242342179999994300487742294 s
+GROUP done w=0 K=d2 z=+2^-2*3^0*5^0*7^0 w=4: runs 19, hits 1, min log10 normBound 150.094408, elapsed 23.852279778999999848565494176 s
+GROUP done w=0 K=d2 z=+2^-2*3^0*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.339450, elapsed 35.4015556700000004752837412525 s
+GROUP done w=0 K=d2 z=+2^-2*3^0*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.362322, elapsed 36.0014032610000001000116753858 s
+GROUP done w=0 K=d2 z=-2^-2*3^0*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.349988, elapsed 36.2683282249999976443177729379 s
+GROUP done w=0 K=d2 z=-2^-2*3^0*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.313636, elapsed 36.5189093629999987911105563398 s
+HIT [REAL, known] w=0 K=d2^2 z=+2^-4*3^0*5^0*7^0 w=3 A=3 B=1: -4*zeta3 + -11*S0 + 30*S1 = 0
+GROUP done w=0 K=d2 z=+2^-2*3^0*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.726447, elapsed 37.3255984319999996046135493089 s
+GROUP done w=0 K=d2 z=-2^-2*3^0*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.741696, elapsed 38.2028979849999998918974597473 s
+GROUP done w=0 K=d2 z=-2^-3*3^0*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.760798, elapsed 38.5164639690000001337466528639 s
+GROUP done w=0 K=d2^2 z=+2^-4*3^0*5^0*7^0 w=3: runs 23, hits 1, min log10 normBound 133.343398, elapsed 39.448061097999996604812622536 s
+GROUP done w=0 K=d2 z=-2^-2*3^0*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.715486, elapsed 40.6606655949999975518949213438 s
+GROUP done w=0 K=d2 z=-2^-3*3^0*5^0*7^0 w=3: runs 64, hits 0, min log10 normBound 80.008643, elapsed 41.6005054339999986723341862671 s
+HIT [REAL, known] w=0 K=d3 z=-2^0*3^-3*5^0*7^0 w=3 A=3 B=2: -4*zeta3 + -5*S0 + 32*S1 + -56*S2 = 0
+GROUP done w=0 K=d2 z=+2^-2*3^0*5^0*7^0 w=3: runs 64, hits 0, min log10 normBound 80.058632, elapsed 41.7502583090000030097144190222 s
+HIT [REAL, known] w=0 K=d3 z=-2^0*3^-3*5^0*7^0 w=4 A=4 B=3: 1*pi^4 + 135*S0 + -810*S1 + 1260*S2 = 0
+HIT [REAL, known] w=0 K=d3 z=-2^0*3^-3*5^0*7^0 w=5 A=5 B=4: 540*zeta5 + -56*pi^2*zeta3 + -51*S0 + 408*S1 + -1224*S2 + 1920*S3 + -1680*S4 = 0
+GROUP done w=0 K=d3 z=-2^0*3^-3*5^0*7^0 w=3: runs 30, hits 1, min log10 normBound 120.026602, elapsed 44.8435050710000027152091206517 s
+GROUP done w=0 K=d3 z=-2^0*3^-3*5^0*7^0 w=4: runs 37, hits 1, min log10 normBound 120.038461, elapsed 45.3802543979999981615947035607 s
+GROUP done w=0 K=d2 z=-2^-3*3^0*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.330486, elapsed 46.5338909840000027884343580808 s
+GROUP done w=0 K=d3 z=-2^0*3^-3*5^0*7^0 w=5: runs 41, hits 1, min log10 normBound 109.157015, elapsed 46.8493508899999966388350003399 s
+GROUP done w=0 K=d2^2 z=+2^-4*3^0*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.339882, elapsed 48.1974767270000015173536667135 s
+GROUP done w=0 K=d2 z=-2^-3*3^0*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.749650, elapsed 48.5698401390000000787949829828 s
+GROUP done w=0 K=d2 z=-2^-3*3^0*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.311678, elapsed 50.452381950000003030254447367 s
+GROUP done w=0 K=d2^2 z=+2^-4*3^0*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.723926, elapsed 51.5993836179999973978738125879 s
+GROUP done w=0 K=d2^2 z=+2^-4*3^0*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.364103, elapsed 51.6643870039999981713663146365 s
+GROUP done w=0 K=d2^2 z=+2^-4*3^0*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.746932, elapsed 52.8102756270000028848699002992 s
+GROUP done w=0 K=d3 z=-2^0*3^-3*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.324060, elapsed 54.5909555719999985967660904862 s
+GROUP done w=0 K=d3 z=-2^0*3^-3*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.328105, elapsed 55.2245733769999986861876095645 s
+GROUP done w=0 K=d2^3 z=+2^-6*3^0*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.341097, elapsed 58.9975886009999967996009218041 s
+GROUP done w=0 K=d2^3 z=+2^-6*3^0*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.727854, elapsed 60.5105948200000014480792742688 s
+GROUP done w=0 K=d2^3 z=+2^-6*3^0*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.317381, elapsed 61.8264114259999999489991751034 s
+GROUP done w=0 K=d2^3 z=+2^-6*3^0*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.731976, elapsed 62.8572900079999996592050592881 s
+GROUP done w=0 K=d2^3 z=+2^-2*3^0*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.755082, elapsed 65.181739809999996282385836821 s
+GROUP done w=0 K=d2^3 z=+2^-6*3^0*5^0*7^0 w=3: runs 64, hits 0, min log10 normBound 80.014454, elapsed 65.3283393810000063695042626932 s
+GROUP done w=0 K=d2^3 z=+2^-2*3^0*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.350388, elapsed 65.5442592870000027005517040379 s
+GROUP done w=0 K=d2^3 z=+2^-2*3^0*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.349856, elapsed 67.3113704400000045779961510561 s
+GROUP done w=0 K=d2^3 z=+2^-2*3^0*5^0*7^0 w=3: runs 64, hits 0, min log10 normBound 80.000500, elapsed 68.4919255909999975528990034945 s
+GROUP done w=0 K=d2^3 z=+2^-2*3^0*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.714608, elapsed 69.4238581129999943186703603715 s
+GROUP done w=0 K=d2^3 z=-2^-3*3^0*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.316845, elapsed 72.1814502130000050783564802259 s
+GROUP done w=0 K=d2^3 z=-2^-3*3^0*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.727074, elapsed 74.2320386469999959899723762646 s
+GROUP done w=0 K=d2^3 z=-2^-3*3^0*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.731025, elapsed 75.0480069569999983514207997359 s
+GROUP done w=0 K=d2^3 z=-2^-3*3^0*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.334068, elapsed 76.0367973849999998492421582341 s
+GROUP done w=0 K=d2^3 z=-2^-3*3^0*5^0*7^0 w=3: runs 64, hits 0, min log10 normBound 80.005405, elapsed 76.1697575179999972760924720205 s
+GROUP done w=0 K=d2*d3 z=+2^1*3^-3*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.342640, elapsed 76.4445854829999973389931255952 s
+GROUP done w=0 K=d2*d3 z=+2^1*3^-3*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.726505, elapsed 77.0357474519999954054583213292 s
+GROUP done w=0 K=d2*d3 z=+2^1*3^-3*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.321512, elapsed 77.1639534779999962665897328407 s
+GROUP done w=0 K=d2*d3 z=+2^1*3^-3*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.728784, elapsed 79.3382822060000023611792130396 s
+GROUP done w=0 K=d2*d3 z=+2^4*3^-3*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.327446, elapsed 83.8073795880000034230761229992 s
+GROUP done w=0 K=d2*d3 z=+2^4*3^-3*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.762729, elapsed 84.8619074009999962981964927167 s
+GROUP done w=0 K=d2*d3 z=+2^4*3^-3*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.823309, elapsed 85.2578306919999988622294040397 s
+GROUP done w=0 K=d2*d3 z=-2^-2*3^0*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.339541, elapsed 85.9536228470000054358024499379 s
+GROUP done w=0 K=d2*d3 z=-2^-2*3^0*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.745922, elapsed 86.2190947010000030559240258299 s
+GROUP done w=0 K=d2*d3 z=-2^-2*3^0*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.715130, elapsed 86.3017487489999979288768372498 s
+GROUP done w=0 K=d2*d3 z=+2^4*3^-3*5^0*7^0 w=3: runs 64, hits 0, min log10 normBound 80.063458, elapsed 87.0737491219999952818398014642 s
+GROUP done w=0 K=d2*d3 z=+2^1*3^-3*5^0*7^0 w=3: runs 64, hits 0, min log10 normBound 80.024174, elapsed 87.5539327049999940300040179864 s
+GROUP done w=0 K=d2*d3 z=-2^-2*3^0*5^0*7^0 w=3: runs 64, hits 0, min log10 normBound 80.007987, elapsed 88.3770723720000006551344995387 s
+GROUP done w=0 K=d2*d3 z=-2^-2*3^0*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.355573, elapsed 90.7229031950000006645495886914 s
+GROUP done w=0 K=d2*d3 z=+2^4*3^-3*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.312021, elapsed 91.525668112000005294248694554 s
+GROUP done w=0 K=d2*d4 z=-2^-4*3^2*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.309945, elapsed 93.9789656060000027082423912361 s
+HIT [REAL, known] w=0 K=d3^2 z=+2^0*3^-6*5^0*7^0 w=3 A=4 B=1: -4*zeta3 + 36*S0 + -227*S1 + 364*S2 = 0
+GROUP done w=0 K=d2*d4 z=-2^-4*3^2*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.325870, elapsed 95.5844484080000000858490238898 s
+GROUP done w=0 K=d3^2 z=+2^0*3^-6*5^0*7^0 w=3: runs 29, hits 1, min log10 normBound 133.345024, elapsed 95.9211027890000025308836484328 s
+GROUP done w=0 K=d2*d4 z=-2^-4*3^2*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.761379, elapsed 96.2132709039999980404900270514 s
+GROUP done w=0 K=d2*d4 z=-2^-4*3^2*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.721144, elapsed 97.3036307400000026746056391858 s
+GROUP done w=0 K=d2*d4 z=+2^-8*3^4*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.329582, elapsed 98.5670373410000024705368559808 s
+GROUP done w=0 K=d2*d4 z=+2^-8*3^4*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.742051, elapsed 98.9065138920000066491411416791 s
+HIT [REAL, known] w=0 K=d2^5 z=-2^-2*3^0*5^0*7^0 w=3 A=5 B=0: -28*zeta3 + -1*S0 + 6*S1 + -10*S2 = 0
+GROUP done w=0 K=d2*d4 z=+2^-8*3^4*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.354071, elapsed 99.7964917580000019370345398784 s
+GROUP done w=0 K=d2*d4 z=-2^-4*3^2*5^0*7^0 w=3: runs 64, hits 0, min log10 normBound 80.007721, elapsed 99.9824721610000040072918636724 s
+GROUP done w=0 K=d2*d4 z=+2^-8*3^4*5^0*7^0 w=3: runs 64, hits 0, min log10 normBound 80.078979, elapsed 100.093488206999992939927324187 s
+GROUP done w=0 K=d2^5 z=-2^-2*3^0*5^0*7^0 w=3: runs 30, hits 1, min log10 normBound 120.078876, elapsed 101.397564384999995468206179794 s
+HIT [REAL, known] w=0 K=d2^5 z=-2^-10*3^0*5^0*7^0 w=3 A=5 B=0: -2*zeta3 + -32*S0 + 160*S1 + -205*S2 = 0
+GROUP done w=0 K=d3^2 z=+2^0*3^-6*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.350276, elapsed 103.117859362999993777521012817 s
+GROUP done w=0 K=d2^5 z=-2^-10*3^0*5^0*7^0 w=3: runs 30, hits 1, min log10 normBound 120.017184, elapsed 103.603764874999995981852407567 s
+GROUP done w=0 K=d3^2 z=+2^0*3^-6*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.324420, elapsed 104.156491114000004927220288664 s
+GROUP done w=0 K=d3^2 z=+2^0*3^-6*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.717414, elapsed 104.817906039999996892220224254 s
+GROUP done w=0 K=d2*d4 z=+2^-8*3^4*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.784543, elapsed 106.516749938999993219113093801 s
+GROUP done w=0 K=d2^5 z=-2^-2*3^0*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.326211, elapsed 107.313690386000004650668415707 s
+GROUP done w=0 K=d2^5 z=-2^-2*3^0*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.328298, elapsed 107.321179286000003116896550637 s
+HIT [REAL, known] w=0 K=d2^3*d3 z=-2^0*3^-3*5^0*7^0 w=3 A=5 B=0: 14*zeta3 + 3*S0 + -18*S1 + 28*S2 = 0
+GROUP done w=0 K=d2^5 z=-2^-2*3^0*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.722365, elapsed 109.416419700000005832407623529 s
+GROUP done w=0 K=d2^5 z=-2^-10*3^0*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.307807, elapsed 110.269570189999996046026353724 s
+GROUP done w=0 K=d2^3*d3 z=-2^0*3^-3*5^0*7^0 w=3: runs 30, hits 1, min log10 normBound 120.011318, elapsed 110.865440133999996419333911035 s
+GROUP done w=0 K=d2^5 z=-2^-2*3^0*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.716617, elapsed 110.927574852999995869140548166 s
+GROUP done w=0 K=d2^5 z=-2^-10*3^0*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.335045, elapsed 111.507343124000001921558578033 s
+HIT [REAL, known] w=0 K=d2*d5 z=-2^8*3^0*5^-5*7^0 w=3 A=5 B=0: 896*zeta3 + 30*S0 + -245*S1 + 483*S2 = 0
+GROUP done w=0 K=d2^5 z=-2^-10*3^0*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.716145, elapsed 112.731280476999998541032255162 s
+GROUP done w=0 K=d2^5 z=-2^-10*3^0*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.738935, elapsed 112.910653859000007059876224957 s
+GROUP done w=0 K=d3^2 z=+2^0*3^-6*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.789219, elapsed 113.303429351999994878497091122 s
+GROUP done w=0 K=d2*d5 z=-2^8*3^0*5^-5*7^0 w=3: runs 30, hits 1, min log10 normBound 120.013693, elapsed 115.396265395000000353320501745 s
+HIT [REAL, known] w=0 K=d2*d3*d4 z=-2^4*3^-3*5^0*7^0 w=3 A=5 B=0: 1792*zeta3 + 9*S0 + -75*S1 + 172*S2 = 0
+GROUP done w=0 K=d2^3*d3 z=-2^0*3^-3*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.728933, elapsed 116.477374710999995954807673115 s
+GROUP done w=0 K=d2^3*d3 z=-2^0*3^-3*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.333165, elapsed 116.638575939000006087553629186 s
+GROUP done w=0 K=d2^3*d3 z=-2^0*3^-3*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.356541, elapsed 117.053695704000006116984877735 s
+GROUP done w=0 K=d2^3*d3 z=-2^0*3^-3*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.774666, elapsed 117.488873815000005151887307875 s
+GROUP done w=0 K=d2*d3*d4 z=-2^4*3^-3*5^0*7^0 w=3: runs 30, hits 1, min log10 normBound 120.047317, elapsed 119.553112756000004424095095601 s
+GROUP done w=0 K=d2*d5 z=-2^8*3^0*5^-5*7^0 w=6: runs 49, hits 0, min log10 normBound 92.311150, elapsed 120.007291304999995418256730773 s
+GROUP done w=0 K=d2*d5 z=-2^8*3^0*5^-5*7^0 w=7: runs 42, hits 0, min log10 normBound 92.318652, elapsed 120.029779168999993999022990465 s
+GROUP done w=0 K=d2*d5 z=-2^8*3^0*5^-5*7^0 w=4: runs 60, hits 0, min log10 normBound 85.724599, elapsed 120.762338990999992915931215975 s
+HIT [REAL, known] w=0 K=d2^5*d3 z=+2^2*3^-3*5^0*7^0 w=4 A=7 B=0: 8*pi^4 + 3*S0 + -27*S1 + 84*S2 + -92*S3 = 0
+GROUP done w=0 K=d2*d5 z=-2^8*3^0*5^-5*7^0 w=5: runs 55, hits 0, min log10 normBound 85.740575, elapsed 121.774496032000001832784619182 s
+GROUP done w=0 K=d2*d3*d4 z=-2^4*3^-3*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.309067, elapsed 124.85022506500000361029378837 s
+GROUP done w=0 K=d2*d3*d4 z=-2^4*3^-3*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.321130, elapsed 125.097585789999996563892636914 s
+GROUP done w=0 K=d2^5*d3 z=+2^2*3^-3*5^0*7^0 w=4: runs 40, hits 1, min log10 normBound 109.107023, elapsed 125.374397342999998272716766223 s
+GROUP done w=0 K=d2^5*d3 z=+2^2*3^-3*5^0*7^0 w=6: runs 49, hits 0, min log10 normBound 92.381141, elapsed 126.570040586999994047801010311 s
+GROUP done w=0 K=d2^5*d3 z=+2^2*3^-3*5^0*7^0 w=7: runs 42, hits 0, min log10 normBound 92.340289, elapsed 127.327692436999996061786077917 s
+GROUP done w=0 K=d2*d3*d4 z=-2^4*3^-3*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.762500, elapsed 127.35286632999999767434928799 s
+GROUP done w=0 K=d2^5*d3 z=+2^2*3^-3*5^0*7^0 w=5: runs 55, hits 0, min log10 normBound 85.737189, elapsed 129.054391103999989809381077066 s
+GROUP done w=0 K=d2^5*d3 z=+2^2*3^-3*5^0*7^0 w=3: runs 64, hits 0, min log10 normBound 80.052234, elapsed 129.406807665999991741045960225 s
+GROUP done w=0 K=d2*d3*d4 z=-2^4*3^-3*5^0*7^0 w=4: runs 60, hits 0, min log10 normBound 85.794579, elapsed 129.63016769399999361667141784 s
+
+===== STAGE 1b (harmonic, w=5) =====
+STAGE1b w=0 K=d2^3*d3 z=-2^0*3^-3*5^0*7^0 (Q coeffs 3,-18,28, columns zeta5, pi^2 zeta3, 1, S0..S2, T1..T4): HIT [REAL] -62*zeta5 + -15*S0 + 90*S1 + -136*S2 + 6*T1 + -4*T2 = 0
+STAGE1b w=0 K=d2^5 z=-2^-2*3^0*5^0*7^0 (Q coeffs -1,6,-10, columns zeta5, pi^2 zeta3, 1, S0..S2, T1..T4): HIT [REAL] 124*zeta5 + 2*S0 + -12*S1 + 18*S2 + 3*T1 + -4*T2 = 0
+STAGE1b w=0 K=d2*d5 z=-2^8*3^0*5^-5*7^0 (Q coeffs 30,-245,483, columns zeta5, pi^2 zeta3, 1, S0..S2, T1..T4): no relation, log10 normBound 120.025231
+STAGE1b w=0 K=d2*d3*d4 z=-2^4*3^-3*5^0*7^0 (Q coeffs 9,-75,172, columns zeta5, pi^2 zeta3, 1, S0..S2, T1..T4): no relation, log10 normBound 120.090859
+STAGE1b w=0 K=d2^5 z=-2^-10*3^0*5^0*7^0 (Q coeffs -32,160,-205, columns zeta5, pi^2 zeta3, 1, S0..S2, T1..T4): HIT [REAL] -2*zeta5 + -88*S0 + 440*S1 + -553*S2 + -3*T1 + 1*T2 = 0   <- Hessami Pilehrood 2008 validation
+STAGE1b validation (Hessami Pilehrood): PASS
+
+===== SUMMARY: validation 8/8 PASS, PSLQ runs 4974, REAL hits 16 (not in validation/known list: 3), spurious 0, eval failures 0; total elapsed 131.970552121999986638911650516 s =====

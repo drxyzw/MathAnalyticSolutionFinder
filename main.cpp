@@ -71,7 +71,8 @@ int main()
 	//test_pslq_zeta3_multilevel_const_L4(400, 10);
 	//test_pslq_zeta_hypergeometric_series(600, {3, 5});
 	//test_pslq_zeta_hypergeometric_series_ext(600);
-	test_pslq_zeta5_hypergeometric_wide(600);
+	//test_pslq_zeta5_hypergeometric_wide(600);
+	test_pslq_zeta_bbp_high(1500, { 9, 11, 13, 15 }); // production -> results/zeta_bbp_high.txt
 	//test_pslq_zeta_bbp(2000, { 3, 5, 7 }); // production -> results/zeta_bbp_2000digits.txt
 	//test_pslq_zeta3_transcendental_exponent_absorbed_ext(3000, 31, 31);
 

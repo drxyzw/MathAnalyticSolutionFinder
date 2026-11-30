@@ -1,0 +1,75 @@
+cf_search family=A6 C=1000 M=20 threads=10 stride=1
+targets = 3
+mobius table size = 3879744 entries (59 MB); dropped near-rational images: 0
+SELFTEST A6 (required: c=1,(alpha,beta)=(17,5) Apery -> 6/zeta(3); c=1,(3,1) -> 8/(7 zeta3);
+  informational: Desbois-Ouvry c=16,(5,2), claimed 12/(7 zeta3)-2)
+  selftest case Apery c=1 al=17 be=5 b=[5,27,51,34] (c0..cK): [zeta3] (A,B,C,D)=(6,0,0,1) diff=1e-209.34 digits/term=3.06172 VERIFIED; 
+  selftest case c=1 al=3 be=1 (8/(7 zeta3), F1 convention) b=[1,5,9,6] (c0..cK): [zeta3] (A,B,C,D)=(8,0,0,7) diff=1e-209.03 digits/term=1.53089 VERIFIED; 
+  selftest case c=1 al=1 be=1 (informational: n^3+(n+1)^3, not 8/(7 zeta3)) b=[1,3,3,2] (c0..cK): NO HIT
+  selftest case Desbois-Ouvry c=16 al=5 be=2 (informational) b=[2,9,15,10] (c0..cK): [zeta3] (A,B,C,D)=(12,0,0,7) diff=1e-209.02 digits/term=0.601918 VERIFIED; 
+  Desbois-Ouvry limit (mpreal, 2000 terms) = 1.42612692442406994631393076369  [ld ok=1]
+  12/(7 zeta3)-2 = -0.573873075575930053686069236306
+  diff = 1e0.30
+SELFTEST PASS
+
+=== search A6: a_n=-c n^6, |al|<=100, |be|<=60, deg b=3, |c_i|<=1000, tasks=48666321 ===
+candidates tested = 43411170  search time = 897.168 s (206.667 us/candidate/thread)
+stage-2 hits = 18
+A6 hit (c,alpha,beta)=(1,-17,-5)
+A6 (a:1,-17,-5) [zeta3] b=[-5,-27,-51,-34] (c0..cK) (A,B,C,D)=(6,0,0,-1) diff=1e-209.34 digits/term=3.06172 VERIFIED
+A6 hit (c,alpha,beta)=(1,-3,-1)
+A6 (a:1,-3,-1) [zeta3] b=[-1,-5,-9,-6] (c0..cK) (A,B,C,D)=(8,0,0,-7) diff=1e-209.03 digits/term=1.53089 VERIFIED
+A6 hit (c,alpha,beta)=(1,3,1)
+A6 (a:1,3,1) [zeta3] b=[1,5,9,6] (c0..cK) (A,B,C,D)=(8,0,0,7) diff=1e-209.03 digits/term=1.53089 VERIFIED
+A6 hit (c,alpha,beta)=(1,17,5)
+A6 (a:1,17,5) [zeta3] b=[5,27,51,34] (c0..cK) (A,B,C,D)=(6,0,0,1) diff=1e-209.34 digits/term=3.06172 VERIFIED
+A6 hit (c,alpha,beta)=(4,-34,-10)
+A6 (a:4,-34,-10) [zeta3] b=[-10,-54,-102,-68] (c0..cK) (A,B,C,D)=(12,0,0,-1) diff=1e-209.04 digits/term=3.06172 VERIFIED
+A6 hit (c,alpha,beta)=(4,-6,-2)
+A6 (a:4,-6,-2) [zeta3] b=[-2,-10,-18,-12] (c0..cK) (A,B,C,D)=(16,0,0,-7) diff=1e-208.73 digits/term=1.53089 VERIFIED
+A6 hit (c,alpha,beta)=(4,6,2)
+A6 (a:4,6,2) [zeta3] b=[2,10,18,12] (c0..cK) (A,B,C,D)=(16,0,0,7) diff=1e-208.73 digits/term=1.53089 VERIFIED
+A6 hit (c,alpha,beta)=(4,34,10)
+A6 (a:4,34,10) [zeta3] b=[10,54,102,68] (c0..cK) (A,B,C,D)=(12,0,0,1) diff=1e-209.04 digits/term=3.06172 VERIFIED
+A6 hit (c,alpha,beta)=(9,-51,-15)
+A6 (a:9,-51,-15) [zeta3] b=[-15,-81,-153,-102] (c0..cK) (A,B,C,D)=(18,0,0,-1) diff=1e-208.91 digits/term=3.06172 VERIFIED
+A6 hit (c,alpha,beta)=(9,51,15)
+A6 (a:9,51,15) [zeta3] b=[15,81,153,102] (c0..cK) (A,B,C,D)=(18,0,0,1) diff=1e-208.91 digits/term=3.06172 VERIFIED
+A6 hit (c,alpha,beta)=(16,-5,-2)
+A6 (a:16,-5,-2) [zeta3] b=[-2,-9,-15,-10] (c0..cK) (A,B,C,D)=(12,0,0,-7) diff=1e-209.02 digits/term=0.601918 VERIFIED
+A6 hit (c,alpha,beta)=(16,5,2)
+A6 (a:16,5,2) [zeta3] b=[2,9,15,10] (c0..cK) (A,B,C,D)=(12,0,0,7) diff=1e-209.02 digits/term=0.601918 VERIFIED
+A6 hit (c,alpha,beta)=(49,-21,-7)
+A6 (a:49,-21,-7) [zeta3] b=[-7,-35,-63,-42] (c0..cK) (A,B,C,D)=(8,0,0,-1) diff=1e-208.74 digits/term=1.53089 VERIFIED
+A6 hit (c,alpha,beta)=(49,21,7)
+A6 (a:49,21,7) [zeta3] b=[7,35,63,42] (c0..cK) (A,B,C,D)=(8,0,0,1) diff=1e-208.74 digits/term=1.53089 VERIFIED
+A6 hit (c,alpha,beta)=(196,-42,-14)
+A6 (a:196,-42,-14) [zeta3] b=[-14,-70,-126,-84] (c0..cK) (A,B,C,D)=(16,0,0,-1) diff=1e-208.44 digits/term=1.53089 VERIFIED
+A6 hit (c,alpha,beta)=(196,42,14)
+A6 (a:196,42,14) [zeta3] b=[14,70,126,84] (c0..cK) (A,B,C,D)=(16,0,0,1) diff=1e-208.44 digits/term=1.53089 VERIFIED
+A6 hit (c,alpha,beta)=(784,-35,-14)
+A6 (a:784,-35,-14) [zeta3] b=[-14,-63,-105,-70] (c0..cK) (A,B,C,D)=(12,0,0,-1) diff=1e-207.51 digits/term=0.601918 VERIFIED
+A6 hit (c,alpha,beta)=(784,35,14)
+A6 (a:784,35,14) [zeta3] b=[14,63,105,70] (c0..cK) (A,B,C,D)=(12,0,0,1) diff=1e-207.51 digits/term=0.601918 VERIFIED
+SUMMARY A6: stage-2 hits=18 verified=18
+  [zeta3] (A,B,C,D)=(6,0,0,-1) x1
+  [zeta3] (A,B,C,D)=(6,0,0,1) x1
+  [zeta3] (A,B,C,D)=(8,0,0,-7) x1
+  [zeta3] (A,B,C,D)=(8,0,0,-1) x1
+  [zeta3] (A,B,C,D)=(8,0,0,1) x1
+  [zeta3] (A,B,C,D)=(8,0,0,7) x1
+  [zeta3] (A,B,C,D)=(12,0,0,-7) x1
+  [zeta3] (A,B,C,D)=(12,0,0,-1) x2
+  [zeta3] (A,B,C,D)=(12,0,0,1) x2
+  [zeta3] (A,B,C,D)=(12,0,0,7) x1
+  [zeta3] (A,B,C,D)=(16,0,0,-7) x1
+  [zeta3] (A,B,C,D)=(16,0,0,-1) x1
+  [zeta3] (A,B,C,D)=(16,0,0,1) x1
+  [zeta3] (A,B,C,D)=(16,0,0,7) x1
+  [zeta3] (A,B,C,D)=(18,0,0,-1) x1
+  [zeta3] (A,B,C,D)=(18,0,0,1) x1
+PER-TARGET (stage-2 hits / verified):
+  zeta3: 18 / 18
+  pi^3: 0 / 0
+  pi^2: 0 / 0
+elapsed 897.619 s

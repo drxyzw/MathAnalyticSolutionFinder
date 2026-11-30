@@ -9133,6 +9133,245 @@ void test_pslq_zeta_transcendental_coeff_sweep(int digits)
 	mpreal::set_default_prec(savedPrec);
 }
 
+// ===== Wide sweep: sum_i c_i M_i Z_i = 0, exactly 3 of {1,z3,z5,z7,z9}; generators pi,e,gamma,G,log p (p<100),Gamma(k/N) (N<=99) =====
+namespace tcw
+{
+	struct Gen { int kind; int a, b; std::string name; }; // kind 0 pi,1 e,2 gamma,3 Catalan,4 log a,5 Gamma(a/b)
+	mpreal genValue(const Gen& g)
+	{
+		switch (g.kind)
+		{
+		case 0: return mpfr::const_pi();
+		case 1: return mpfr::exp(mpreal(1));
+		case 2: return mpfr::const_euler();
+		case 3: return mpfr::const_catalan();
+		case 4: return mpfr::log(mpreal(g.a));
+		default: return mpfr::gamma(mpreal(g.a) / g.b);
+		}
+	}
+	struct Job
+	{
+		std::string family, name, expect;
+		bool val = false;
+		std::vector<int> zset;               // 0 = "1", else k for zeta(k)
+		std::vector<int> gens;               // indices into WIDE
+		int qd = 1;
+		std::vector<std::vector<int>> mono;
+		int dg = 0;
+		std::function<void(std::map<int, mpreal>&, const std::vector<mpreal>&)> plant; // gets values of this job's gens
+	};
+	std::string monoLabel(const Job& J, const std::vector<Gen>& W, const std::vector<int>& m)
+	{
+		std::string s;
+		for (size_t i = 0; i < m.size(); ++i)
+		{
+			if (!m[i]) continue;
+			const int g = std::gcd(std::abs(m[i]), J.qd);
+			std::string ex = (m[i] / g == 1 && J.qd / g == 1) ? "" : "^(" + std::to_string(m[i] / g) + (J.qd / g > 1 ? "/" + std::to_string(J.qd / g) : "") + ")";
+			s += (s.empty() ? "" : "*") + W[J.gens[i]].name + ex;
+		}
+		return s;
+	}
+	std::vector<std::string> labels(const Job& J, const std::vector<Gen>& W)
+	{
+		std::vector<std::string> l;
+		for (int z : J.zset) for (auto& m : J.mono)
+		{
+			const std::string ml = monoLabel(J, W, m), zl = z ? "z" + std::to_string(z) : std::string();
+			l.push_back(zl.empty() ? (ml.empty() ? "1" : ml) : (ml.empty() ? zl : zl + "*" + ml));
+		}
+		return l;
+	}
+	std::vector<mpreal> columns(const Job& J, const std::vector<Gen>& W, int d)
+	{
+		mpreal::set_default_prec(mpfr::digits2bits(d));
+		std::vector<mpreal> G;
+		for (int g : J.gens) G.push_back(genValue(W[g]));
+		std::vector<mpreal> mv;
+		for (auto& m : J.mono)
+		{
+			mpreal t = 1;
+			for (size_t i = 0; i < m.size(); ++i) if (m[i]) t *= mpfr::pow(G[i], mpreal(m[i]) / J.qd);
+			mv.push_back(t);
+		}
+		std::map<int, mpreal> Z;
+		for (int z : J.zset) if (z == 2) Z[2] = mpfr::const_pi() * mpfr::const_pi() / 6; else if (z) Z[z] = bbp::zetaVal(z);
+		if (J.plant) J.plant(Z, G);
+		std::vector<mpreal> v;
+		for (int z : J.zset) for (auto& t : mv) v.push_back(z ? Z[z] * t : t);
+		return v;
+	}
+	std::vector<std::vector<int>> grid(int ng, const std::vector<int>& vals)
+	{
+		std::vector<std::vector<int>> out; std::vector<int> cur(ng, 0);
+		std::function<void(int)> rec = [&](int i) { if (i == ng) { out.push_back(cur); return; } for (int v : vals) { cur[i] = v; rec(i + 1); } };
+		rec(0); return out;
+	}
+}
+
+void test_pslq_zeta_transcendental_coeff_sweep_wide(int digits)
+{
+	using namespace tcw;
+	using Vec = std::vector<mpreal>;
+	std::cout.precision(30);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("ZETA_TCW_THREADS", 10));
+	digits = (int)envInt("ZETA_TCW_DIGITS", digits);
+	const int parts = (int)envInt("ZETA_TCW_PARTS", 1), part = (int)envInt("ZETA_TCW_PART", 1);
+	const long from = envInt("ZETA_TCW_FROM", 0), to = envInt("ZETA_TCW_TO", -1), stride = std::max(1L, envInt("ZETA_TCW_STRIDE", 1));
+	const bool countOnly = envInt("ZETA_TCW_COUNT_ONLY", 0) != 0, trivCheck = envInt("ZETA_TCW_TRIVCHECK", 0) != 0, noVal = envInt("ZETA_TCW_NOVAL", 0) != 0;
+	std::set<std::string> fams;
+	{ const char* fe = std::getenv("ZETA_TCW_FAMS"); std::stringstream ss(fe ? fe : "W1,W2"); std::string t; while (std::getline(ss, t, ',')) fams.insert(t); }
+	const auto savedPrec = mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	std::cout << "OUTPUT FILE (redirect stdout): results/zeta_tc_wide_" << digits << "digits_part" << part << ".txt" << std::endl;
+	std::cout << "wide sweep: sum c_i M_i Z_i = 0, Z = 3 of {1,z3,z5,z7,z9}; W1: single generator g^(e/2), e=-4..4 (WIDE); W2: pairs g1^a g2^b, a,b in {-1,0,1} (PRIMARY, zeta3 always in Z); digits " << digits << "; part " << part << "/" << parts << std::endl;
+
+	std::vector<Gen> W;
+	W.push_back({ 0, 0, 0, "pi" }); W.push_back({ 1, 0, 0, "e" }); W.push_back({ 2, 0, 0, "g" }); W.push_back({ 3, 0, 0, "G" });
+	for (int p : { 2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97 }) W.push_back({ 4, p, 0, "log" + std::to_string(p) });
+	for (int N = 2; N <= 99; ++N) for (int k = 1; 2 * k < N; ++k) if (std::gcd(k, N) == 1) W.push_back({ 5, k, N, "Gam(" + std::to_string(k) + "/" + std::to_string(N) + ")" });
+	std::vector<int> primary;
+	for (size_t i = 0; i < W.size(); ++i) if (W[i].kind < 5 || (W[i].a == 1 && W[i].b >= 3)) primary.push_back((int)i);
+	std::cout << "WIDE generators " << W.size() << ", PRIMARY " << primary.size() << std::endl;
+	auto findGen = [&](const std::string& n) { for (size_t i = 0; i < W.size(); ++i) if (W[i].name == n) return (int)i; throw std::runtime_error("no gen " + n); };
+
+	std::vector<std::vector<int>> zsets3;
+	{ const int base[5] = { 0, 3, 5, 7, 9 }; for (int mask = 1; mask < 32; ++mask) { std::vector<int> z; for (int i = 0; i < 5; ++i) if (mask >> i & 1) z.push_back(base[i]); if (z.size() == 3) zsets3.push_back(z); } }
+	auto zname = [](const std::vector<int>& z) { std::string s = "{"; for (size_t i = 0; i < z.size(); ++i) s += (i ? "," : "") + (z[i] ? "z" + std::to_string(z[i]) : std::string("1")); return s + "}"; };
+
+	std::vector<Job> jobs;
+	if (fams.count("W1")) for (size_t g = 0; g < W.size(); ++g) for (auto& zs : zsets3)
+	{
+		Job J; J.family = "W1"; J.zset = zs; J.gens = { (int)g }; J.qd = 2; J.mono = grid(1, { -4,-3,-2,-1,0,1,2,3,4 }); J.dg = digits;
+		J.name = "W1 Z=" + zname(zs) + " g=" + W[g].name; jobs.push_back(J);
+	}
+	if (fams.count("W2")) for (size_t a = 0; a < primary.size(); ++a) for (size_t b = a + 1; b < primary.size(); ++b) for (auto& zs : zsets3)
+	{
+		if (std::find(zs.begin(), zs.end(), 3) == zs.end()) continue;
+		Job J; J.family = "W2"; J.zset = zs; J.gens = { primary[a], primary[b] }; J.qd = 1; J.mono = grid(2, { -1,0,1 }); J.dg = digits;
+		J.name = "W2 Z=" + zname(zs) + " g=" + W[primary[a]].name + "," + W[primary[b]].name; jobs.push_back(J);
+	}
+	std::cout << "TOTAL JOBS " << jobs.size() << std::endl;
+
+	if (trivCheck)
+	{	// pairs: is any g1^a g2^b (a,b in -2..2, not both 0) rational with small denominator? (would make W2 columns trivially dependent)
+		mpreal::set_default_prec(mpfr::digits2bits(60));
+		int nTriv = 0;
+		for (size_t a = 0; a < primary.size(); ++a) for (size_t b = a + 1; b < primary.size(); ++b)
+		{
+			const mpreal x = genValue(W[primary[a]]), y = genValue(W[primary[b]]);
+			for (int i = -2; i <= 2; ++i) for (int j = -2; j <= 2; ++j)
+			{
+				if (!i && !j) continue;
+				mpreal t = mpfr::pow(x, mpreal(i)) * mpfr::pow(y, mpreal(j));
+				// continued fraction rationality test, denominators up to 1e8
+				mpreal r = t; mpz_class p0 = 1, q0 = 0, p1 = (mpz_class)mpfr::floor(r).toString("%.0Rf"), q1 = 1; bool rat = false;
+				for (int it = 0; it < 40; ++it)
+				{
+					mpreal fr = r - mpfr::floor(r);
+					if (fr < mpreal(1e-40)) { rat = q1 < 100000000; break; }
+					r = 1 / fr; mpz_class a2 = (mpz_class)mpfr::floor(r).toString("%.0Rf");
+					mpz_class p2 = a2 * p1 + p0, q2 = a2 * q1 + q0; p0 = p1; q0 = q1; p1 = p2; q1 = q2;
+					if (q1 > 100000000) break;
+					mpreal approx = mpreal(p1.get_str()) / mpreal(q1.get_str());
+					if (mpfr::abs(approx - t) < mpreal(1e-45)) { rat = true; break; }
+				}
+				if (rat) { ++nTriv; std::cout << "TRIVIAL-PAIR " << W[primary[a]].name << "^" << i << " * " << W[primary[b]].name << "^" << j << " is rational" << std::endl; }
+			}
+		}
+		std::cout << "TRIVCHECK: " << nTriv << " rational monomial ratios among PRIMARY pairs (exponents -2..2)" << std::endl;
+	}
+
+	const double total = (double)jobs.size();
+	std::vector<size_t> ids;
+	for (size_t i = 0; i < jobs.size(); ++i) { const int p = std::min(parts, (int)((double)i / (total / parts)) + 1); if (p == part) ids.push_back(i); }
+	{ std::vector<size_t> sel; for (size_t k = 0; k < ids.size(); ++k) if ((long)k >= from && (to < 0 || (long)k < to) && (long)(k % stride) == 0) sel.push_back(ids[k]); ids = sel; }
+	std::cout << "THIS RUN: " << ids.size() << " jobs" << std::endl;
+	if (countOnly) { std::cout << "COUNT_ONLY: done" << std::endl; return; }
+
+	std::vector<Job> run;
+	if (!noVal)
+	{
+		const int digitsV = std::min(digits, 1200);
+		{	Job J; J.family = "V"; J.val = true; J.name = "V1 W1-type: z5' = (7 z3 - 2 G^(3/2))/(3 G^(-1/2)), G=Gamma(5/17)"; J.zset = { 0, 3, 5 }; J.gens = { findGen("Gam(5/17)") }; J.qd = 2; J.mono = grid(1, { -4,-3,-2,-1,0,1,2,3,4 }); J.dg = digitsV;
+			J.expect = "7 z3 - 3 G^(-1/2) z5' - 2 G^(3/2)";
+			J.plant = [](std::map<int, mpreal>& Z, const std::vector<mpreal>& G) { Z[5] = (7 * Z[3] - 2 * mpfr::pow(G[0], mpreal(3) / 2)) / (3 * mpfr::pow(G[0], mpreal(-1) / 2)); }; run.push_back(J); }
+		{	Job J; J.family = "V"; J.val = true; J.name = "V2 W2-type: z7' = (7 z3 - 2/Gam(1/13)) log89/(3 Gam(1/13))"; J.zset = { 0, 3, 7 }; J.gens = { findGen("Gam(1/13)"), findGen("log89") }; J.qd = 1; J.mono = grid(2, { -1,0,1 }); J.dg = digitsV;
+			J.expect = "7 z3 - 3 Gam(1/13) log89^-1 z7' - 2 Gam(1/13)^-1";
+			J.plant = [](std::map<int, mpreal>& Z, const std::vector<mpreal>& G) { Z[7] = (7 * Z[3] - 2 / G[0]) * G[1] / (3 * G[0]); }; run.push_back(J); }
+		{	Job J; J.family = "V"; J.val = true; J.name = "V3 W1-type: {1,z2,z3}, g=pi, 6 z2 pi^-2 - 1"; J.zset = { 0, 2, 3 }; J.gens = { findGen("pi") }; J.qd = 2; J.mono = grid(1, { -4,-3,-2,-1,0,1,2,3,4 }); J.dg = digitsV;
+			J.expect = "6 z2*pi^(-1)... i.e. 6 z2 pi^-2 - 1"; run.push_back(J); }
+	}
+	for (size_t i : ids) run.push_back(jobs[i]);
+	std::mutex mtx; std::atomic<size_t> next{ 0 };
+	int nReal = 0, nSpur = 0, nNone = 0, vFail = 0, nAlarm = 0, nVal = 0;
+	std::map<std::string, std::pair<mpreal, bool>> minNb; std::map<std::string, std::string> minNbJob;
+	std::atomic<bool> abortRun{ false };
+	// validation first, alone; abort if any fails
+	auto runJob = [&](const Job& J)
+	{
+		const auto t0 = std::chrono::steady_clock::now();
+		try
+		{
+			Vec v = columns(J, W, J.dg);
+			mpreal::set_default_prec(mpfr::digits2bits(J.dg));
+			const PslqResult r = pslq(v);
+			const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+			const auto lab = labels(J, W);
+			if (r.status == PslqResult::Status::Found)
+			{
+				const int d2 = std::min(2 * J.dg, 9500);
+				bool verified = false;
+				if (d2 > J.dg)
+				{
+					Vec w = columns(J, W, d2);
+					mpreal::set_default_prec(mpfr::digits2bits(d2));
+					mpreal s = 0; for (size_t i = 0; i < w.size(); ++i) s += r.relation[i] * w[i];
+					verified = mpfr::abs(s) < mpfr::pow(mpreal(10), -0.9 * d2);
+				}
+				bool zeroZ = true;
+				for (size_t i = 0; i < lab.size(); ++i) if (r.relation[i] != 0 && lab[i].find('z') == 0) zeroZ = false;
+				std::string out = std::string(J.val ? "VALIDATION " : "") + (verified ? "FOUND [REAL" : "FOUND [SPURIOUS") + "]" + (zeroZ ? " [ALARM: monomials only, no zeta column; check for trivial Gamma/pi identity]" : "") + " (check at " + std::to_string(d2) + " digits) [" + J.name + "] n=" + std::to_string(v.size()) + " [" + std::to_string(secs) + " s]: " + hyp::relString(r.relation, lab) + " = 0" + (J.val ? "   (expected: " + J.expect + ")" : std::string());
+				std::lock_guard<std::mutex> lk(mtx);
+				if (J.val) { if (!verified) ++vFail; else ++nVal; } else { (verified ? nReal : nSpur) += 1; if (zeroZ) ++nAlarm; }
+				std::cout << out << std::endl;
+			}
+			else
+			{
+				std::lock_guard<std::mutex> lk(mtx);
+				if (J.val) ++vFail; else
+				{
+					++nNone; auto& e = minNb[J.family];
+					if (!e.second || r.normBound < e.first) { e.first = r.normBound; e.second = true; minNbJob[J.family] = J.name; }
+				}
+				std::cout << (J.val ? "VALIDATION FAIL " : "") << "NONE [" << J.name << "] n=" << v.size() << " digits=" << J.dg << " normBound=" << r.normBound.toString("%.3Re") << " [" << secs << " s]" << std::endl;
+			}
+		}
+		catch (const std::exception& e) { std::lock_guard<std::mutex> lk(mtx); ++vFail; std::cout << "ERROR [" << J.name << "]: " << e.what() << std::endl; }
+	};
+	size_t nv = 0; for (auto& J : run) if (J.val) ++nv;
+	{
+		std::vector<std::thread> th;
+		for (size_t i = 0; i < nv; ++i) th.emplace_back([&, i]() { runJob(run[i]); });
+		for (auto& t : th) t.join();
+	}
+	if (nv && vFail) { std::cout << "VALIDATION FAILED (" << vFail << "); aborting before production" << std::endl; mpreal::set_default_prec(savedPrec); return; }
+	if (nv) std::cout << "VALIDATION: all " << nv << " passed" << std::endl;
+	next = nv;
+	{
+		std::vector<std::thread> th;
+		for (unsigned t = 0; t < nThreads; ++t) th.emplace_back([&]() { for (size_t kk; (kk = next++) < run.size();) runJob(run[kk]); });
+		for (auto& t : th) t.join();
+	}
+	std::cout << "\n===== per-family minimum normBound (NONE jobs) =====" << std::endl;
+	for (auto& kv : minNb) std::cout << "  " << kv.first << ": " << kv.second.first.toString("%.3Re") << " at [" << minNbJob[kv.first] << "]" << std::endl;
+	std::cout << "\n===== SUMMARY: validation failures/errors " << vFail << ", REAL " << nReal << ", spurious " << nSpur << ", monomial-only alarms " << nAlarm << ", none " << nNone << ", total elapsed " << elapsed() << " s =====" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}
+
 // ============================================================================
 // Stage 1c (c): weight-5 harmonic tower for the asymmetric m=5 kernels + Sun (5.30)/(5.28) validations (kernel d3^2, z=1/729).
 // Generic column builder: S (rational), T (harmonic H^(ord)_{rn}), U (poles at n-1+p/q, powers).

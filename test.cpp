@@ -9277,6 +9277,16 @@ void test_pslq_zeta_transcendental_coeff_sweep_wide(int digits)
 		Job J; J.family = "W2"; J.zset = zs; J.gens = { primary[a], primary[b] }; J.qd = 1; J.mono = grid(2, { -1,0,1 }); J.dg = digits;
 		J.name = "W2 Z=" + zname(zs) + " g=" + W[primary[a]].name + "," + W[primary[b]].name; jobs.push_back(J);
 	}
+	if (fams.count("W1L"))
+	{
+		std::vector<std::vector<int>> zl;
+		{ const int base[5] = { 0, 3, 5, 7, 9 }; for (int mask = 1; mask < 32; ++mask) { std::vector<int> z; for (int i = 0; i < 5; ++i) if (mask >> i & 1) z.push_back(base[i]); if (z.size() >= 4) zl.push_back(z); } }
+		for (size_t g = 0; g < W.size(); ++g) for (auto& zs : zl)
+		{
+			Job J; J.family = "W1L"; J.zset = zs; J.gens = { (int)g }; J.qd = 2; J.mono = grid(1, { -4,-3,-2,-1,0,1,2,3,4 }); J.dg = digits;
+			J.name = "W1L Z=" + zname(zs) + " g=" + W[g].name; jobs.push_back(J);
+		}
+	}
 	if (fams.count("W4")) for (int a : { 3,5,7,9 })
 	{
 		std::vector<int> rest; for (int x : { 3,5,7,9 }) if (x != a) rest.push_back(x);
@@ -9338,6 +9348,12 @@ void test_pslq_zeta_transcendental_coeff_sweep_wide(int digits)
 			J.plant = [](std::map<int, mpreal>& Z, const std::vector<mpreal>& G) { Z[7] = (7 * Z[3] - 2 / G[0]) * G[1] / (3 * G[0]); }; run.push_back(J); }
 		{	Job J; J.family = "V"; J.val = true; J.name = "V3 W1-type: {1,z2,z3}, g=pi, 6 z2 pi^-2 - 1"; J.zset = { 0, 2, 3 }; J.gens = { findGen("pi") }; J.qd = 2; J.mono = grid(1, { -4,-3,-2,-1,0,1,2,3,4 }); J.dg = digitsV;
 			J.expect = "6 z2*pi^(-1)... i.e. 6 z2 pi^-2 - 1"; run.push_back(J); }
+	}
+	if (!noVal && fams.count("W1L"))
+	{
+		Job J; J.family = "V"; J.val = true; J.name = "V5 W1L-type: 7 z3 - 2 Gam(3/11)^(1/2) z5 - 5 Gam(3/11)^(-3/2) z7' - 1 = 0, Z={1,z3,z5,z7}"; J.zset = { 0, 3, 5, 7 }; J.gens = { findGen("Gam(3/11)") }; J.qd = 2; J.mono = grid(1, { -4,-3,-2,-1,0,1,2,3,4 }); J.dg = std::min(digits, 1200);
+		J.expect = "7 z3 - 2 G^(1/2) z5 - 5 G^(-3/2) z7' - 1";
+		J.plant = [](std::map<int, mpreal>& Z, const std::vector<mpreal>& G) { Z[7] = (7 * Z[3] - 2 * mpfr::sqrt(G[0]) * Z[5] - 1) * mpfr::pow(G[0], mpreal(3) / 2) / 5; }; run.push_back(J);
 	}
 	if (!noVal && fams.count("W4"))
 	{

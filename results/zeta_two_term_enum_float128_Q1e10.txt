@@ -1,0 +1,64 @@
+ratio_enum: threads=10 maxGen=1073741824 Q=1e10 tol=1e-28 float128 enumeration
+production output file (redirect): results/zeta_two_term_enum_float128_Q1e10.txt
+generators total: 1530
+
+=== VERIFICATION (planted relations, first <=100 generators) ===
+  hit: Z=V4:Gamma(1/6) M=pi^-1/2 * Gamma(1/3)^2 k=6 p/q=27/4 resid=6.64e-301 -> REAL
+  hit: Z=V2:zeta3*zeta5/zeta7' M=pi^1/2 * gamma^-2 k=2 p/q=3/2 resid=3.73e-301 -> REAL
+  hit: Z=V3:zeta2 M=pi^2 k=1 p/q=1/6 resid=1.40e-301 -> REAL
+  hit: Z=zeta3*zeta5^-1 M=log97^1 * Gamma(1/7)^3/2 k=1 p/q=3/7 resid=2.18e-301 -> REAL
+  hit: Z=V4:Gamma(1/6) M=Gamma(1/6)^1 k=1 p/q=1/1 resid=0.00e+00 -> REAL
+verification V1 zeta3/zeta5' = (3/7) Gamma(1/7)^(3/2) log97 : PASS
+verification V2 sqrt: zeta3 zeta5/zeta7' = sqrt(3/2) pi^(1/2) gamma^-2 : PASS
+verification V3 zeta2/pi^2 = 1/6 : PASS
+verification V4 Gamma(1/6)/(Gamma(1/3)^2 pi^-1/2): x^6 rational : PASS
+verification tests=7304800 realHits=5 spurious=0 => ALL PASS
+
+=== PRODUCTION: generators=1530 (of 1530), Zforms=20 ===
+  Zform zeta3
+  Zform zeta3^2
+  Zform zeta5
+  Zform zeta5^2
+  Zform zeta7
+  Zform zeta7^2
+  Zform zeta9
+  Zform zeta9^2
+  Zform zeta3*zeta5
+  Zform zeta3*zeta5^-1
+  Zform zeta3*zeta7
+  Zform zeta3*zeta7^-1
+  Zform zeta3*zeta9
+  Zform zeta3*zeta9^-1
+  Zform zeta5*zeta7
+  Zform zeta5*zeta7^-1
+  Zform zeta5*zeta9
+  Zform zeta5*zeta9^-1
+  Zform zeta7*zeta9
+  Zform zeta7*zeta9^-1
+[prod] progress: 53/1530 outer indices done, elapsed 63 s
+[prod] progress: 108/1530 outer indices done, elapsed 126 s
+[prod] progress: 169/1530 outer indices done, elapsed 188 s
+[prod] progress: 231/1530 outer indices done, elapsed 248 s
+[prod] progress: 295/1530 outer indices done, elapsed 309 s
+[prod] progress: 364/1530 outer indices done, elapsed 370 s
+[prod] progress: 435/1530 outer indices done, elapsed 431 s
+[prod] progress: 515/1530 outer indices done, elapsed 492 s
+[prod] progress: 598/1530 outer indices done, elapsed 552 s
+[prod] progress: 686/1530 outer indices done, elapsed 612 s
+[prod] progress: 788/1530 outer indices done, elapsed 673 s
+[prod] progress: 907/1530 outer indices done, elapsed 733 s
+[prod] progress: 1056/1530 outer indices done, elapsed 793 s
+[prod] progress: 1276/1530 outer indices done, elapsed 853 s
+[prod] progress: 1530/1530 outer indices done, elapsed 877 s
+spurious: Z=zeta5*zeta7^-1 M=Gamma(32/73)^-3/2 * Gamma(29/99)^1/2 k=1 p/q=2834569177/1680560548 resid=7.11e-29
+spurious: Z=zeta3*zeta9^-1 M=Gamma(25/56)^-1/2 * Gamma(33/89)^1/2 k=3 p/q=6540250397/5034757862 resid=1.11e-30
+
+=== SUMMARY ===
+(Zform,M) tests=1497441600  skipped(|log x|>200)=0  outside window(|log x|>23.1)=0
+REAL=0 spurious=2
+k=1: tested=1497441600 rawHits=1 ; power: x^1 rational with p,q<=1e10, rel tol 1e-28 (x height ~<= 1e10.0); random-hit prob/test ~ 2.6e-10 (log-uniform approx)
+k=2: tested=1493597594 rawHits=0 ; power: x^2 rational with p,q<=1e10, rel tol 1e-28 (x height ~<= 1e5.0); random-hit prob/test ~ 2.6e-10 (log-uniform approx)
+k=3: tested=1443753386 rawHits=1 ; power: x^3 rational with p,q<=1e10, rel tol 1e-28 (x height ~<= 1e3.3); random-hit prob/test ~ 2.6e-10 (log-uniform approx)
+k=6: tested=1119048093 rawHits=0 ; power: x^6 rational with p,q<=1e10, rel tol 1e-28 (x height ~<= 1e1.7); random-hit prob/test ~ 2.6e-10 (log-uniform approx)
+production throughput: 1.71e+06 tests/s (1.71e+06 x-evaluations/s) over 877.3 s
+elapsed 881.6 s

@@ -9159,6 +9159,7 @@ namespace tcw
 		std::vector<std::vector<int>> mono;
 		int dg = 0;
 		std::function<void(std::map<int, mpreal>&, const std::vector<mpreal>&)> plant; // gets values of this job's gens
+		int w4a = 0, w4b = 0, w4c = 0;       // W4: zeta(a) + zeta(b) g1^e + zeta(c) g2^e + 1 ; gens = {g1, g2}
 	};
 	std::string monoLabel(const Job& J, const std::vector<Gen>& W, const std::vector<int>& m)
 	{
@@ -9175,6 +9176,17 @@ namespace tcw
 	std::vector<std::string> labels(const Job& J, const std::vector<Gen>& W)
 	{
 		std::vector<std::string> l;
+		if (J.w4a)
+		{
+			l.push_back("z" + std::to_string(J.w4a));
+			for (int k = 0; k < 2; ++k) for (int e = -4; e <= 4; ++e)
+			{
+				std::string ex = e == 0 ? "" : "*" + W[J.gens[k]].name + "^(" + std::to_string(e) + "/2)";
+				l.push_back("z" + std::to_string(k ? J.w4c : J.w4b) + ex);
+			}
+			l.push_back("1");
+			return l;
+		}
 		for (int z : J.zset) for (auto& m : J.mono)
 		{
 			const std::string ml = monoLabel(J, W, m), zl = z ? "z" + std::to_string(z) : std::string();
@@ -9187,6 +9199,17 @@ namespace tcw
 		mpreal::set_default_prec(mpfr::digits2bits(d));
 		std::vector<mpreal> G;
 		for (int g : J.gens) G.push_back(genValue(W[g]));
+		if (J.w4a)
+		{
+			std::map<int, mpreal> Z4;
+			for (int z : { J.w4a, J.w4b, J.w4c }) Z4[z] = bbp::zetaVal(z);
+			if (J.plant) J.plant(Z4, G);
+			std::vector<mpreal> v;
+			v.push_back(Z4[J.w4a]);
+			for (int k = 0; k < 2; ++k) for (int e = -4; e <= 4; ++e) v.push_back(Z4[k ? J.w4c : J.w4b] * mpfr::pow(G[k], mpreal(e) / 2));
+			v.push_back(mpreal(1));
+			return v;
+		}
 		std::vector<mpreal> mv;
 		for (auto& m : J.mono)
 		{
@@ -9254,6 +9277,17 @@ void test_pslq_zeta_transcendental_coeff_sweep_wide(int digits)
 		Job J; J.family = "W2"; J.zset = zs; J.gens = { primary[a], primary[b] }; J.qd = 1; J.mono = grid(2, { -1,0,1 }); J.dg = digits;
 		J.name = "W2 Z=" + zname(zs) + " g=" + W[primary[a]].name + "," + W[primary[b]].name; jobs.push_back(J);
 	}
+	if (fams.count("W4")) for (int a : { 3,5,7,9 })
+	{
+		std::vector<int> rest; for (int x : { 3,5,7,9 }) if (x != a) rest.push_back(x);
+		for (int i = 0; i < 3; ++i) for (int j = i + 1; j < 3; ++j) for (int g1 : primary) for (int g2 : primary)
+		{
+			if (g1 == g2) continue;
+			Job J; J.family = "W4"; J.w4a = a; J.w4b = rest[i]; J.w4c = rest[j]; J.gens = { g1, g2 }; J.dg = digits;
+			J.name = "W4 z" + std::to_string(a) + " = z" + std::to_string(J.w4b) + "*" + W[g1].name + "^e + z" + std::to_string(J.w4c) + "*" + W[g2].name + "^e + r";
+			jobs.push_back(J);
+		}
+	}
 	std::cout << "TOTAL JOBS " << jobs.size() << std::endl;
 
 	if (trivCheck)
@@ -9304,6 +9338,16 @@ void test_pslq_zeta_transcendental_coeff_sweep_wide(int digits)
 			J.plant = [](std::map<int, mpreal>& Z, const std::vector<mpreal>& G) { Z[7] = (7 * Z[3] - 2 / G[0]) * G[1] / (3 * G[0]); }; run.push_back(J); }
 		{	Job J; J.family = "V"; J.val = true; J.name = "V3 W1-type: {1,z2,z3}, g=pi, 6 z2 pi^-2 - 1"; J.zset = { 0, 2, 3 }; J.gens = { findGen("pi") }; J.qd = 2; J.mono = grid(1, { -4,-3,-2,-1,0,1,2,3,4 }); J.dg = digitsV;
 			J.expect = "6 z2*pi^(-1)... i.e. 6 z2 pi^-2 - 1"; run.push_back(J); }
+	}
+	if (!noVal && fams.count("W4"))
+	{
+		const int digitsV = std::min(digits, 1200);
+		{	Job J; J.family = "V"; J.val = true; J.name = "V4a W4-type: 3 z3 - 2 Gam(1/7)^(3/2) z5' - 5 log89^-1 z7 - 1 = 0"; J.w4a = 3; J.w4b = 5; J.w4c = 7; J.gens = { findGen("Gam(1/7)"), findGen("log89") }; J.dg = digitsV;
+			J.expect = "3 z3 - 2 G^(3/2) z5' - 5 log89^-1 z7 - 1";
+			J.plant = [](std::map<int, mpreal>& Z, const std::vector<mpreal>& G) { Z[5] = (3 * Z[3] - 5 * Z[7] / G[1] - 1) / (2 * mpfr::pow(G[0], mpreal(3) / 2)); }; run.push_back(J); }
+		{	Job J; J.family = "V"; J.val = true; J.name = "V4b W4-type: 7 z3 - 7 pi^(1/2) z5 - 7 g^-2 z7' - 1 = 0"; J.w4a = 3; J.w4b = 5; J.w4c = 7; J.gens = { findGen("pi"), findGen("g") }; J.dg = digitsV;
+			J.expect = "7 z3 - 7 pi^(1/2) z5 - 7 g^-2 z7' - 1";
+			J.plant = [](std::map<int, mpreal>& Z, const std::vector<mpreal>& G) { Z[7] = (7 * Z[3] - 7 * mpfr::sqrt(G[0]) * Z[5] - 1) * G[1] * G[1] / 7; }; run.push_back(J); }
 	}
 	for (size_t i : ids) run.push_back(jobs[i]);
 	std::mutex mtx; std::atomic<size_t> next{ 0 };

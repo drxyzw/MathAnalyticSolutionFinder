@@ -45,7 +45,6 @@
   - Apéry の級数と連分数
   - 8/(7ζ(3)) の連分数（Ramanujan Machine）
   - Desbois–Ouvry の 12/(7ζ(3)) の連分数
-- **ベッセルモーメント：** ∫tK₀⁴dt = 7ζ(3)/8、Desbois–Ouvry の ∫K₀⁸(t−72t³)dt = 77ζ(5)、Zhou の和則
   - Amdeberhan、Gosper（1990）、Amdeberhan–Zeilberger の級数
   - Chu–Zhang 2014 の Ex.118（364n² の式）と Ex.42（172n² の式、Cohen–Guillera の表 #18 と同じ）
   - Guillera–Au、Sun の級数
@@ -55,6 +54,7 @@
   - Zhao（2017、Au 2025 証明）の調和数なしの式
   - Hessami Pilehrood の調和数入りの式
   - Sun 予想 48(i)・50(i)（Wei・Au が証明）
+- **ベッセルモーメント：** ∫tK₀⁴dt = 7ζ(3)/8、Desbois–Ouvry の ∫K₀⁸(t−72t³)dt = 77ζ(5)、Zhou の和則
 - **BBP 型：** ζ(5), ζ(7), ζ(9) の単一底の式。いずれも Broadhurst（1998）の多重対数ラダーから出る型。
 - **ランベルト級数：** Ramanujan の ζ(3), ζ(7) の式、Plouffe の ζ(5) の式、Broadhurst（arXiv:2401.08997）の型の式。ランベルト級数 S 自体が未知なので、閉じた形ではない。
 

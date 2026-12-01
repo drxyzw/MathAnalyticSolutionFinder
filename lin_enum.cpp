@@ -403,7 +403,7 @@ int main(int argc, char** argv) {
     if (!getenv("LIN_NOVAL") && !validate(threads)) return 1;  // LIN_NOVAL=1 skips validation (trial slices only)
     if (fam == "val") return 0;
     if (argc < 6) { fprintf(stderr, "need E D H\n"); return 1; }
-    int E = atoi(argv[3]), D = atoi(argv[4]); ll H = atoll(argv[5]);
+    int E = atoi(argv[3]), D = atoi(argv[4]); ll H = (ll)atof(argv[5]);
     int lo = argc > 7 ? atoi(argv[6]) : 0, hi = argc > 7 ? atoi(argv[7]) : 1 << 30;
     MpZ m = buildMpZ(0); ZTab Z = buildZTab(m);
     std::vector<Ex> Q = makeQ(D, E);

@@ -1,0 +1,44 @@
+OUTPUT FILE (redirect stdout): results/zeta3_transc_exponent_wide_C3_600digits_deg12.txt
+digits 600, degree 12 (only max degree, covers all lower), threads 10
+PSLQ algorithm: Multipair2L (m2l)
+--- validation (synthetic c replaces zeta(3); y is a known algebraic number) ---
+PASS C3 identity: y = root of t^7-t-1, x=Gam(1/17) w=log89 b=-1/2 [f=identity a=1 x=Gam(1/17) w=log89 b=-1/2] : Found, verified 1, true degree 9, 0.00109265 s; relation: 1*t^9 -1*t^3 -1*t^2 (residual@1200: 3.533e-1240)
+PASS C3 sin: y = root of t^5-3t+1 in (0,1), x=log71 w=Gam(1/23) b=1/2 [f=sin a=1 x=log71 w=Gam(1/23) b=1/2] : Found, verified 1, true degree 12, 0.000413875 s; relation: 1*t^12 -3*t^8 1*t^7 (residual@1200: 0.000e+00)
+PASS C3 exp: y = root of t^7-t-1, u = log(y), x=Gam(1/3) w=G b=-1 [f=exp a=1 x=Gam(1/3) w=G b=-1] : Found, verified 1, true degree 9, 0.0010649 s; relation: 1*t^9 -1*t^3 -1*t^2 (residual@1200: 3.533e-1240)
+PASS C3 log: y = root of t^12-2t-2, u = exp(y), x=gamma w=Gam(1/97) b=1 [f=log a=1 x=gamma w=Gam(1/97) b=1] : Found, verified 1, true degree 12, 0.00148803 s; relation: 1*t^12 -2*t^1 -2*t^0 (residual@1200: 2.968e-1239)
+PASS C3 Gamma u<1: y = root of t^4-82, Gamma(u) = y, u~0.29, x=pi w=log89 b=-1/2 [f=Gamma a=1 x=pi w=log89 b=-1/2] : Found, verified 1, true degree 12, 0.00268632 s; relation: -1*t^12 82*t^8 1*t^5 -82*t^1 (residual@1200: 9.822e-1235)
+PASS C3 t^t u<1/e: y = root of t^5+2t-2, u^u = y, u~0.085, x=Gam(1/50) w=e b=1/2 [f=t^t a=1 x=Gam(1/50) w=e b=1/2] : Found, verified 1, true degree 12, 0.00223502 s; relation: -1*t^12 -2*t^8 2*t^7 (residual@1200: 0.000e+00)
+validation: all PASS
+--- job counts per f ---
+f | all | after rule4 | symbolic: trivial(identity), zeta3*pi^k(identity), duplicate | after symbolic | domain | range | near-integer(D/2) | ill-conditioned | numeric dup | FINAL
+identity | 64008 | 64006 | 48, 0, 0 | 63958 | 0 | 28679 | 0 | 2950 | 0 | 32329
+log | 64008 | 64006 | 0, 0, 0 | 64006 | 0 | 998 | 0 | 0 | 0 | 63008
+exp | 64008 | 64006 | 0, 0, 0 | 64006 | 0 | 28856 | 0 | 17268 | 0 | 17882
+sin | 64008 | 64006 | 0, 0, 0 | 64006 | 0 | 15316 | 0 | 2950 | 0 | 45740
+cos | 64008 | 64006 | 0, 0, 0 | 64006 | 0 | 998 | 998 | 19796 | 0 | 42214
+tan | 64008 | 64006 | 0, 0, 0 | 64006 | 0 | 15316 | 0 | 2950 | 0 | 45740
+sinh | 64008 | 64006 | 0, 0, 0 | 64006 | 0 | 43166 | 0 | 2950 | 0 | 17890
+cosh | 64008 | 64006 | 0, 0, 0 | 64006 | 0 | 28848 | 998 | 19796 | 0 | 14364
+tanh | 64008 | 64006 | 0, 0, 0 | 64006 | 0 | 15316 | 26663 | 4951 | 0 | 17076
+arctan | 64008 | 64006 | 0, 0, 0 | 64006 | 0 | 15316 | 0 | 2950 | 0 | 45740
+arcsinh | 64008 | 64006 | 0, 0, 0 | 64006 | 0 | 15316 | 0 | 2950 | 0 | 45740
+arccosh | 64008 | 64006 | 0, 0, 0 | 64006 | 31935 | 998 | 0 | 0 | 56 | 31017
+arcsin(1/t) | 64008 | 64006 | 0, 0, 0 | 64006 | 31935 | 14361 | 0 | 2966 | 0 | 14744
+arccos(1/t) | 64008 | 64006 | 0, 0, 0 | 64006 | 31935 | 998 | 0 | 0 | 2352 | 28721
+log(t-1) | 64008 | 64006 | 0, 0, 0 | 64006 | 31935 | 998 | 0 | 0 | 0 | 31073
+t^t | 64008 | 64006 | 0, 0, 0 | 64006 | 0 | 29711 | 0 | 16727 | 0 | 17568
+Gamma | 64008 | 64006 | 0, 0, 0 | 64006 | 0 | 43791 | 0 | 0 | 0 | 20215
+exp(1/t) | 64008 | 64006 | 0, 0, 0 | 64006 | 0 | 29556 | 0 | 16329 | 0 | 18121
+numerically equal to an old final target (removed), per f: identity=0 log=0 exp=0 sin=0 cos=0 tan=0 sinh=0 cosh=0 tanh=0 arctan=0 arcsinh=0 arccosh=0 arcsin(1/t)=0 arccos(1/t)=0 log(t-1)=0 t^t=0 Gamma=0 exp(1/t)=0
+TOTAL numerically equal to an old final target (removed): 0
+RE-INCLUDED targets (final now, but (f,key) was dropped by the old run): 0  [old reason: domain 0, range 0, near-integer 0, ill-cond 0, numeric dup 0]
+  re-included per f:
+  Gamma / t^t final now: 20215 / 17568
+TOTAL | 1152144 | 1152108 | 48, 0, 0 | 1152060 | 127740 | 328538 | 28659 | 115533 | 2408 | 549182
+--- production: 549182 jobs ---
+
+===== SUMMARY (600 digits, degree 12) =====
+jobs run = 549182, verified relations = 0, spurious = 0, min normBound (jobs without relation) = 8.37677748855378661482087668836e+36, mean job time 0.0693695206581699530534734776666 s
+total elapsed 4088.45345941000005041132681072 s
+--- non-'none' JOB lines:
+JOB COUNT after dedup: 549182

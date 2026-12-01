@@ -18,6 +18,7 @@
 #include <gmpxx.h>
 #include "check_recurring_decimal.h"
 #include "pslq.h"
+#include "bessel.h"
 #include "test.h"
 
 using mutex_t = std::mutex;
@@ -9584,5 +9585,250 @@ void test_pslq_zeta_harmonic_tower_w5(int digits)
 		for (auto& t : th) t.join();
 	}
 	std::cout << "\n===== SUMMARY: done; total elapsed " << elapsed() << " s =====" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}
+
+// ===================== Bessel moments and odd zeta values =====================
+// IKM(a,b;c) = int_0^inf I0^a K0^b t^c dt.  (A) aberrant sum rules for IKM(2,N-2;odd), (B) IKM(0,N;odd) vs zeta(N/2+1),
+// (C) polynomial P_N from (A) integrated against other I0^a K0^(N-a).  Validation: known identities (see below).
+namespace bm
+{
+	using bessel::MomentTable;
+	using Build = std::function<std::vector<mpreal>(const MomentTable&)>;
+	struct FoundRel { std::string name; std::vector<std::string> lab; std::vector<mpreal> rel; Build build; };
+	struct Ctx { int D = 0; std::mutex mu; std::vector<FoundRel> found; };
+
+	std::string joinLab(const std::vector<std::string>& lab) { std::string s; for (auto& l : lab) s += (s.empty() ? "" : ", ") + l; return s; }
+
+	PslqResult run(Ctx& ctx, std::ostream& os, const MomentTable& T, const std::string& name, const std::vector<std::string>& lab, const Build& b, int loss = 0)
+	{
+		const int dEff = ctx.D - loss;
+		const mpfr_prec_t bits = mpfr::digits2bits(dEff);
+		mpreal::set_default_prec(bits);
+		const std::vector<mpreal> v = b(T);
+		std::vector<mpreal> x;
+		for (const auto& e : v) { mpreal y(0, bits); mpfr_set(y.mpfr_ptr(), e.mpfr_srcptr(), MPFR_RNDN); x.push_back(y); }
+		const auto t0 = std::chrono::steady_clock::now();
+		const PslqResult r = pslq(x);
+		const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+		os << "  " << name << " [n=" << x.size() << ", " << dEff << " digits, " << std::fixed << std::setprecision(1) << secs << " s] : ";
+		if (r.status == PslqResult::Status::Found)
+		{
+			os << "FOUND  " << hyp::relString(r.relation, lab) << "   (= 0, resid " << r.residual.toString(3) << ")\n";
+			std::lock_guard<std::mutex> lk(ctx.mu);
+			ctx.found.push_back({ name, lab, r.relation, b });
+		}
+		else os << "none (" << toString(r.status) << "), normBound " << r.normBound.toString(3) << "\n";
+		return r;
+	}
+
+	bool sameRel(const std::vector<mpreal>& r, const std::vector<long long>& e)
+	{
+		if (r.size() != e.size()) return false;
+		bool p = true, m = true;
+		for (size_t i = 0; i < r.size(); ++i)
+		{
+			if (r[i] != mpreal((double)e[i])) p = false;
+			if (r[i] != mpreal((double)-e[i])) m = false;
+		}
+		return p || m;
+	}
+	double log10abs(const mpreal& x) { return x == 0 ? -1e9 : (double)mpfr::log10(mpfr::abs(x)); }
+
+	std::vector<std::pair<std::string, Build>> piZetaBasis(int m, std::vector<std::string>& lab, bool withOne)
+	{
+		// 1, pi^m (m even), pi^{2i} zeta(m-2i) (m-2i odd >= 3)
+		std::vector<std::pair<std::string, Build>> out;
+		(void)lab; (void)withOne; (void)m;
+		return out;
+	}
+	std::vector<mpreal> weightBasis(int m, std::vector<std::string>* lab, bool withPiM = true)
+	{
+		std::vector<mpreal> v;
+		const mpreal pi = mpfr::const_pi();
+		v.push_back(mpreal(1)); if (lab) lab->push_back("1");
+		if (m % 2 == 0 && withPiM) { v.push_back(mpfr::pow(pi, m)); if (lab) lab->push_back("pi^" + std::to_string(m)); }
+		for (int i = 0; m - 2 * i >= 3; ++i)
+		{
+			if ((m - 2 * i) % 2 == 0) continue;
+			v.push_back(mpfr::pow(pi, 2 * i) * bbp::zetaVal(m - 2 * i));
+			if (lab) lab->push_back((i ? "pi^" + std::to_string(2 * i) + "*" : std::string()) + "z" + std::to_string(m - 2 * i));
+		}
+		return v;
+	}
+}
+
+void test_pslq_bessel_moments(int digits)
+{
+	using namespace bm;
+	if (const char* e = std::getenv("DIGITS")) digits = std::atoi(e);
+	int nmax = 32; if (const char* e = std::getenv("BESSEL_NMAX")) nmax = std::atoi(e);
+	double sfac = 0.55; if (const char* e = std::getenv("BESSEL_SFAC")) sfac = std::atof(e);
+	int nth = 10; if (const char* e = std::getenv("BESSEL_THREADS")) nth = std::atoi(e);
+	if (!std::getenv("PSLQ_ALGO")) setPslqAlgorithm(PslqAlgo::Multipair2L);
+	const auto savedPrec = mpreal::get_default_prec();
+	const auto T0 = std::chrono::steady_clock::now();
+	auto elapsed = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - T0).count(); };
+
+	// ---- requests ----
+	std::map<std::pair<int, int>, int> reqMap;
+	auto addReq = [&](int a, int b, int cmax) { int& c = reqMap[{a, b}]; c = std::max(c, cmax); };
+	for (auto ab : std::vector<std::pair<int, int>>{ {0,4},{1,3},{0,5},{1,4},{0,6},{2,4},{1,5} }) addReq(ab.first, ab.second, 5);
+	for (int a = 0; a < 4; ++a) addReq(a, 8 - a, 9);
+	std::vector<int> Ns;
+	for (int N = 8; N <= nmax; N += 2) Ns.push_back(N);
+	for (int N : Ns) for (int a = 0; a < N / 2; ++a) addReq(a, N - a, N + 1);
+	std::vector<bessel::Request> reqs;
+	for (auto& kv : reqMap) reqs.push_back({ kv.first.first, kv.first.second, kv.second });
+
+	auto compute = [&](int dg) {
+		double f = sfac;
+		for (int tries = 0; tries < 4; ++tries, f *= 1.25)
+		{
+			MomentTable T = bessel::computeMoments(dg + 20, reqs, nth, f);
+			std::cout << "  moments at " << dg + 20 << " digits: " << reqs.size() << " (a,b) pairs, nodes " << T.nodes << ", steps/unit " << T.stepsPerUnit
+				<< ", coarse-vs-fine agreement " << std::fixed << std::setprecision(1) << T.agreeDigits << " digits, " << T.secs << " s" << std::endl;
+			if (T.agreeDigits >= dg + 20 || tries == 3) { if (T.agreeDigits < dg + 20) std::cout << "  WARNING: agreement below digits+20\n"; return T; }
+			std::cout << "  agreement < digits+20; refining step\n";
+		}
+		return MomentTable();
+	};
+	std::cout << "===== Bessel moments: digits=" << digits << ", NMAX=" << nmax << ", threads=" << nth << " =====" << std::endl;
+	MomentTable T = compute(digits);
+	Ctx ctx; ctx.D = digits;
+	std::cout << "  moment computation done at " << elapsed() << " s" << std::endl;
+
+	// ---- validation ----
+	std::cout << "\n--- validation ---" << std::endl;
+	int nPass = 0, nTot = 0;
+	{
+		mpreal::set_default_prec(mpfr::digits2bits(digits));
+		auto I = [](const MomentTable& t, int a, int b, int c) { return t.get(a, b, c); };
+		auto check = [&](const std::string& name, const std::vector<std::string>& lab, const Build& b, const std::vector<long long>& expect) {
+			std::ostringstream os;
+			const PslqResult r = run(ctx, os, T, name, lab, b);
+			bool ok = r.status == PslqResult::Status::Found && sameRel(r.relation, expect);
+			os << "      expected " ; for (auto e : expect) os << e << " "; os << " -> " << (ok ? "PASS" : "MISMATCH/FAIL") << "\n";
+			std::cout << os.str(); ++nTot; if (ok) ++nPass;
+		};
+		check("V1 IKM(0,4;1) vs 7 zeta3/8", { "I(0,4;1)", "z3" }, [&](const MomentTable& t) { return std::vector<mpreal>{ I(t,0,4,1), bbp::zetaVal(3) }; }, { 8, -7 });
+		check("V2 IKM(1,3;1) vs pi^2/16", { "I(1,3;1)", "pi^2" }, [&](const MomentTable& t) { return std::vector<mpreal>{ I(t,1,3,1), mpfr::const_pi() * mpfr::const_pi() }; }, { 16, -1 });
+		check("V3 4 I(0,4;1) - 16 I(0,4;3) = 3", { "I(0,4;1)", "I(0,4;3)", "1" }, [&](const MomentTable& t) { return std::vector<mpreal>{ I(t,0,4,1), I(t,0,4,3), mpreal(1) }; }, { 4, -16, -3 });
+		check("V4a Zhou K0^5: int t(16-228t^2+45t^4) = 24", { "I(0,5;1)", "I(0,5;3)", "I(0,5;5)", "1" }, [&](const MomentTable& t) { return std::vector<mpreal>{ I(t,0,5,1), I(t,0,5,3), I(t,0,5,5), mpreal(1) }; }, { 16, -228, 45, -24 });
+		check("V4b Zhou K0^6: int t(2-85t^2+72t^4) = 15/2 (x2)", { "I(0,6;1)", "I(0,6;3)", "I(0,6;5)", "1" }, [&](const MomentTable& t) { return std::vector<mpreal>{ I(t,0,6,1), I(t,0,6,3), I(t,0,6,5), mpreal(1) }; }, { 4, -170, 144, -15 });
+		auto zeroChk = [&](const std::string& name, int a, int b, long long c1, long long c3, long long c5) {
+			const mpreal v = c1 * T.get(a, b, 1) + c3 * T.get(a, b, 3) + c5 * T.get(a, b, 5);
+			const bool ok = log10abs(v) < -(digits - 5);
+			std::cout << "  " << name << ": log10|value| = " << std::fixed << std::setprecision(1) << log10abs(v) << " -> " << (ok ? "PASS" : "FAIL") << "\n";
+			++nTot; if (ok) ++nPass;
+		};
+		zeroChk("V4c P5 on I0 K0^4 (zero)", 1, 4, 16, -228, 45);
+		zeroChk("V4d P6 on I0^2 K0^4 (zero)", 2, 4, 2, -85, 72);
+		zeroChk("V4e P6 on I0 K0^5 (zero)", 1, 5, 2, -85, 72);
+		auto G = [&](int a) { return [a](const MomentTable& t) { return std::vector<mpreal>{ t.get(a, 8 - a, 1), t.get(a, 8 - a, 3) }; }; };
+		check("V5a Desbois-Ouvry I(0,8;1) - 72 I(0,8;3) = 77 z5", { "I(0,8;1)", "I(0,8;3)", "z5" }, [&](const MomentTable& t) { auto v = G(0)(t); v.push_back(bbp::zetaVal(5)); return v; }, { 1, -72, -77 });
+		check("V5b a=3: I1-72 I3 = -5pi^2/12", { "I(3,5;1)", "I(3,5;3)", "pi^2" }, [&](const MomentTable& t) { auto v = G(3)(t); v.push_back(mpfr::const_pi() * mpfr::const_pi()); return v; }, { 12, -864, 5 });
+		check("V5c a=2: I1-72 I3 = 0", { "I(2,6;1)", "I(2,6;3)" }, [&](const MomentTable& t) { return G(2)(t); }, { 1, -72 });
+		check("V5d a=1: I1-72 I3 = 7pi^4/48", { "I(1,7;1)", "I(1,7;3)", "pi^4" }, [&](const MomentTable& t) { auto v = G(1)(t); v.push_back(mpfr::pow(mpfr::const_pi(), 4)); return v; }, { 48, -3456, -7 });
+	}
+	std::cout << "validation: " << nPass << "/" << nTot << " passed (elapsed " << elapsed() << " s)" << std::endl;
+
+	// ---- per-N experiments (A),(B),(C) in parallel over N ----
+	std::cout << "\n--- experiments (A) sum rules, (B) zeta(N/2+1), (C) polynomial integrals ---" << std::endl;
+	std::vector<std::string> outs(Ns.size());
+	std::atomic<size_t> nextN(0);
+	auto doN = [&](int N) {
+		std::ostringstream os;
+		const int w = N / 2 + 1;
+		os << "\n=== N=" << N << " (" << (N % 4 == 0 ? "main" : "control") << "), w=N/2+1=" << w << " ===\n";
+		// (A)
+		std::vector<int> pcC; std::vector<mpreal> pcV; std::string pcSrc;
+		for (int variant = 0; variant <= 2; ++variant)
+		{
+			const int jmax = variant == 0 ? N / 2 - 1 : (variant == 1 ? N / 2 : N / 2 + 1);
+			std::vector<std::string> lab; std::vector<int> cs;
+			for (int j = 1; j <= jmax; ++j) { cs.push_back(2 * j - 1); lab.push_back("I(2," + std::to_string(N - 2) + ";" + std::to_string(2 * j - 1) + ")"); }
+			const PslqResult r = run(ctx, os, T, std::string("A") + std::to_string(variant) + " N=" + std::to_string(N) + (variant == 0 ? " c=1..N-3 (j<=N/2-1)" : (variant == 1 ? " c=1..N-1 (j<=N/2)" : " general c=1..N+1 (j<=N/2+1)")), lab,
+				[N, cs](const MomentTable& t) { std::vector<mpreal> v; for (int c : cs) v.push_back(t.get(2, N - 2, c)); return v; });
+			if (r.status == PslqResult::Status::Found && pcC.empty()) { pcC = cs; pcV = r.relation; pcSrc = "A" + std::to_string(variant); }
+		}
+		// (B)
+		{
+			std::vector<std::string> lab{ "z" + std::to_string(w) }; std::vector<int> cs;
+			for (int j = 1; j <= N / 2 - 1; ++j) { cs.push_back(2 * j - 1); lab.push_back("I(0," + std::to_string(N) + ";" + std::to_string(2 * j - 1) + ")"); }
+			run(ctx, os, T, "B1 N=" + std::to_string(N) + " zeta(w) with IKM(0,N;odd)", lab,
+				[N, w, cs](const MomentTable& t) { std::vector<mpreal> v{ bbp::zetaVal(w) }; for (int c : cs) v.push_back(t.get(0, N, c)); return v; });
+			std::vector<std::string> lab2 = lab;
+			std::vector<std::string> wl; weightBasis(w, &wl, false);
+			// weightBasis lists 1, [pi^w], pi^{2i} z_{w-2i}; skip duplicate z_w (i=0) already present
+			std::vector<std::string> extra;
+			for (auto& l : wl) if (l != "z" + std::to_string(w)) extra.push_back(l);
+			for (auto& l : extra) lab2.push_back(l);
+			run(ctx, os, T, "B2 N=" + std::to_string(N) + " adds 1 and pi^2i zeta(w-2i)", lab2,
+				[N, w, cs](const MomentTable& t) {
+					std::vector<mpreal> v{ bbp::zetaVal(w) }; for (int c : cs) v.push_back(t.get(0, N, c));
+					std::vector<std::string> wl; std::vector<mpreal> wv = weightBasis(w, &wl, false);
+					for (size_t i = 0; i < wv.size(); ++i) if (wl[i] != "z" + std::to_string(w)) v.push_back(wv[i]);
+					return v;
+				});
+		}
+		// (C)
+		if (pcC.empty()) { os << "  (C) skipped: no sum rule found in (A)\n"; outs[(N - 8) / 2] = os.str(); return; }
+		{
+			os << "  (C) polynomial from " << pcSrc << ": P(t) = ";
+			mpreal maxc = 0;
+			for (size_t i = 0; i < pcC.size(); ++i) { if (pcV[i] != 0) os << (pcV[i] > 0 ? "+" : "") << pcV[i].toString("%.0Rf") << "*t^" << pcC[i] << " "; maxc = std::max(maxc, mpfr::abs(pcV[i])); }
+			os << "\n";
+			const int loss = (int)std::ceil(log10abs(maxc) + std::log10((double)pcC.size())) + 4;
+			for (int a = 0; a < N / 2; ++a)
+			{
+				const std::string tag = "C a=" + std::to_string(a);
+				Build bx = [N, a, pcC, pcV](const MomentTable& t) { mpreal s = 0; for (size_t i = 0; i < pcC.size(); ++i) s += pcV[i] * t.get(a, N - a, pcC[i]); return std::vector<mpreal>{ s }; };
+				mpreal::set_default_prec(mpfr::digits2bits(digits));
+				const mpreal X = bx(T)[0];
+				const double lx = log10abs(X);
+				os << "  " << tag << " (IKM(" << a << "," << N - a << "; P)): log10|X| = " << std::fixed << std::setprecision(1) << lx << (lx < -(digits - loss - 10) ? "  => ZERO (a zero of the sum rule)\n" : "\n");
+				if (lx < -(digits - loss - 10)) continue;
+				const int m = w - a;
+				if (a == 0)
+					run(ctx, os, T, tag + " small {X,1,zeta(w)}", { "X", "1", "z" + std::to_string(w) },
+						[bx, w](const MomentTable& t) { return std::vector<mpreal>{ bx(t)[0], mpreal(1), bbp::zetaVal(w) }; }, loss);
+				else if (m % 2 == 0 && m >= 2)
+					run(ctx, os, T, tag + " small {X,pi^m}", { "X", "pi^" + std::to_string(m) },
+						[bx, m](const MomentTable& t) { return std::vector<mpreal>{ bx(t)[0], mpfr::pow(mpfr::const_pi(), m) }; }, loss);
+				std::vector<std::string> gl{ "X" }; weightBasis(m, &gl);
+				run(ctx, os, T, tag + " generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=" + std::to_string(m), gl,
+					[bx, m](const MomentTable& t) { std::vector<mpreal> v{ bx(t)[0] }; auto wv = weightBasis(m, nullptr); v.insert(v.end(), wv.begin(), wv.end()); return v; }, loss);
+			}
+		}
+		outs[(N - 8) / 2] = os.str();
+	};
+	{
+		std::vector<std::thread> th;
+		const int nw = std::max(1, std::min<int>(nth, (int)Ns.size()));
+		for (int i = 0; i < nw; ++i)
+			th.emplace_back([&] { for (;;) { size_t k = nextN.fetch_add(1); if (k >= Ns.size()) break; doN(Ns[k]); } });
+		for (auto& t : th) t.join();
+	}
+	for (auto& s : outs) std::cout << s;
+	std::cout << "\nPSLQ phase done at " << elapsed() << " s" << std::endl;
+
+	// ---- verification of found relations at digits+300 ----
+	if (!ctx.found.empty())
+	{
+		std::cout << "\n--- verifying " << ctx.found.size() << " found relations at " << digits + 300 << " digits ---" << std::endl;
+		MomentTable H = bessel::computeMoments(digits + 300 + 20, reqs, nth, sfac);
+		std::cout << "  hi-precision moments: agreement " << std::fixed << std::setprecision(1) << H.agreeDigits << " digits, " << H.secs << " s" << std::endl;
+		mpreal::set_default_prec(mpfr::digits2bits(digits + 300));
+		for (auto& f : ctx.found)
+		{
+			const std::vector<mpreal> v = f.build(H);
+			mpreal s = 0;
+			for (size_t i = 0; i < v.size(); ++i) s += f.rel[i] * v[i];
+			const double l = log10abs(s);
+			std::cout << "  " << f.name << ": log10|residual| at " << digits + 300 << " digits = " << l << (l < -(digits + 200) ? "  VERIFIED" : "  NOT VERIFIED") << "\n";
+		}
+	}
+	std::cout << "\n===== done; total elapsed " << elapsed() << " s =====" << std::endl;
 	mpreal::set_default_prec(savedPrec);
 }

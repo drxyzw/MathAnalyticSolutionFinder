@@ -12,6 +12,7 @@
                 "${workspaceFolder}/test.cpp",
                 "${workspaceFolder}/check_recurring_decimal.cpp",
                 "${workspaceFolder}/pslq.cpp",
+                "${workspaceFolder}/bessel.cpp",
                 "-o",
                 "${workspaceFolder}/main",
                 "-lmpfr",

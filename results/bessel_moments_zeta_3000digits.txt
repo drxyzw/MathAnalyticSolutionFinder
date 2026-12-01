@@ -1,0 +1,368 @@
+===== Bessel moments: digits=3000, NMAX=32, threads=10 =====
+  moments at 3020 digits: 137 (a,b) pairs, nodes 27457, steps/unit 1674, coarse-vs-fine agreement 3051.2 digits, 164.9 s
+  moment computation done at 164.9 s
+
+--- validation ---
+  V1 IKM(0,4;1) vs 7 zeta3/8 [n=2, 3000 digits, 0.0 s] : FOUND  8*I(0,4;1) + -7*z3   (= 0, resid 0)
+      expected 8 -7  -> PASS
+  V2 IKM(1,3;1) vs pi^2/16 [n=2, 3000 digits, 0.0 s] : FOUND  -16*I(1,3;1) + 1*pi^2   (= 0, resid 0)
+      expected 16 -1  -> PASS
+  V3 4 I(0,4;1) - 16 I(0,4;3) = 3 [n=3, 3000 digits, 0.0 s] : FOUND  4*I(0,4;1) + -16*I(0,4;3) + -3*1   (= 0, resid 0)
+      expected 4 -16 -3  -> PASS
+  V4a Zhou K0^5: int t(16-228t^2+45t^4) = 24 [n=4, 3000 digits, 0.0 s] : FOUND  16*I(0,5;1) + -228*I(0,5;3) + 45*I(0,5;5) + -24*1   (= 0, resid 2.76e-2999)
+      expected 16 -228 45 -24  -> PASS
+  V4b Zhou K0^6: int t(2-85t^2+72t^4) = 15/2 (x2) [n=4, 3000 digits, 0.0 s] : FOUND  4*I(0,6;1) + -170*I(0,6;3) + 144*I(0,6;5) + -15*1   (= 0, resid 0)
+      expected 4 -170 144 -15  -> PASS
+  V4c P5 on I0 K0^4 (zero): log10|value| = -3022.0 -> PASS
+  V4d P6 on I0^2 K0^4 (zero): log10|value| = -1000000000.0 -> PASS
+  V4e P6 on I0 K0^5 (zero): log10|value| = -3021.7 -> PASS
+  V5a Desbois-Ouvry I(0,8;1) - 72 I(0,8;3) = 77 z5 [n=3, 3000 digits, 0.0 s] : FOUND  1*I(0,8;1) + -72*I(0,8;3) + -77*z5   (= 0, resid 0)
+      expected 1 -72 -77  -> PASS
+  V5b a=3: I1-72 I3 = -5pi^2/12 [n=3, 3000 digits, 0.0 s] : FOUND  12*I(3,5;1) + -864*I(3,5;3) + 5*pi^2   (= 0, resid 5.51e-2999)
+      expected 12 -864 5  -> PASS
+  V5c a=2: I1-72 I3 = 0 [n=2, 3000 digits, 0.0 s] : FOUND  1*I(2,6;1) + -72*I(2,6;3)   (= 0, resid 0)
+      expected 1 -72  -> PASS
+  V5d a=1: I1-72 I3 = 7pi^4/48 [n=3, 3000 digits, 0.0 s] : FOUND  48*I(1,7;1) + -3456*I(1,7;3) + -7*pi^4   (= 0, resid 0)
+      expected 48 -3456 -7  -> PASS
+validation: 12/12 passed (elapsed 164.9 s)
+
+--- experiments (A) sum rules, (B) zeta(N/2+1), (C) polynomial integrals ---
+
+=== N=8 (main), w=N/2+1=5 ===
+  A0 N=8 c=1..N-3 (j<=N/2-1) [n=3, 3000 digits, 0.0 s] : FOUND  1*I(2,6;1) + -72*I(2,6;3)   (= 0, resid 0)
+  A1 N=8 c=1..N-1 (j<=N/2) [n=4, 3000 digits, 0.0 s] : FOUND  1*I(2,6;1) + -72*I(2,6;3)   (= 0, resid 0)
+  A2 N=8 general c=1..N+1 (j<=N/2+1) [n=5, 3000 digits, 0.0 s] : FOUND  1*I(2,6;1) + -72*I(2,6;3)   (= 0, resid 0)
+  B1 N=8 zeta(w) with IKM(0,N;odd) [n=4, 3000 digits, 0.0 s] : FOUND  -77*z5 + 1*I(0,8;1) + -72*I(0,8;3)   (= 0, resid 2.76e-2999)
+  B2 N=8 adds 1 and pi^2i zeta(w-2i) [n=6, 3000 digits, 0.0 s] : FOUND  77*z5 + -1*I(0,8;1) + 72*I(0,8;3)   (= 0, resid 2.76e-2999)
+  (C) polynomial from A0: P(t) = +1*t^1 -72*t^3 
+  C a=0 (IKM(0,8; P)): log10|X| = 1.9
+  C a=0 small {X,1,zeta(w)} [n=3, 2993 digits, 0.0 s] : FOUND  1*X + -77*z5   (= 0, resid 9.25e-2992)
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=5 [n=4, 2993 digits, 0.0 s] : FOUND  1*X + -77*z5   (= 0, resid 9.25e-2992)
+  C a=1 (IKM(1,7; P)): log10|X| = 1.2
+  C a=1 small {X,pi^m} [n=2, 2993 digits, 0.0 s] : FOUND  -48*X + 7*pi^4   (= 0, resid 1.48e-2990)
+  C a=1 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=4 [n=3, 2993 digits, 0.0 s] : FOUND  -48*X + 7*pi^4   (= 0, resid 1.48e-2990)
+  C a=2 (IKM(2,6; P)): log10|X| = -2999.5  => ZERO (a zero of the sum rule)
+  C a=3 (IKM(3,5; P)): log10|X| = 0.6
+  C a=3 small {X,pi^m} [n=2, 2993 digits, 0.0 s] : FOUND  -12*X + -5*pi^2   (= 0, resid 9.25e-2992)
+  C a=3 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=2 [n=3, 2993 digits, 0.0 s] : FOUND  -12*X + -5*pi^2   (= 0, resid 9.25e-2992)
+
+=== N=10 (control), w=N/2+1=6 ===
+  A0 N=10 c=1..N-3 (j<=N/2-1) [n=4, 3000 digits, 2.0 s] : none (PrecisionExhausted), normBound 1.35e+600
+  A1 N=10 c=1..N-1 (j<=N/2) [n=5, 3000 digits, 0.0 s] : FOUND  2*I(2,8;1) + -3335*I(2,8;3) + 80370*I(2,8;5) + -155256*I(2,8;7) + 28800*I(2,8;9)   (= 0, resid 4.96e-2998)
+  A2 N=10 general c=1..N+1 (j<=N/2+1) [n=6, 3000 digits, 0.0 s] : FOUND  6*I(2,8;1) + -7573*I(2,8;3) + 73918*I(2,8;5) + 389064*I(2,8;7) + -506445*I(2,8;9) + 50400*I(2,8;11)   (= 0, resid 1.1e-2997)
+  B1 N=10 zeta(w) with IKM(0,N;odd) [n=5, 3000 digits, 1.6 s] : none (PrecisionExhausted), normBound 1.43e+480
+  B2 N=10 adds 1 and pi^2i zeta(w-2i) [n=6, 3000 digits, 2.2 s] : none (PrecisionExhausted), normBound 1.48e+400
+  (C) polynomial from A1: P(t) = +2*t^1 -3335*t^3 +80370*t^5 -155256*t^7 +28800*t^9 
+  C a=0 (IKM(0,10; P)): log10|X| = 3.2
+  C a=0 small {X,1,zeta(w)} [n=3, 2990 digits, 0.0 s] : FOUND  2*X + -2835*1   (= 0, resid 0)
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=6 [n=3, 2990 digits, 0.0 s] : FOUND  2*X + -2835*1   (= 0, resid 0)
+  C a=1 (IKM(1,9; P)): log10|X| = -2997.2  => ZERO (a zero of the sum rule)
+  C a=2 (IKM(2,8; P)): log10|X| = -2998.6  => ZERO (a zero of the sum rule)
+  C a=3 (IKM(3,7; P)): log10|X| = -2997.5  => ZERO (a zero of the sum rule)
+  C a=4 (IKM(4,6; P)): log10|X| = -2997.3  => ZERO (a zero of the sum rule)
+
+=== N=12 (main), w=N/2+1=7 ===
+  A0 N=12 c=1..N-3 (j<=N/2-1) [n=5, 3000 digits, 1.6 s] : none (PrecisionExhausted), normBound 1.4e+480
+  A1 N=12 c=1..N-1 (j<=N/2) [n=6, 3000 digits, 0.0 s] : FOUND  1*I(2,10;1) + -8708*I(2,10;3) + 722853*I(2,10;5) + -4861164*I(2,10;7) + 4513680*I(2,10;9) + -518400*I(2,10;11)   (= 0, resid 1.04e-2996)
+  A2 N=12 general c=1..N+1 (j<=N/2+1) [n=7, 3000 digits, 0.0 s] : FOUND  1*I(2,10;1) + -8708*I(2,10;3) + 722853*I(2,10;5) + -4861164*I(2,10;7) + 4513680*I(2,10;9) + -518400*I(2,10;11)   (= 0, resid 1.04e-2996)
+  B1 N=12 zeta(w) with IKM(0,N;odd) [n=6, 3000 digits, 2.6 s] : none (PrecisionExhausted), normBound 1.12e+400
+  B2 N=12 adds 1 and pi^2i zeta(w-2i) [n=9, 3000 digits, 0.9 s] : none (PrecisionExhausted), normBound 4.68e+266
+  (C) polynomial from A1: P(t) = +1*t^1 -8708*t^3 +722853*t^5 -4861164*t^7 +4513680*t^9 -518400*t^11 
+  C a=0 (IKM(0,12; P)): log10|X| = 4.3
+  C a=0 small {X,1,zeta(w)} [n=3, 2988 digits, 0.0 s] : FOUND  -8*X + 155925*1   (= 0, resid 4.96e-2983)
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=7 [n=5, 2988 digits, 0.0 s] : FOUND  -8*X + 155925*1   (= 0, resid 4.96e-2983)
+  C a=1 (IKM(1,11; P)): log10|X| = -2996.6  => ZERO (a zero of the sum rule)
+  C a=2 (IKM(2,10; P)): log10|X| = -2997.8  => ZERO (a zero of the sum rule)
+  C a=3 (IKM(3,9; P)): log10|X| = -2998.0  => ZERO (a zero of the sum rule)
+  C a=4 (IKM(4,8; P)): log10|X| = -2997.1  => ZERO (a zero of the sum rule)
+  C a=5 (IKM(5,7; P)): log10|X| = -2996.9  => ZERO (a zero of the sum rule)
+
+=== N=14 (control), w=N/2+1=8 ===
+  A0 N=14 c=1..N-3 (j<=N/2-1) [n=6, 3000 digits, 2.7 s] : none (PrecisionExhausted), normBound 1.1e+400
+  A1 N=14 c=1..N-1 (j<=N/2) [n=7, 3000 digits, 0.0 s] : FOUND  4*I(2,12;1) + -172050*I(2,12;3) + 44006568*I(2,12;5) + -837252525*I(2,12;7) + 2433053520*I(2,12;9) + -1304471520*I(2,12;11) + 101606400*I(2,12;13)   (= 0, resid 3.37e-2994)
+  A2 N=14 general c=1..N+1 (j<=N/2+1) [n=8, 3000 digits, 0.0 s] : FOUND  6*I(2,12;1) + -245787*I(2,12;3) + 58331091*I(2,12;5) + -964788130*I(2,12;7) + 1957763010*I(2,12;9) + 132944784*I(2,12;11) + -419088096*I(2,12;13) + 25401600*I(2,12;15)   (= 0, resid 4.41e-2994)
+  B1 N=14 zeta(w) with IKM(0,N;odd) [n=7, 3000 digits, 2.3 s] : none (PrecisionExhausted), normBound 7.94e+342
+  B2 N=14 adds 1 and pi^2i zeta(w-2i) [n=8, 3000 digits, 0.6 s] : none (PrecisionExhausted), normBound 1.01e+300
+  (C) polynomial from A1: P(t) = +4*t^1 -172050*t^3 +44006568*t^5 -837252525*t^7 +2433053520*t^9 -1304471520*t^11 +101606400*t^13 
+  C a=0 (IKM(0,14; P)): log10|X| = 6.5
+  C a=0 small {X,1,zeta(w)} [n=3, 2985 digits, 0.0 s] : FOUND  2*X + -6081075*1   (= 0, resid 8.13e-2979)
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=8 [n=3, 2985 digits, 0.0 s] : FOUND  -2*X + 6081075*1   (= 0, resid 8.13e-2979)
+  C a=1 (IKM(1,13; P)): log10|X| = -2993.5  => ZERO (a zero of the sum rule)
+  C a=2 (IKM(2,12; P)): log10|X| = -2993.8  => ZERO (a zero of the sum rule)
+  C a=3 (IKM(3,11; P)): log10|X| = -2994.0  => ZERO (a zero of the sum rule)
+  C a=4 (IKM(4,10; P)): log10|X| = -2994.0  => ZERO (a zero of the sum rule)
+  C a=5 (IKM(5,9; P)): log10|X| = -2994.3  => ZERO (a zero of the sum rule)
+  C a=6 (IKM(6,8; P)): log10|X| = -2993.6  => ZERO (a zero of the sum rule)
+
+=== N=16 (main), w=N/2+1=9 ===
+  A0 N=16 c=1..N-3 (j<=N/2-1) [n=7, 3000 digits, 2.3 s] : none (PrecisionExhausted), normBound 8.12e+342
+  A1 N=16 c=1..N-1 (j<=N/2) [n=8, 3000 digits, 0.0 s] : FOUND  1*I(2,14;1) + -204805*I(2,14;3) + 150668928*I(2,14;5) + -7215355347*I(2,14;7) + 53307028980*I(2,14;9) + -83531877384*I(2,14;11) + 28917883008*I(2,14;13) + -1625702400*I(2,14;15)   (= 0, resid 3.62e-2993)
+  A2 N=16 general c=1..N+1 (j<=N/2+1) [n=9, 3000 digits, 0.0 s] : FOUND  1*I(2,14;1) + -204805*I(2,14;3) + 150668928*I(2,14;5) + -7215355347*I(2,14;7) + 53307028980*I(2,14;9) + -83531877384*I(2,14;11) + 28917883008*I(2,14;13) + -1625702400*I(2,14;15)   (= 0, resid 3.62e-2993)
+  B1 N=16 zeta(w) with IKM(0,N;odd) [n=8, 3000 digits, 0.6 s] : none (PrecisionExhausted), normBound 1.04e+300
+  B2 N=16 adds 1 and pi^2i zeta(w-2i) [n=12, 3000 digits, 2.0 s] : none (PrecisionExhausted), normBound 1.03e+200
+  (C) polynomial from A1: P(t) = +1*t^1 -204805*t^3 +150668928*t^5 -7215355347*t^7 +53307028980*t^9 -83531877384*t^11 +28917883008*t^13 -1625702400*t^15 
+  C a=0 (IKM(0,16; P)): log10|X| = 7.6
+  C a=0 small {X,1,zeta(w)} [n=3, 2984 digits, 0.0 s] : FOUND  16*X + -638512875*1   (= 0, resid 8.33e-2976)
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=9 [n=6, 2984 digits, 0.0 s] : FOUND  16*X + -638512875*1   (= 0, resid 8.33e-2976)
+  C a=1 (IKM(1,15; P)): log10|X| = -2993.7  => ZERO (a zero of the sum rule)
+  C a=2 (IKM(2,14; P)): log10|X| = -2992.8  => ZERO (a zero of the sum rule)
+  C a=3 (IKM(3,13; P)): log10|X| = -2992.9  => ZERO (a zero of the sum rule)
+  C a=4 (IKM(4,12; P)): log10|X| = -2993.0  => ZERO (a zero of the sum rule)
+  C a=5 (IKM(5,11; P)): log10|X| = -2993.5  => ZERO (a zero of the sum rule)
+  C a=6 (IKM(6,10; P)): log10|X| = -2995.3  => ZERO (a zero of the sum rule)
+  C a=7 (IKM(7,9; P)): log10|X| = -2991.6  => ZERO (a zero of the sum rule)
+
+=== N=18 (control), w=N/2+1=10 ===
+  A0 N=18 c=1..N-3 (j<=N/2-1) [n=8, 3000 digits, 0.6 s] : none (PrecisionExhausted), normBound 1.1e+300
+  A1 N=18 c=1..N-1 (j<=N/2) [n=9, 3000 digits, 0.0 s] : FOUND  -2*I(2,16;1) + 1900555*I(2,16;3) + -3841216254*I(2,16;5) + 429883654449*I(2,16;7) + -7174385294310*I(2,16;9) + 26702662716900*I(2,16;11) + -25752395993184*I(2,16;13) + 6203994467328*I(2,16;15) + -263363788800*I(2,16;17)   (= 0, resid 3.14e-2992)
+  A2 N=18 general c=1..N+1 (j<=N/2+1) [n=10, 3000 digits, 0.1 s] : FOUND  2*I(2,16;1) + -1900555*I(2,16;3) + 3841216254*I(2,16;5) + -429883654449*I(2,16;7) + 7174385294310*I(2,16;9) + -26702662716900*I(2,16;11) + 25752395993184*I(2,16;13) + -6203994467328*I(2,16;15) + 263363788800*I(2,16;17)   (= 0, resid 3.14e-2992)
+  B1 N=18 zeta(w) with IKM(0,N;odd) [n=9, 3000 digits, 0.9 s] : none (PrecisionExhausted), normBound 5.6e+266
+  B2 N=18 adds 1 and pi^2i zeta(w-2i) [n=10, 3000 digits, 1.1 s] : none (PrecisionExhausted), normBound 1.06e+240
+  (C) polynomial from A1: P(t) = -2*t^1 +1900555*t^3 -3841216254*t^5 +429883654449*t^7 -7174385294310*t^9 +26702662716900*t^11 -25752395993184*t^13 +6203994467328*t^15 -263363788800*t^17 
+  C a=0 (IKM(0,18; P)): log10|X| = 9.7
+  C a=0 small {X,1,zeta(w)} [n=3, 2981 digits, 0.0 s] : FOUND  2*X + 10854718875*1   (= 0, resid 6.82e-2971)
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=10 [n=3, 2981 digits, 0.0 s] : FOUND  -2*X + -10854718875*1   (= 0, resid 6.82e-2971)
+  C a=1 (IKM(1,17; P)): log10|X| = -2990.1  => ZERO (a zero of the sum rule)
+  C a=2 (IKM(2,16; P)): log10|X| = -2990.9  => ZERO (a zero of the sum rule)
+  C a=3 (IKM(3,15; P)): log10|X| = -2990.4  => ZERO (a zero of the sum rule)
+  C a=4 (IKM(4,14; P)): log10|X| = -2991.3  => ZERO (a zero of the sum rule)
+  C a=5 (IKM(5,13; P)): log10|X| = -2991.1  => ZERO (a zero of the sum rule)
+  C a=6 (IKM(6,12; P)): log10|X| = -2991.4  => ZERO (a zero of the sum rule)
+  C a=7 (IKM(7,11; P)): log10|X| = -2991.8  => ZERO (a zero of the sum rule)
+  C a=8 (IKM(8,10; P)): log10|X| = -2990.0  => ZERO (a zero of the sum rule)
+
+=== N=20 (main), w=N/2+1=11 ===
+  A0 N=20 c=1..N-3 (j<=N/2-1) [n=9, 3000 digits, 2.0 s] : none (PrecisionExhausted), normBound 4.73e+266
+  A1 N=20 c=1..N-1 (j<=N/2) [n=10, 3000 digits, 0.2 s] : FOUND  -1*I(2,18;1) + 4325382*I(2,18;3) + -23255183967*I(2,18;5) + 5781255838593*I(2,18;7) + -201996721833885*I(2,18;9) + 1586457860105700*I(2,18;11) + -3465846020514528*I(2,18;13) + 2244633595481664*I(2,18;15) + -396965857536000*I(2,18;17) + 13168189440000*I(2,18;19)   (= 0, resid 9.11e-2989)
+  A2 N=20 general c=1..N+1 (j<=N/2+1) [n=11, 3000 digits, 1.1 s] : FOUND  1*I(2,18;1) + -4325382*I(2,18;3) + 23255183967*I(2,18;5) + -5781255838593*I(2,18;7) + 201996721833885*I(2,18;9) + -1586457860105700*I(2,18;11) + 3465846020514528*I(2,18;13) + -2244633595481664*I(2,18;15) + 396965857536000*I(2,18;17) + -13168189440000*I(2,18;19)   (= 0, resid 9.11e-2989)
+  B1 N=20 zeta(w) with IKM(0,N;odd) [n=10, 3000 digits, 2.7 s] : none (PrecisionExhausted), normBound 1.04e+240
+  B2 N=20 adds 1 and pi^2i zeta(w-2i) [n=15, 3000 digits, 4.8 s] : none (PrecisionExhausted), normBound 1e+160
+  (C) polynomial from A1: P(t) = -1*t^1 +4325382*t^3 -23255183967*t^5 +5781255838593*t^7 -201996721833885*t^9 +1586457860105700*t^11 -3465846020514528*t^13 +2244633595481664*t^15 -396965857536000*t^17 +13168189440000*t^19 
+  C a=0 (IKM(0,20; P)): log10|X| = 11.4
+  C a=0 small {X,1,zeta(w)} [n=3, 2979 digits, 0.0 s] : FOUND  8*X + 1856156927625*1   (= 0, resid 1.01e-2966)
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=11 [n=7, 2979 digits, 0.0 s] : FOUND  8*X + 1856156927625*1   (= 0, resid 1.01e-2966)
+  C a=1 (IKM(1,19; P)): log10|X| = -2989.6  => ZERO (a zero of the sum rule)
+  C a=2 (IKM(2,18; P)): log10|X| = -2988.9  => ZERO (a zero of the sum rule)
+  C a=3 (IKM(3,17; P)): log10|X| = -2989.1  => ZERO (a zero of the sum rule)
+  C a=4 (IKM(4,16; P)): log10|X| = -2989.3  => ZERO (a zero of the sum rule)
+  C a=5 (IKM(5,15; P)): log10|X| = -2989.9  => ZERO (a zero of the sum rule)
+  C a=6 (IKM(6,14; P)): log10|X| = -2989.9  => ZERO (a zero of the sum rule)
+  C a=7 (IKM(7,13; P)): log10|X| = -2989.5  => ZERO (a zero of the sum rule)
+  C a=8 (IKM(8,12; P)): log10|X| = -2988.4  => ZERO (a zero of the sum rule)
+  C a=9 (IKM(9,11; P)): log10|X| = -2987.7  => ZERO (a zero of the sum rule)
+
+=== N=22 (control), w=N/2+1=12 ===
+  A0 N=22 c=1..N-3 (j<=N/2-1) [n=10, 3000 digits, 2.6 s] : none (PrecisionExhausted), normBound 1.08e+240
+  A1 N=22 c=1..N-1 (j<=N/2) [n=11, 3000 digits, 0.3 s] : FOUND  -4*I(2,20;1) + 77594650*I(2,20;3) + -1083843491040*I(2,20;5) + 577141778289735*I(2,20;7) + -40050864860900580*I(2,20;9) + 614845671351119358*I(2,20;11) + -2703733886982668400*I(2,20;13) + 3829887575992988640*I(2,20;15) + -1771407804508680960*I(2,20;17) + 239357792206080000*I(2,20;19) + -6373403688960000*I(2,20;21)   (= 0, resid 3.91e-2986)
+  A2 N=22 general c=1..N+1 (j<=N/2+1) [n=12, 3000 digits, 0.4 s] : FOUND  4*I(2,20;1) + -77594650*I(2,20;3) + 1083843491040*I(2,20;5) + -577141778289735*I(2,20;7) + 40050864860900580*I(2,20;9) + -614845671351119358*I(2,20;11) + 2703733886982668400*I(2,20;13) + -3829887575992988640*I(2,20;15) + 1771407804508680960*I(2,20;17) + -239357792206080000*I(2,20;19) + 6373403688960000*I(2,20;21)   (= 0, resid 3.91e-2986)
+  B1 N=22 zeta(w) with IKM(0,N;odd) [n=11, 3000 digits, 1.4 s] : none (PrecisionExhausted), normBound 1.62e+218
+  B2 N=22 adds 1 and pi^2i zeta(w-2i) [n=12, 3000 digits, 1.7 s] : none (PrecisionExhausted), normBound 1.32e+200
+  (C) polynomial from A1: P(t) = -4*t^1 +77594650*t^3 -1083843491040*t^5 +577141778289735*t^7 -40050864860900580*t^9 +614845671351119358*t^11 -2703733886982668400*t^13 +3829887575992988640*t^15 -1771407804508680960*t^17 +239357792206080000*t^19 -6373403688960000*t^21 
+  C a=0 (IKM(0,22; P)): log10|X| = 14.0
+  C a=0 small {X,1,zeta(w)} [n=3, 2976 digits, 0.0 s] : FOUND  2*X + 194896477400625*1   (= 0, resid 1.17e-2961)
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=12 [n=3, 2976 digits, 0.0 s] : FOUND  2*X + 194896477400625*1   (= 0, resid 1.17e-2961)
+  C a=1 (IKM(1,21; P)): log10|X| = -2986.0  => ZERO (a zero of the sum rule)
+  C a=2 (IKM(2,20; P)): log10|X| = -2985.8  => ZERO (a zero of the sum rule)
+  C a=3 (IKM(3,19; P)): log10|X| = -2986.3  => ZERO (a zero of the sum rule)
+  C a=4 (IKM(4,18; P)): log10|X| = -2986.1  => ZERO (a zero of the sum rule)
+  C a=5 (IKM(5,17; P)): log10|X| = -2987.0  => ZERO (a zero of the sum rule)
+  C a=6 (IKM(6,16; P)): log10|X| = -2986.5  => ZERO (a zero of the sum rule)
+  C a=7 (IKM(7,15; P)): log10|X| = -2986.8  => ZERO (a zero of the sum rule)
+  C a=8 (IKM(8,14; P)): log10|X| = -2986.7  => ZERO (a zero of the sum rule)
+  C a=9 (IKM(9,13; P)): log10|X| = -2986.5  => ZERO (a zero of the sum rule)
+  C a=10 (IKM(10,12; P)): log10|X| = -2984.7  => ZERO (a zero of the sum rule)
+
+=== N=24 (main), w=N/2+1=13 ===
+  A0 N=24 c=1..N-3 (j<=N/2-1) [n=11, 3000 digits, 1.6 s] : none (PrecisionExhausted), normBound 1.6e+218
+  A1 N=24 c=1..N-1 (j<=N/2) [n=12, 3000 digits, 0.2 s] : FOUND  -1*I(2,22;1) + 85983239*I(2,22;3) + -3064711147650*I(2,22;5) + 3402163814042880*I(2,22;7) + -451259961870035475*I(2,22;9) + 12836445508019596257*I(2,22;11) + -105241633691598006183*I(2,22;13) + 289814732050795770600*I(2,22;15) + -285352968883227228000*I(2,22;17) + 98651586980661626880*I(2,22;19) + -10505452566850560000*I(2,22;21) + 229442532802560000*I(2,22;23)   (= 0, resid 6.52e-2985)
+  A2 N=24 general c=1..N+1 (j<=N/2+1) [n=13, 3000 digits, 0.3 s] : FOUND  1*I(2,22;1) + -85983239*I(2,22;3) + 3064711147650*I(2,22;5) + -3402163814042880*I(2,22;7) + 451259961870035475*I(2,22;9) + -12836445508019596257*I(2,22;11) + 105241633691598006183*I(2,22;13) + -289814732050795770600*I(2,22;15) + 285352968883227228000*I(2,22;17) + -98651586980661626880*I(2,22;19) + 10505452566850560000*I(2,22;21) + -229442532802560000*I(2,22;23)   (= 0, resid 6.52e-2985)
+  B1 N=24 zeta(w) with IKM(0,N;odd) [n=12, 3000 digits, 2.1 s] : none (PrecisionExhausted), normBound 1.07e+200
+  B2 N=24 adds 1 and pi^2i zeta(w-2i) [n=18, 3000 digits, 8.9 s] : none (PrecisionExhausted), normBound 2.22e+133
+  (C) polynomial from A1: P(t) = -1*t^1 +85983239*t^3 -3064711147650*t^5 +3402163814042880*t^7 -451259961870035475*t^9 +12836445508019596257*t^11 -105241633691598006183*t^13 +289814732050795770600*t^15 -285352968883227228000*t^17 +98651586980661626880*t^19 -10505452566850560000*t^21 +229442532802560000*t^23 
+  C a=0 (IKM(0,24; P)): log10|X| = 15.5
+  C a=0 small {X,1,zeta(w)} [n=3, 2974 digits, 0.0 s] : FOUND  -16*X + -49308808782358125*1   (= 0, resid 2.88e-2957)
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=13 [n=8, 2974 digits, 0.0 s] : FOUND  -16*X + -49308808782358125*1   (= 0, resid 2.88e-2957)
+  C a=1 (IKM(1,23; P)): log10|X| = -2983.5  => ZERO (a zero of the sum rule)
+  C a=2 (IKM(2,22; P)): log10|X| = -2984.6  => ZERO (a zero of the sum rule)
+  C a=3 (IKM(3,21; P)): log10|X| = -2984.9  => ZERO (a zero of the sum rule)
+  C a=4 (IKM(4,20; P)): log10|X| = -2985.9  => ZERO (a zero of the sum rule)
+  C a=5 (IKM(5,19; P)): log10|X| = -2984.7  => ZERO (a zero of the sum rule)
+  C a=6 (IKM(6,18; P)): log10|X| = -2985.3  => ZERO (a zero of the sum rule)
+  C a=7 (IKM(7,17; P)): log10|X| = -2986.0  => ZERO (a zero of the sum rule)
+  C a=8 (IKM(8,16; P)): log10|X| = -2985.4  => ZERO (a zero of the sum rule)
+  C a=9 (IKM(9,15; P)): log10|X| = -2984.5  => ZERO (a zero of the sum rule)
+  C a=10 (IKM(10,14; P)): log10|X| = -2984.0  => ZERO (a zero of the sum rule)
+  C a=11 (IKM(11,13; P)): log10|X| = -2983.2  => ZERO (a zero of the sum rule)
+
+=== N=26 (control), w=N/2+1=14 ===
+  A0 N=26 c=1..N-3 (j<=N/2-1) [n=12, 3000 digits, 2.0 s] : none (PrecisionExhausted), normBound 1.08e+200
+  A1 N=26 c=1..N-1 (j<=N/2) [n=13, 3000 digits, 0.3 s] : FOUND  2*I(2,24;1) + -754974735*I(2,24;3) + 67709695246122*I(2,24;5) + -153481248496040130*I(2,24;7) + 37799716103449069500*I(2,24;9) + -1915688067326354077299*I(2,24;11) + 27752311883283898780170*I(2,24;13) + -137630782837781999996184*I(2,24;15) + 256482781260660820392480*I(2,24;17) + -184733282533844391753600*I(2,24;19) + 49438571792711311964160*I(2,24;21) + -4252889295453376512000*I(2,24;23) + 77551576087265280000*I(2,24;25)   (= 0, resid 1.81e-2982)
+  A2 N=26 general c=1..N+1 (j<=N/2+1) [n=14, 3000 digits, 0.4 s] : FOUND  -2*I(2,24;1) + 754974735*I(2,24;3) + -67709695246122*I(2,24;5) + 153481248496040130*I(2,24;7) + -37799716103449069500*I(2,24;9) + 1915688067326354077299*I(2,24;11) + -27752311883283898780170*I(2,24;13) + 137630782837781999996184*I(2,24;15) + -256482781260660820392480*I(2,24;17) + 184733282533844391753600*I(2,24;19) + -49438571792711311964160*I(2,24;21) + 4252889295453376512000*I(2,24;23) + -77551576087265280000*I(2,24;25)   (= 0, resid 1.81e-2982)
+  B1 N=26 zeta(w) with IKM(0,N;odd) [n=13, 3000 digits, 2.5 s] : none (PrecisionExhausted), normBound 5.64e+184
+  B2 N=26 adds 1 and pi^2i zeta(w-2i) [n=14, 3000 digits, 2.9 s] : none (PrecisionExhausted), normBound 3.7e+171
+  (C) polynomial from A1: P(t) = +2*t^1 -754974735*t^3 +67709695246122*t^5 -153481248496040130*t^7 +37799716103449069500*t^9 -1915688067326354077299*t^11 +27752311883283898780170*t^13 -137630782837781999996184*t^15 +256482781260660820392480*t^17 -184733282533844391753600*t^19 +49438571792711311964160*t^21 -4252889295453376512000*t^23 +77551576087265280000*t^25 
+  C a=0 (IKM(0,26; P)): log10|X| = 18.0
+  C a=0 small {X,1,zeta(w)} [n=3, 2971 digits, 0.0 s] : FOUND  -4*X + 3698160658676859375*1   (= 0, resid 1.89e-2952)
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=14 [n=3, 2971 digits, 0.0 s] : FOUND  -4*X + 3698160658676859375*1   (= 0, resid 1.89e-2952)
+  C a=1 (IKM(1,25; P)): log10|X| = -2982.8  => ZERO (a zero of the sum rule)
+  C a=2 (IKM(2,24; P)): log10|X| = -2982.1  => ZERO (a zero of the sum rule)
+  C a=3 (IKM(3,23; P)): log10|X| = -2982.4  => ZERO (a zero of the sum rule)
+  C a=4 (IKM(4,22; P)): log10|X| = -2982.1  => ZERO (a zero of the sum rule)
+  C a=5 (IKM(5,21; P)): log10|X| = -2983.4  => ZERO (a zero of the sum rule)
+  C a=6 (IKM(6,20; P)): log10|X| = -2982.9  => ZERO (a zero of the sum rule)
+  C a=7 (IKM(7,19; P)): log10|X| = -2983.1  => ZERO (a zero of the sum rule)
+  C a=8 (IKM(8,18; P)): log10|X| = -2983.1  => ZERO (a zero of the sum rule)
+  C a=9 (IKM(9,17; P)): log10|X| = -2982.5  => ZERO (a zero of the sum rule)
+  C a=10 (IKM(10,16; P)): log10|X| = -2982.0  => ZERO (a zero of the sum rule)
+  C a=11 (IKM(11,15; P)): log10|X| = -2981.9  => ZERO (a zero of the sum rule)
+  C a=12 (IKM(12,14; P)): log10|X| = -2979.0  => ZERO (a zero of the sum rule)
+
+=== N=28 (main), w=N/2+1=15 ===
+  A0 N=28 c=1..N-3 (j<=N/2-1) [n=13, 3000 digits, 2.6 s] : none (PrecisionExhausted), normBound 4.15e+184
+  A1 N=28 c=1..N-1 (j<=N/2) [n=14, 3000 digits, 0.4 s] : FOUND  -1*I(2,26;1) + 1644167176*I(2,26;3) + -366876704425257*I(2,26;5) + 1670684005774361946*I(2,26;7) + -747014720031575866350*I(2,26;9) + 65463373451809627653942*I(2,26;11) + -1610639537862649030958277*I(2,26;13) + 13632343586317263056510844*I(2,26;15) + -44548764553309131556126992*I(2,26;17) + 59450357095838897236502400*I(2,26;19) + -32568473749234931514420480*I(2,26;21) + 6936623529644967882485760*I(2,26;23) + -491828690772229644288000*I(2,26;25) + 7600054456551997440000*I(2,26;27)   (= 0, resid 2.18e-2980)
+  A2 N=28 general c=1..N+1 (j<=N/2+1) [n=15, 3000 digits, 0.6 s] : FOUND  -1*I(2,26;1) + 1644167176*I(2,26;3) + -366876704425257*I(2,26;5) + 1670684005774361946*I(2,26;7) + -747014720031575866350*I(2,26;9) + 65463373451809627653942*I(2,26;11) + -1610639537862649030958277*I(2,26;13) + 13632343586317263056510844*I(2,26;15) + -44548764553309131556126992*I(2,26;17) + 59450357095838897236502400*I(2,26;19) + -32568473749234931514420480*I(2,26;21) + 6936623529644967882485760*I(2,26;23) + -491828690772229644288000*I(2,26;25) + 7600054456551997440000*I(2,26;27)   (= 0, resid 2.18e-2980)
+  B1 N=28 zeta(w) with IKM(0,N;odd) [n=14, 3000 digits, 3.1 s] : none (PrecisionExhausted), normBound 2.93e+171
+  B2 N=28 adds 1 and pi^2i zeta(w-2i) [n=21, 3000 digits, 10.3 s] : none (PrecisionExhausted), normBound 1.95e+114
+  (C) polynomial from A1: P(t) = -1*t^1 +1644167176*t^3 -366876704425257*t^5 +1670684005774361946*t^7 -747014720031575866350*t^9 +65463373451809627653942*t^11 -1610639537862649030958277*t^13 +13632343586317263056510844*t^15 -44548764553309131556126992*t^17 +59450357095838897236502400*t^19 -32568473749234931514420480*t^21 +6936623529644967882485760*t^23 -491828690772229644288000*t^25 +7600054456551997440000*t^27 
+  C a=0 (IKM(0,28; P)): log10|X| = 19.9
+  C a=0 small {X,1,zeta(w)} [n=3, 2969 digits, 0.0 s] : FOUND  16*X + 1298054391195577640625*1   (= 0, resid 1.24e-2947)
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=15 [n=9, 2969 digits, 0.1 s] : FOUND  16*X + 1298054391195577640625*1   (= 0, resid 1.24e-2947)
+  C a=1 (IKM(1,27; P)): log10|X| = -2979.1  => ZERO (a zero of the sum rule)
+  C a=2 (IKM(2,26; P)): log10|X| = -2980.0  => ZERO (a zero of the sum rule)
+  C a=3 (IKM(3,25; P)): log10|X| = -2979.6  => ZERO (a zero of the sum rule)
+  C a=4 (IKM(4,24; P)): log10|X| = -2979.9  => ZERO (a zero of the sum rule)
+  C a=5 (IKM(5,23; P)): log10|X| = -2980.5  => ZERO (a zero of the sum rule)
+  C a=6 (IKM(6,22; P)): log10|X| = -2980.3  => ZERO (a zero of the sum rule)
+  C a=7 (IKM(7,21; P)): log10|X| = -2980.7  => ZERO (a zero of the sum rule)
+  C a=8 (IKM(8,20; P)): log10|X| = -2981.3  => ZERO (a zero of the sum rule)
+  C a=9 (IKM(9,19; P)): log10|X| = -2980.5  => ZERO (a zero of the sum rule)
+  C a=10 (IKM(10,18; P)): log10|X| = -2982.6  => ZERO (a zero of the sum rule)
+  C a=11 (IKM(11,17; P)): log10|X| = -2980.2  => ZERO (a zero of the sum rule)
+  C a=12 (IKM(12,16; P)): log10|X| = -2979.9  => ZERO (a zero of the sum rule)
+  C a=13 (IKM(13,15; P)): log10|X| = -2977.2  => ZERO (a zero of the sum rule)
+
+=== N=30 (control), w=N/2+1=16 ===
+  A0 N=30 c=1..N-3 (j<=N/2-1) [n=14, 3000 digits, 3.4 s] : none (PrecisionExhausted), normBound 2.87e+171
+  A1 N=30 c=1..N-1 (j<=N/2) [n=15, 3000 digits, 0.7 s] : FOUND  -8*I(2,28;1) + 56908316740*I(2,28;3) + -31304543050407600*I(2,28;5) + 282677424071221973634*I(2,28;7) + -225418272049977249042000*I(2,28;9) + 33367507128569730248178696*I(2,28;11) + -1352600172036371152673583840*I(2,28;13) + 18777331388353718998142869725*I(2,28;15) + -101980917281100354748265992608*I(2,28;17) + 233660424051905944083282360000*I(2,28;19) + -233087128724840962013655459840*I(2,28;21) + 100145101441982969512740625920*I(2,28;23) + -17360038809007068841493299200*I(2,28;25) + 1031616641854177381416960000*I(2,28;27) + -13680098021793595392000000*I(2,28;29)   (= 0, resid 3.04e-2976)
+  A2 N=30 general c=1..N+1 (j<=N/2+1) [n=16, 3000 digits, 0.9 s] : FOUND  8*I(2,28;1) + -56908316740*I(2,28;3) + 31304543050407600*I(2,28;5) + -282677424071221973634*I(2,28;7) + 225418272049977249042000*I(2,28;9) + -33367507128569730248178696*I(2,28;11) + 1352600172036371152673583840*I(2,28;13) + -18777331388353718998142869725*I(2,28;15) + 101980917281100354748265992608*I(2,28;17) + -233660424051905944083282360000*I(2,28;19) + 233087128724840962013655459840*I(2,28;21) + -100145101441982969512740625920*I(2,28;23) + 17360038809007068841493299200*I(2,28;25) + -1031616641854177381416960000*I(2,28;27) + 13680098021793595392000000*I(2,28;29)   (= 0, resid 3.04e-2976)
+  B1 N=30 zeta(w) with IKM(0,N;odd) [n=15, 3000 digits, 3.6 s] : none (PrecisionExhausted), normBound 1e+160
+  B2 N=30 adds 1 and pi^2i zeta(w-2i) [n=16, 3000 digits, 3.6 s] : none (PrecisionExhausted), normBound 1.02e+150
+  (C) polynomial from A1: P(t) = -8*t^1 +56908316740*t^3 -31304543050407600*t^5 +282677424071221973634*t^7 -225418272049977249042000*t^9 +33367507128569730248178696*t^11 -1352600172036371152673583840*t^13 +18777331388353718998142869725*t^15 -101980917281100354748265992608*t^17 +233660424051905944083282360000*t^19 -233087128724840962013655459840*t^21 +100145101441982969512740625920*t^23 -17360038809007068841493299200*t^25 +1031616641854177381416960000*t^27 -13680098021793595392000000*t^29 
+  C a=0 (IKM(0,30; P)): log10|X| = 23.1
+  C a=0 small {X,1,zeta(w)} [n=3, 2965 digits, 0.0 s] : FOUND  2*X + 263505041412702261046875*1   (= 0, resid 2.01e-2940)
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=16 [n=3, 2965 digits, 0.0 s] : FOUND  2*X + 263505041412702261046875*1   (= 0, resid 2.01e-2940)
+  C a=1 (IKM(1,29; P)): log10|X| = -2975.8  => ZERO (a zero of the sum rule)
+  C a=2 (IKM(2,28; P)): log10|X| = -2976.0  => ZERO (a zero of the sum rule)
+  C a=3 (IKM(3,27; P)): log10|X| = -2976.3  => ZERO (a zero of the sum rule)
+  C a=4 (IKM(4,26; P)): log10|X| = -2977.5  => ZERO (a zero of the sum rule)
+  C a=5 (IKM(5,25; P)): log10|X| = -2977.5  => ZERO (a zero of the sum rule)
+  C a=6 (IKM(6,24; P)): log10|X| = -2977.2  => ZERO (a zero of the sum rule)
+  C a=7 (IKM(7,23; P)): log10|X| = -2978.4  => ZERO (a zero of the sum rule)
+  C a=8 (IKM(8,22; P)): log10|X| = -2977.5  => ZERO (a zero of the sum rule)
+  C a=9 (IKM(9,21; P)): log10|X| = -2977.7  => ZERO (a zero of the sum rule)
+  C a=10 (IKM(10,20; P)): log10|X| = -2978.5  => ZERO (a zero of the sum rule)
+  C a=11 (IKM(11,19; P)): log10|X| = -2977.1  => ZERO (a zero of the sum rule)
+  C a=12 (IKM(12,18; P)): log10|X| = -2976.9  => ZERO (a zero of the sum rule)
+  C a=13 (IKM(13,17; P)): log10|X| = -2975.5  => ZERO (a zero of the sum rule)
+  C a=14 (IKM(14,16; P)): log10|X| = -2973.0  => ZERO (a zero of the sum rule)
+
+=== N=32 (main), w=N/2+1=17 ===
+  A0 N=32 c=1..N-3 (j<=N/2-1) [n=15, 3000 digits, 4.4 s] : none (PrecisionExhausted), normBound 1.03e+160
+  A1 N=32 c=1..N-1 (j<=N/2) [n=16, 3000 digits, 0.9 s] : FOUND  -1*I(2,30;1) + 30601641993*I(2,30;3) + -41181734183467668*I(2,30;5) + 729599305903372955289*I(2,30;7) + -1022817708093517897601430*I(2,30;9) + 250994436969452681134424682*I(2,30;11) + -16367168106454908159310772466*I(2,30;13) + 361461433983804258150588548571*I(2,30;15) + -3135415457754437522071974887988*I(2,30;17) + 11690878356108812285571631435920*I(2,30;19) + -19681431599005180785936880987680*I(2,30;21) + 15176956508735586037375344842880*I(2,30;23) + -5241868388034646531645533542400*I(2,30;25) + 753382657599294323147452416000*I(2,30;27) + -38053958437682629056921600000*I(2,30;29) + 437763136697395052544000000*I(2,30;31)   (= 0, resid 7.27e-2975)
+  A2 N=32 general c=1..N+1 (j<=N/2+1) [n=17, 3000 digits, 1.1 s] : FOUND  -1*I(2,30;1) + 30601641993*I(2,30;3) + -41181734183467668*I(2,30;5) + 729599305903372955289*I(2,30;7) + -1022817708093517897601430*I(2,30;9) + 250994436969452681134424682*I(2,30;11) + -16367168106454908159310772466*I(2,30;13) + 361461433983804258150588548571*I(2,30;15) + -3135415457754437522071974887988*I(2,30;17) + 11690878356108812285571631435920*I(2,30;19) + -19681431599005180785936880987680*I(2,30;21) + 15176956508735586037375344842880*I(2,30;23) + -5241868388034646531645533542400*I(2,30;25) + 753382657599294323147452416000*I(2,30;27) + -38053958437682629056921600000*I(2,30;29) + 437763136697395052544000000*I(2,30;31)   (= 0, resid 7.27e-2975)
+  B1 N=32 zeta(w) with IKM(0,N;odd) [n=16, 3000 digits, 4.5 s] : none (PrecisionExhausted), normBound 1.04e+150
+  B2 N=32 adds 1 and pi^2i zeta(w-2i) [n=24, 3000 digits, 13.4 s] : none (PrecisionExhausted), normBound 1.05e+100
+  (C) polynomial from A1: P(t) = -1*t^1 +30601641993*t^3 -41181734183467668*t^5 +729599305903372955289*t^7 -1022817708093517897601430*t^9 +250994436969452681134424682*t^11 -16367168106454908159310772466*t^13 +361461433983804258150588548571*t^15 -3135415457754437522071974887988*t^17 +11690878356108812285571631435920*t^19 -19681431599005180785936880987680*t^21 +15176956508735586037375344842880*t^23 -5241868388034646531645533542400*t^25 +753382657599294323147452416000*t^27 -38053958437682629056921600000*t^29 +437763136697395052544000000*t^31 
+  C a=0 (IKM(0,32; P)): log10|X| = 24.6
+  C a=0 small {X,1,zeta(w)} [n=3, 2963 digits, 0.0 s] : FOUND  -32*X + -122529844256906551386796875*1   (= 0, resid 6.8e-2936)
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=17 [n=10, 2963 digits, 0.1 s] : FOUND  -32*X + -122529844256906551386796875*1   (= 0, resid 6.8e-2936)
+  C a=1 (IKM(1,31; P)): log10|X| = -2974.6  => ZERO (a zero of the sum rule)
+  C a=2 (IKM(2,30; P)): log10|X| = -2975.4  => ZERO (a zero of the sum rule)
+  C a=3 (IKM(3,29; P)): log10|X| = -2974.5  => ZERO (a zero of the sum rule)
+  C a=4 (IKM(4,28; P)): log10|X| = -2975.4  => ZERO (a zero of the sum rule)
+  C a=5 (IKM(5,27; P)): log10|X| = -2975.8  => ZERO (a zero of the sum rule)
+  C a=6 (IKM(6,26; P)): log10|X| = -2975.7  => ZERO (a zero of the sum rule)
+  C a=7 (IKM(7,25; P)): log10|X| = -2976.0  => ZERO (a zero of the sum rule)
+  C a=8 (IKM(8,24; P)): log10|X| = -2976.9  => ZERO (a zero of the sum rule)
+  C a=9 (IKM(9,23; P)): log10|X| = -2976.3  => ZERO (a zero of the sum rule)
+  C a=10 (IKM(10,22; P)): log10|X| = -2976.0  => ZERO (a zero of the sum rule)
+  C a=11 (IKM(11,21; P)): log10|X| = -2975.9  => ZERO (a zero of the sum rule)
+  C a=12 (IKM(12,20; P)): log10|X| = -2975.6  => ZERO (a zero of the sum rule)
+  C a=13 (IKM(13,19; P)): log10|X| = -2975.3  => ZERO (a zero of the sum rule)
+  C a=14 (IKM(14,18; P)): log10|X| = -2974.0  => ZERO (a zero of the sum rule)
+  C a=15 (IKM(15,17; P)): log10|X| = -2971.2  => ZERO (a zero of the sum rule)
+
+PSLQ phase done at 197.5 s
+
+--- verifying 68 found relations at 3300 digits ---
+  hi-precision moments: agreement 3351.4 digits, 228.4 s
+  V1 IKM(0,4;1) vs 7 zeta3/8: log10|residual| at 3300 digits = -1000000000.0  VERIFIED
+  V2 IKM(1,3;1) vs pi^2/16: log10|residual| at 3300 digits = -1000000000.0  VERIFIED
+  V3 4 I(0,4;1) - 16 I(0,4;3) = 3: log10|residual| at 3300 digits = -3299.6  VERIFIED
+  V4a Zhou K0^5: int t(16-228t^2+45t^4) = 24: log10|residual| at 3300 digits = -3298.7  VERIFIED
+  V4b Zhou K0^6: int t(2-85t^2+72t^4) = 15/2 (x2): log10|residual| at 3300 digits = -3299.0  VERIFIED
+  V5a Desbois-Ouvry I(0,8;1) - 72 I(0,8;3) = 77 z5: log10|residual| at 3300 digits = -1000000000.0  VERIFIED
+  V5b a=3: I1-72 I3 = -5pi^2/12: log10|residual| at 3300 digits = -3298.4  VERIFIED
+  V5c a=2: I1-72 I3 = 0: log10|residual| at 3300 digits = -3300.5  VERIFIED
+  V5d a=1: I1-72 I3 = 7pi^4/48: log10|residual| at 3300 digits = -3297.2  VERIFIED
+  A0 N=8 c=1..N-3 (j<=N/2-1): log10|residual| at 3300 digits = -3300.5  VERIFIED
+  A1 N=8 c=1..N-1 (j<=N/2): log10|residual| at 3300 digits = -3300.5  VERIFIED
+  A2 N=8 general c=1..N+1 (j<=N/2+1): log10|residual| at 3300 digits = -3300.5  VERIFIED
+  B1 N=8 zeta(w) with IKM(0,N;odd): log10|residual| at 3300 digits = -3299.1  VERIFIED
+  B2 N=8 adds 1 and pi^2i zeta(w-2i): log10|residual| at 3300 digits = -3299.1  VERIFIED
+  C a=0 small {X,1,zeta(w)}: log10|residual| at 3300 digits = -1000000000.0  VERIFIED
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=5: log10|residual| at 3300 digits = -1000000000.0  VERIFIED
+  C a=1 small {X,pi^m}: log10|residual| at 3300 digits = -3297.2  VERIFIED
+  C a=1 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=4: log10|residual| at 3300 digits = -3297.2  VERIFIED
+  C a=3 small {X,pi^m}: log10|residual| at 3300 digits = -3298.4  VERIFIED
+  C a=3 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=2: log10|residual| at 3300 digits = -3298.4  VERIFIED
+  A1 N=18 c=1..N-1 (j<=N/2): log10|residual| at 3300 digits = -3290.7  VERIFIED
+  A2 N=18 general c=1..N+1 (j<=N/2+1): log10|residual| at 3300 digits = -3290.7  VERIFIED
+  A1 N=12 c=1..N-1 (j<=N/2): log10|residual| at 3300 digits = -3296.7  VERIFIED
+  A2 N=12 general c=1..N+1 (j<=N/2+1): log10|residual| at 3300 digits = -3296.7  VERIFIED
+  A1 N=24 c=1..N-1 (j<=N/2): log10|residual| at 3300 digits = -3284.6  VERIFIED
+  A1 N=10 c=1..N-1 (j<=N/2): log10|residual| at 3300 digits = -3297.6  VERIFIED
+  A2 N=10 general c=1..N+1 (j<=N/2+1): log10|residual| at 3300 digits = -3297.9  VERIFIED
+  A2 N=24 general c=1..N+1 (j<=N/2+1): log10|residual| at 3300 digits = -3284.6  VERIFIED
+  A1 N=20 c=1..N-1 (j<=N/2): log10|residual| at 3300 digits = -3290.6  VERIFIED
+  A1 N=16 c=1..N-1 (j<=N/2): log10|residual| at 3300 digits = -3293.6  VERIFIED
+  A1 N=26 c=1..N-1 (j<=N/2): log10|residual| at 3300 digits = -3281.8  VERIFIED
+  A2 N=16 general c=1..N+1 (j<=N/2+1): log10|residual| at 3300 digits = -3293.6  VERIFIED
+  A2 N=26 general c=1..N+1 (j<=N/2+1): log10|residual| at 3300 digits = -3281.8  VERIFIED
+  A1 N=14 c=1..N-1 (j<=N/2): log10|residual| at 3300 digits = -3294.1  VERIFIED
+  A2 N=14 general c=1..N+1 (j<=N/2+1): log10|residual| at 3300 digits = -3294.8  VERIFIED
+  A1 N=22 c=1..N-1 (j<=N/2): log10|residual| at 3300 digits = -3287.5  VERIFIED
+  A1 N=28 c=1..N-1 (j<=N/2): log10|residual| at 3300 digits = -3279.5  VERIFIED
+  A2 N=20 general c=1..N+1 (j<=N/2+1): log10|residual| at 3300 digits = -3290.6  VERIFIED
+  A2 N=22 general c=1..N+1 (j<=N/2+1): log10|residual| at 3300 digits = -3287.5  VERIFIED
+  A2 N=28 general c=1..N+1 (j<=N/2+1): log10|residual| at 3300 digits = -3279.5  VERIFIED
+  C a=0 small {X,1,zeta(w)}: log10|residual| at 3300 digits = -1000000000.0  VERIFIED
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=9: log10|residual| at 3300 digits = -1000000000.0  VERIFIED
+  C a=0 small {X,1,zeta(w)}: log10|residual| at 3300 digits = -3294.8  VERIFIED
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=7: log10|residual| at 3300 digits = -3294.8  VERIFIED
+  A1 N=30 c=1..N-1 (j<=N/2): log10|residual| at 3300 digits = -3276.5  VERIFIED
+  A2 N=30 general c=1..N+1 (j<=N/2+1): log10|residual| at 3300 digits = -3276.5  VERIFIED
+  A1 N=32 c=1..N-1 (j<=N/2): log10|residual| at 3300 digits = -3274.4  VERIFIED
+  C a=0 small {X,1,zeta(w)}: log10|residual| at 3300 digits = -3287.4  VERIFIED
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=11: log10|residual| at 3300 digits = -3287.4  VERIFIED
+  A2 N=32 general c=1..N+1 (j<=N/2+1): log10|residual| at 3300 digits = -3274.4  VERIFIED
+  C a=0 small {X,1,zeta(w)}: log10|residual| at 3300 digits = -3282.4  VERIFIED
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=13: log10|residual| at 3300 digits = -3282.4  VERIFIED
+  C a=0 small {X,1,zeta(w)}: log10|residual| at 3300 digits = -3278.1  VERIFIED
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=15: log10|residual| at 3300 digits = -3278.1  VERIFIED
+  C a=0 small {X,1,zeta(w)}: log10|residual| at 3300 digits = -3289.7  VERIFIED
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=10: log10|residual| at 3300 digits = -3289.7  VERIFIED
+  C a=0 small {X,1,zeta(w)}: log10|residual| at 3300 digits = -3296.6  VERIFIED
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=6: log10|residual| at 3300 digits = -3296.6  VERIFIED
+  C a=0 small {X,1,zeta(w)}: log10|residual| at 3300 digits = -3293.0  VERIFIED
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=8: log10|residual| at 3300 digits = -3293.0  VERIFIED
+  C a=0 small {X,1,zeta(w)}: log10|residual| at 3300 digits = -3280.7  VERIFIED
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=14: log10|residual| at 3300 digits = -3280.7  VERIFIED
+  C a=0 small {X,1,zeta(w)}: log10|residual| at 3300 digits = -3285.1  VERIFIED
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=12: log10|residual| at 3300 digits = -3285.1  VERIFIED
+  C a=0 small {X,1,zeta(w)}: log10|residual| at 3300 digits = -3272.6  VERIFIED
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=17: log10|residual| at 3300 digits = -3272.6  VERIFIED
+  C a=0 small {X,1,zeta(w)}: log10|residual| at 3300 digits = -3275.0  VERIFIED
+  C a=0 generic {X, 1, pi^.., pi^2i zeta(m-2i)}, m=16: log10|residual| at 3300 digits = -3275.0  VERIFIED
+
+===== done; total elapsed 463.4 s =====

@@ -87,7 +87,9 @@ int main()
 	//test_pslq_zeta_bbp(2000, { 3, 5, 7 }); // production -> results/zeta_bbp_2000digits.txt
 	//test_pslq_zeta3_transcendental_exponent_absorbed_ext(3000, 31, 31);
 
-	test_pslq_bessel_moments(1200); // production -> results/bessel_moments_zeta_1200digits.txt
+	//test_pslq_bessel_moments(1200); // production -> results/bessel_moments_zeta_1200digits.txt
+
+	test_pslq_zeta_multiplicative_wide(1000); // production -> results/zeta_multiplicative_wide_{S,P}_1000digits.txt
 
 	//test_mpreal();
 

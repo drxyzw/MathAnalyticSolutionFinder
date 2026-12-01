@@ -3043,6 +3043,27 @@ namespace
 		return g;
 	}
 
+	// C3 grid: a = 1, b in {1,-1,1/2,-1/2}, x over {e,pi,gamma,G,log p (25 primes <100),Gamma(1/N) N=3..99}, w over {1} + same set
+	const TepGrid& tepC3Grid()
+	{
+		static TepGrid g;
+		if (g.A.empty())
+		{
+			g.A.push_back(TepQ(1));
+			g.B = { TepQ(1), TepQ(-1), TepQ(1, 2), TepQ(-1, 2) };
+			tepAddCommonX(g);
+			tepAddCommonW(g, true);
+			for (long p : { 2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97 }) { tepAddLogX(g, p); tepAddLogW(g, p); }
+			for (int N = 3; N <= 99; ++N)
+			{
+				const std::string nm = "Gam(1/" + std::to_string(N) + ")";
+				g.X.push_back(nm); g.XAtom.push_back("log" + nm); g.xv.push_back([N]() { return mpfr::gamma(mpreal(1) / N); });
+				g.W.push_back(nm); g.WAtom.push_back(nm); g.wv.push_back([N]() { return mpfr::gamma(mpreal(1) / N); });
+			}
+		}
+		return g;
+	}
+
 	struct TepEnum
 	{
 		std::vector<TepSpec> cand;
@@ -3147,9 +3168,9 @@ namespace
 // skips only the (f,key) pairs that are in the final job list of the old 600-digit run, rebuilt with the old filters and domains)
 static void tepImpl(int digits, int degree, int mode)
 {
-	const bool p37 = mode >= 1, wide = mode == 2;
-	const std::string PF = wide ? "ZETA3_TEP37W_" : p37 ? "ZETA3_TEP37_" : "ZETA3_TEP_";
-	const TepGrid& G = wide ? tepWideGrid() : p37 ? tepP37Grid() : tepOldGrid();
+	const bool p37 = mode == 1 || mode == 2, wide = mode >= 2, c3 = mode == 3;
+	const std::string PF = c3 ? "ZETA3_TEPC3_" : wide ? "ZETA3_TEP37W_" : p37 ? "ZETA3_TEP37_" : "ZETA3_TEP_";
+	const TepGrid& G = c3 ? tepC3Grid() : wide ? tepWideGrid() : p37 ? tepP37Grid() : tepOldGrid();
 	const TepGrid& OG = tepOldGrid();
 		std::cout.precision(30);
 	const auto tStart = std::chrono::steady_clock::now();
@@ -3159,7 +3180,8 @@ static void tepImpl(int digits, int degree, int mode)
 	const int checkOnly = envInt((PF + "CHECK_ONLY").c_str(), 0), noCheck = envInt((PF + "NOCHECK").c_str(), 0);
 	const auto savedPrec = mpreal::get_default_prec();
 	mpreal::set_default_prec(mpfr::digits2bits(digits));
-	std::cout << "OUTPUT FILE (redirect stdout): results/zeta3_transcendental_exponent_polynomial_" << (wide ? "p37w_" : p37 ? "p37_" : "") << digits << "digits_deg" << degree << ".txt" << std::endl;
+	if (c3) std::cout << "OUTPUT FILE (redirect stdout): results/zeta3_transc_exponent_wide_C3_" << digits << "digits_deg" << degree << ".txt" << std::endl;
+	else std::cout << "OUTPUT FILE (redirect stdout): results/zeta3_transcendental_exponent_polynomial_" << (wide ? "p37w_" : p37 ? "p37_" : "") << digits << "digits_deg" << degree << ".txt" << std::endl;
 	std::cout << "digits " << digits << ", degree " << degree << " (only max degree, covers all lower), threads " << nThreads << std::endl;
 	if (wide) setPslqAlgorithm(PslqAlgo::Multipair2L);
 	std::cout << "PSLQ algorithm: " << (getPslqAlgorithm() == PslqAlgo::Multipair2L ? "Multipair2L (m2l)" : "Standard") << std::endl;
@@ -3197,6 +3219,7 @@ static void tepImpl(int digits, int degree, int mode)
 			}
 			return x;
 		};
+		if (!c3) {
 		add("identity: y = root of t^7-t-1, c = alpha (2e)^(-pi/3)", "identity", TepQ(2), "e", "pi", TepQ(1, 3), { -1, -1, 0, 0, 0, 0, 0, 1 }, 1.1,
 			[](const mpreal& a) { return a; });
 		add("sin: y = root of t^5-3t+1 in (0,1), sin(c pi^(gamma/2))", "sin", TepQ(1), "pi", "gamma", TepQ(1, 2), { 1, -3, 0, 0, 0, 1 }, 0.33,
@@ -3213,6 +3236,25 @@ static void tepImpl(int digits, int degree, int mode)
 			[](const mpreal& a) { return mpfr::exp(a); });
 		add("exp: y = root of t^7-t-1, u = log(y)", "exp", TepQ(1, 2), "G", "pi^3", TepQ(-1, 3), { -1, -1, 0, 0, 0, 0, 0, 1 }, 1.1,
 			[](const mpreal& a) { return mpfr::log(a); });
+		}
+		if (c3)
+		{
+			curG = &G;
+			add("C3 identity: y = root of t^7-t-1, x=Gam(1/17) w=log89 b=-1/2", "identity", TepQ(1), "Gam(1/17)", "log89", TepQ(-1, 2), { -1, -1, 0, 0, 0, 0, 0, 1 }, 1.1,
+				[](const mpreal& a) { return a; });
+			add("C3 sin: y = root of t^5-3t+1 in (0,1), x=log71 w=Gam(1/23) b=1/2", "sin", TepQ(1), "log71", "Gam(1/23)", TepQ(1, 2), { 1, -3, 0, 0, 0, 1 }, 0.33,
+				[](const mpreal& a) { return mpfr::asin(a); });
+			add("C3 exp: y = root of t^7-t-1, u = log(y), x=Gam(1/3) w=G b=-1", "exp", TepQ(1), "Gam(1/3)", "G", TepQ(-1), { -1, -1, 0, 0, 0, 0, 0, 1 }, 1.1,
+				[](const mpreal& a) { return mpfr::log(a); });
+			add("C3 log: y = root of t^12-2t-2, u = exp(y), x=gamma w=Gam(1/97) b=1", "log", TepQ(1), "gamma", "Gam(1/97)", TepQ(1), { -2, -2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 }, 1.1,
+				[](const mpreal& a) { return mpfr::exp(a); });
+			add("C3 Gamma u<1: y = root of t^4-82, Gamma(u) = y, u~0.29, x=pi w=log89 b=-1/2", "Gamma", TepQ(1), "pi", "log89", TepQ(-1, 2), { -82, 0, 0, 0, 1 }, 3.0,
+				[newtonU](const mpreal& a) { const mpreal la = mpfr::log(a);
+					return newtonU([&](const mpreal& c) { return mpfr::lngamma(c) - la; }, [](const mpreal& c) { return mpfr::digamma(c); }, mpreal(0.3)); });
+			add("C3 t^t u<1/e: y = root of t^5+2t-2, u^u = y, u~0.085, x=Gam(1/50) w=e b=1/2", "t^t", TepQ(1), "Gam(1/50)", "e", TepQ(1, 2), { -2, 2, 0, 0, 0, 1 }, 0.8,
+				[newtonU](const mpreal& a) { const mpreal la = mpfr::log(a);
+					return newtonU([&](const mpreal& c) { return c * mpfr::log(c) - la; }, [](const mpreal& c) { return mpfr::log(c) + 1; }, mpreal(0.08)); });
+		}
 		if (p37)
 		{
 			curG = &G;
@@ -3441,6 +3483,16 @@ static void tepImpl(int digits, int degree, int mode)
 		for (int i = 0; i < sampleJobs; ++i) sel.push_back(targets[(size_t)((double)i * targets.size() / sampleJobs)]);
 		targets = sel;
 	}
+	{
+		const long fr = envInt((PF + "FROM").c_str(), 0), to2 = envInt((PF + "TO").c_str(), -1);
+		if (fr > 0 || to2 >= 0)
+		{
+			std::vector<TepTarget> sel;
+			for (size_t i = 0; i < targets.size(); ++i) if ((long)i >= fr && (to2 < 0 || (long)i < to2)) sel.push_back(std::move(targets[i]));
+			std::cout << "RANGE FROM=" << fr << " TO=" << to2 << ": " << sel.size() << " jobs" << std::endl;
+			targets = sel;
+		}
+	}
 	if (const char* sk = std::getenv((PF + "SKIP_DONE").c_str()))
 	{
 		std::ifstream in(sk);
@@ -3508,6 +3560,8 @@ void test_pslq_zeta3_transcendental_exponent_polynomial_p37(int digits, int degr
 // of the final job list of the old 600-digit run (rebuilt) and targets numerically equal to one of them. Env prefix ZETA3_TEP37W_ (also OLD_DIGITS).
 // Output: results/zeta3_transcendental_exponent_polynomial_p37w_<digits>digits_deg<degree>.txt
 void test_pslq_zeta3_transcendental_exponent_polynomial_p37w(int digits, int degree) { tepImpl(digits, degree, 2); }
+// C3: f(zeta3 x^(b w)), a=1, b in {1,-1,1/2,-1/2}, x,w over the 126 PRIMARY generators (w also 1); env ZETA3_TEPC3_* (THREADS, COUNT_ONLY, JOBS, FROM, TO, ONLY, NOCHECK, CHECK_ONLY); output results/zeta3_transc_exponent_wide_C3_<digits>digits_deg<degree>.txt
+void test_pslq_zeta3_transcendental_exponent_wide_C3(int digits, int degree) { tepImpl(digits, degree, 3); }
 
 // ============================================================================================================
 // Multiplicative relations with Gamma at rational points:
@@ -9830,5 +9884,300 @@ void test_pslq_bessel_moments(int digits)
 		}
 	}
 	std::cout << "\n===== done; total elapsed " << elapsed() << " s =====" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}
+
+// ===== Wide multiplicative relations: zeta3^a3 zeta5^a5 zeta7^a7 zeta9^a9 = q e^r pi^s g1^b1 (g2^b2), all exponents rational =====
+// PSLQ vector (logs): [log z3, log z5, log z7, log z9, 1 (log e), log pi, log 2..log 97 (25 primes), log g1 (, log g2)]
+// Env: ZETA_MW_DIGITS, ZETA_MW_THREADS (10), ZETA_MW_FAMS (S,P), ZETA_MW_FROM, ZETA_MW_TO (indices into the selected job list), ZETA_MW_COUNT_ONLY, ZETA_MW_NOVAL
+void test_pslq_zeta_multiplicative_wide(int digits)
+{
+	using namespace tcw;
+	using Vec = std::vector<mpreal>;
+	std::cout.precision(30);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("ZETA_MW_THREADS", 10));
+	digits = (int)envInt("ZETA_MW_DIGITS", digits);
+	const long from = envInt("ZETA_MW_FROM", 0), to = envInt("ZETA_MW_TO", -1);
+	const bool countOnly = envInt("ZETA_MW_COUNT_ONLY", 0) != 0, noVal = envInt("ZETA_MW_NOVAL", 0) != 0;
+	std::set<std::string> fams;
+	{ const char* fe = std::getenv("ZETA_MW_FAMS"); std::stringstream ss(fe ? fe : "S,P"); std::string t; while (std::getline(ss, t, ',')) fams.insert(t); }
+	const auto savedPrec = mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	std::cout << "OUTPUT FILE (redirect stdout): results/zeta_multiplicative_wide_<fam>_" << digits << "digits.txt" << std::endl;
+	std::cout << "multiplicative wide: log z3,z5,z7,z9, 1, log pi, log p (p<100), log g1 (, log g2); S: g1 over WIDE minus {e,pi}; P: pairs over PRIMARY minus {e,pi}; digits " << digits << std::endl;
+
+	std::vector<Gen> W;
+	W.push_back({ 0, 0, 0, "pi" }); W.push_back({ 1, 0, 0, "e" }); W.push_back({ 2, 0, 0, "g" }); W.push_back({ 3, 0, 0, "G" });
+	const int primes[25] = { 2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97 };
+	for (int p : primes) W.push_back({ 4, p, 0, "log" + std::to_string(p) });
+	for (int N = 2; N <= 99; ++N) for (int k = 1; 2 * k < N; ++k) if (std::gcd(k, N) == 1) W.push_back({ 5, k, N, "Gam(" + std::to_string(k) + "/" + std::to_string(N) + ")" });
+	std::vector<int> primary;
+	for (size_t i = 0; i < W.size(); ++i) if (W[i].kind < 5 || (W[i].a == 1 && W[i].b >= 3)) primary.push_back((int)i);
+	auto findGen = [&](const std::string& n) { for (size_t i = 0; i < W.size(); ++i) if (W[i].name == n) return (int)i; throw std::runtime_error("no gen " + n); };
+
+	struct MJob
+	{
+		std::string family, name, expect; // expect: "" (production), "found", "trivial"
+		std::vector<int> gens; int dg = 0;
+		std::function<void(std::map<int, mpreal>&, const std::vector<mpreal>&)> plant;
+	};
+	std::vector<std::string> lab = { "lz3", "lz5", "lz7", "lz9", "1(loge)", "lpi" };
+	for (int p : primes) lab.push_back("l" + std::to_string(p));
+	auto columns = [&](const MJob& J, int d)
+	{
+		mpreal::set_default_prec(mpfr::digits2bits(d));
+		std::map<int, mpreal> Z; for (int s : { 3, 5, 7, 9 }) Z[s] = bbp::zetaVal(s);
+		std::vector<mpreal> G; for (int g : J.gens) G.push_back(genValue(W[g]));
+		if (J.plant) J.plant(Z, G);
+		Vec v; for (int s : { 3, 5, 7, 9 }) v.push_back(mpfr::log(Z[s]));
+		v.push_back(mpreal(1)); v.push_back(mpfr::log(mpfr::const_pi()));
+		for (int p : primes) v.push_back(mpfr::log(mpreal(p)));
+		for (auto& g : G) v.push_back(mpfr::log(g));
+		return v;
+	};
+	auto labelsOf = [&](const MJob& J) { auto l = lab; for (int g : J.gens) l.push_back("l[" + W[g].name + "]"); return l; };
+
+	std::vector<MJob> jobs;
+	if (fams.count("S")) for (size_t g = 0; g < W.size(); ++g)
+	{
+		if (W[g].kind <= 1) continue;
+		MJob J; J.family = "S"; J.gens = { (int)g }; J.dg = digits; J.name = "S g=" + W[g].name; jobs.push_back(J);
+	}
+	if (fams.count("P")) for (size_t a = 0; a < primary.size(); ++a) for (size_t b = a + 1; b < primary.size(); ++b)
+	{
+		if (W[primary[a]].kind <= 1 || W[primary[b]].kind <= 1) continue;
+		MJob J; J.family = "P"; J.gens = { primary[a], primary[b] }; J.dg = digits; J.name = "P g=" + W[primary[a]].name + "," + W[primary[b]].name; jobs.push_back(J);
+	}
+	std::cout << "TOTAL JOBS " << jobs.size() << " (n = " << lab.size() + 1 << " for S, " << lab.size() + 2 << " for P; detection ~10^" << 0.8 * digits / (lab.size() + 1) << " (S), 10^" << 0.8 * digits / (lab.size() + 2) << " (P))" << std::endl;
+	std::vector<MJob> run;
+	{
+		std::vector<MJob> sel;
+		for (size_t k = 0; k < jobs.size(); ++k) if ((long)k >= from && (to < 0 || (long)k < to)) sel.push_back(jobs[k]);
+		std::cout << "THIS RUN: " << sel.size() << " jobs" << std::endl;
+		if (countOnly) { std::cout << "COUNT_ONLY: done" << std::endl; return; }
+		if (!noVal)
+		{
+			const mpreal dummy = 0; (void)dummy;
+			{	MJob J; J.family = "V"; J.expect = "found"; J.gens = { findGen("Gam(5/17)") }; J.dg = digits; J.name = "V1 zeta2 in z9 slot: log z2 = 2 log pi - log 2 - log 3 (g=Gam(5/17) unused)";
+				J.plant = [](std::map<int, mpreal>& Z, const std::vector<mpreal>&) { Z[9] = mpfr::const_pi() * mpfr::const_pi() / 6; }; run.push_back(J); }
+			{	MJob J; J.family = "V"; J.expect = "found"; J.gens = { findGen("Gam(7/19)") }; J.dg = digits; J.name = "V2 single planted z5' = z3^(37/100) 3^(-11/7) pi^(5/3) Gam(7/19)^(-13/97) e^(1/2)";
+				J.plant = [](std::map<int, mpreal>& Z, const std::vector<mpreal>& G) { Z[5] = mpfr::pow(Z[3], mpreal(37) / 100) * mpfr::pow(mpreal(3), -mpreal(11) / 7) * mpfr::pow(mpfr::const_pi(), mpreal(5) / 3) * mpfr::pow(G[0], -mpreal(13) / 97) * mpfr::exp(mpreal(1) / 2); }; run.push_back(J); }
+			{	MJob J; J.family = "V"; J.expect = "found"; J.gens = { findGen("Gam(1/23)"), findGen("log83") }; J.dg = digits; J.name = "V3 pair planted z7' = z3^(37/100) 3^(-11/7) pi^(5/3) e^(1/2) Gam(1/23)^(29/100) log83^(-3/4)";
+				J.plant = [](std::map<int, mpreal>& Z, const std::vector<mpreal>& G) { Z[7] = mpfr::pow(Z[3], mpreal(37) / 100) * mpfr::pow(mpreal(3), -mpreal(11) / 7) * mpfr::pow(mpfr::const_pi(), mpreal(5) / 3) * mpfr::exp(mpreal(1) / 2) * mpfr::pow(G[0], mpreal(29) / 100) * mpfr::pow(G[1], -mpreal(3) / 4); }; run.push_back(J); }
+			{	MJob J; J.family = "V"; J.expect = "trivial"; J.gens = { findGen("Gam(1/3)"), findGen("Gam(1/6)") }; J.dg = digits; J.name = "V4 trivial pair Gam(1/3), Gam(1/6) (real zetas)"; run.push_back(J); }
+		}
+		for (auto& J : sel) run.push_back(J);
+	}
+	std::mutex mtx; std::atomic<size_t> next{ 0 };
+	int nReal = 0, nSpur = 0, nTriv = 0, nNone = 0, vFail = 0;
+	std::map<std::string, std::pair<mpreal, bool>> minNb; std::map<std::string, std::string> minNbJob;
+	auto runJob = [&](const MJob& J)
+	{
+		const auto t0 = std::chrono::steady_clock::now();
+		const bool isVal = !J.expect.empty();
+		try
+		{
+			Vec v = columns(J, J.dg);
+			mpreal::set_default_prec(mpfr::digits2bits(J.dg));
+			const PslqResult r = pslq(v);
+			const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+			const auto L = labelsOf(J);
+			if (r.status == PslqResult::Status::Found)
+			{
+				bool zeroZ = true;
+				for (int i = 0; i < 4; ++i) if (r.relation[i] != 0) zeroZ = false;
+				const int d2 = std::min(2 * J.dg, 9500);
+				Vec w = columns(J, d2);
+				mpreal::set_default_prec(mpfr::digits2bits(d2));
+				mpreal s = 0; for (size_t i = 0; i < w.size(); ++i) s += r.relation[i] * w[i];
+				const bool verified = mpfr::abs(s) < mpfr::pow(mpreal(10), -0.9 * d2);
+				std::string rs;
+				for (size_t i = 0; i < r.relation.size(); ++i) { const std::string c = r.relation[i].toString("%.0Rf"); if (c == "0" || c == "-0") continue; rs += (rs.empty() ? "" : " + ") + c + "*" + L[i]; }
+				const std::string tag = zeroZ ? (verified ? "TRIVIAL (covered-by-singles; generator relation)" : "TRIVIAL-UNVERIFIED") : (verified ? "FOUND [REAL]" : "FOUND [SPURIOUS]");
+				std::lock_guard<std::mutex> lk(mtx);
+				if (isVal) { if ((J.expect == "found" && !zeroZ && verified) || (J.expect == "trivial" && zeroZ && verified)) ; else ++vFail; }
+				else if (zeroZ) ++nTriv; else (verified ? nReal : nSpur) += 1;
+				std::cout << (isVal ? "VALIDATION " : "") << tag << " [" << J.name << "] n=" << v.size() << " [" << secs << " s]: " << rs << " = 0" << std::endl;
+			}
+			else
+			{
+				std::lock_guard<std::mutex> lk(mtx);
+				if (isVal) ++vFail; else
+				{
+					++nNone; auto& e = minNb[J.family];
+					if (!e.second || r.normBound < e.first) { e.first = r.normBound; e.second = true; minNbJob[J.family] = J.name; }
+				}
+				std::cout << (isVal ? "VALIDATION FAIL " : "") << "NONE [" << J.name << "] n=" << v.size() << " digits=" << J.dg << " normBound=" << r.normBound.toString("%.3Re") << " [" << secs << " s]" << std::endl;
+			}
+		}
+		catch (const std::exception& e) { std::lock_guard<std::mutex> lk(mtx); ++vFail; std::cout << "ERROR [" << J.name << "]: " << e.what() << std::endl; }
+	};
+	size_t nv = 0; for (auto& J : run) if (!J.expect.empty()) ++nv;
+	{
+		std::vector<std::thread> th;
+		for (size_t i = 0; i < nv; ++i) th.emplace_back([&, i]() { runJob(run[i]); });
+		for (auto& t : th) t.join();
+	}
+	if (nv && vFail) { std::cout << "VALIDATION FAILED (" << vFail << "); aborting before production" << std::endl; mpreal::set_default_prec(savedPrec); return; }
+	if (nv) std::cout << "VALIDATION: all " << nv << " passed" << std::endl;
+	next = nv;
+	{
+		std::vector<std::thread> th;
+		for (unsigned t = 0; t < nThreads; ++t) th.emplace_back([&]() { for (size_t kk; (kk = next++) < run.size();) runJob(run[kk]); });
+		for (auto& t : th) t.join();
+	}
+	std::cout << "\n===== per-family minimum normBound (NONE jobs) =====" << std::endl;
+	for (auto& kv : minNb) std::cout << "  " << kv.first << ": " << kv.second.first.toString("%.3Re") << " at [" << minNbJob[kv.first] << "]" << std::endl;
+	std::cout << "\n===== SUMMARY: validation failures/errors " << vFail << ", REAL " << nReal << ", spurious " << nSpur << ", TRIVIAL " << nTriv << ", none " << nNone << ", total elapsed " << elapsed() << " s =====" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}
+
+// ===== C1: zeta3 (a x)^(b w) = q e^r pi^s with rational q (primes <100), a (primes <= 13), b, r, s; one linear PSLQ per (x,w) =====
+// Logs: [log z3, 1, log pi, log p (25 primes), w, w log pi, w log p (p<=13), w log x]  (numerically duplicate columns dropped)
+// Env (prefix ZETA3_TEPW_C1_): THREADS (10), FROM, TO (indices into x-major job list), COUNT_ONLY, NOVAL
+void test_pslq_zeta3_transcendental_exponent_wide_C1(int digits)
+{
+	using namespace tcw;
+	using Vec = std::vector<mpreal>;
+	std::cout.precision(30);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("ZETA3_TEPW_C1_THREADS", 10));
+	digits = (int)envInt("ZETA3_TEPW_C1_DIGITS", digits);
+	const long from = envInt("ZETA3_TEPW_C1_FROM", 0), to = envInt("ZETA3_TEPW_C1_TO", -1);
+	const bool countOnly = envInt("ZETA3_TEPW_C1_COUNT_ONLY", 0) != 0, noVal = envInt("ZETA3_TEPW_C1_NOVAL", 0) != 0;
+	const auto savedPrec = mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	std::cout << "OUTPUT FILE (redirect stdout): results/zeta3_transc_exponent_wide_C1_" << digits << "digits.txt" << std::endl;
+
+	std::vector<Gen> W;
+	W.push_back({ 0, 0, 0, "pi" }); W.push_back({ 1, 0, 0, "e" }); W.push_back({ 2, 0, 0, "g" }); W.push_back({ 3, 0, 0, "G" });
+	const int primes[25] = { 2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97 };
+	for (int p : primes) W.push_back({ 4, p, 0, "log" + std::to_string(p) });
+	for (int N = 3; N <= 99; ++N) W.push_back({ 5, 1, N, "Gam(1/" + std::to_string(N) + ")" });
+	const int NG = (int)W.size();
+	auto findGen = [&](const std::string& n) { for (int i = 0; i < NG; ++i) if (W[i].name == n) return i; throw std::runtime_error("no gen " + n); };
+
+	struct CJob { std::string name, expect; int x, w; int dg; std::function<void(mpreal& z3, mpreal& w, const mpreal& xv)> plant; };
+	std::vector<std::string> baseLab = { "lz3", "1(loge)", "lpi" };
+	for (int p : primes) baseLab.push_back("l" + std::to_string(p));
+	const int smallP[6] = { 2,3,5,7,11,13 };
+	// columns at d digits; mask (optional in/out) records which columns were kept after numeric dedup
+	auto build = [&](const CJob& J, int d, std::vector<char>* mask, std::vector<std::string>* labOut)
+	{
+		mpreal::set_default_prec(mpfr::digits2bits(d));
+		mpreal z3 = bbp::zetaVal(3);
+		mpreal xv = genValue(W[J.x]), wv = genValue(W[J.w]);
+		if (J.plant) J.plant(z3, wv, xv);
+		const mpreal pi = mpfr::const_pi(), lpi = mpfr::log(pi);
+		Vec v; std::vector<std::string> lab;
+		v.push_back(mpfr::log(z3)); lab.push_back("lz3");
+		v.push_back(mpreal(1)); lab.push_back("1(loge)");
+		v.push_back(lpi); lab.push_back("lpi");
+		for (int p : primes) { v.push_back(mpfr::log(mpreal(p))); lab.push_back("l" + std::to_string(p)); }
+		v.push_back(wv); lab.push_back("w");
+		v.push_back(wv * lpi); lab.push_back("w*lpi");
+		for (int p : smallP) { v.push_back(wv * mpfr::log(mpreal(p))); lab.push_back("w*l" + std::to_string(p)); }
+		v.push_back(wv * mpfr::log(xv)); lab.push_back("w*lx");
+		if (mask && mask->empty())
+		{
+			const mpreal tol = mpfr::pow(mpreal(10), -0.5 * d);
+			mask->assign(v.size(), 1);
+			for (size_t i = 0; i < v.size(); ++i)
+				for (size_t j = 0; j < i; ++j)
+					if ((*mask)[j] && mpfr::abs(v[i] - v[j]) < tol * std::max(mpreal(1), mpfr::abs(v[i]))) { (*mask)[i] = 0; break; }
+		}
+		Vec o; std::vector<std::string> ol;
+		for (size_t i = 0; i < v.size(); ++i) if (!mask || (*mask)[i]) { o.push_back(v[i]); ol.push_back(lab[i]); }
+		if (labOut) *labOut = ol;
+		return o;
+	};
+	std::vector<CJob> jobs;
+	for (int x = 0; x < NG; ++x) for (int w = 0; w < NG; ++w)
+	{ CJob J; J.x = x; J.w = w; J.dg = digits; J.name = "x=" + W[x].name + " w=" + W[w].name; J.expect = ""; jobs.push_back(J); }
+	std::cout << "C1: z3 (a x)^(b w) = q e^r pi^s; x,w over PRIMARY minus nothing (" << NG << " gens: pi,e,g,G,log p,Gam(1/N)); jobs " << jobs.size() << "; n <= 37; digits " << digits << "; detection ~10^" << 0.8 * digits / 37 << std::endl;
+	std::vector<CJob> run;
+	{
+		std::vector<CJob> sel;
+		for (size_t k = 0; k < jobs.size(); ++k) if ((long)k >= from && (to < 0 || (long)k < to)) sel.push_back(jobs[k]);
+		std::cout << "THIS RUN: " << sel.size() << " jobs" << std::endl;
+		if (countOnly) { std::cout << "COUNT_ONLY: done" << std::endl; return; }
+		if (!noVal)
+		{
+			{	CJob J; J.expect = "found"; J.x = findGen("Gam(1/17)"); J.w = findGen("log89"); J.dg = digits;
+				J.name = "V1 planted z3' = (35/11) e^(1/3) pi^(2/3) (3 Gam(1/17))^(29/97 log89), x=Gam(1/17) w=log89 a=3 b=-29/97";
+				J.plant = [](mpreal& z3, mpreal& w, const mpreal& xv) { z3 = mpreal(35) / 11 * mpfr::exp(mpreal(1) / 3) * mpfr::pow(mpfr::const_pi(), mpreal(2) / 3) * mpfr::pow(3 * xv, mpreal(29) / 97 * w); }; run.push_back(J); }
+			{	CJob J; J.expect = "found"; J.x = findGen("pi"); J.w = findGen("Gam(1/5)"); J.dg = digits;
+				J.name = "V2 planted z3' = (7/10) pi^(-3/2) (2/3 pi)^(-(5/4) Gam(1/5)), x=pi w=Gam(1/5) a=2/3 b=5/4";
+				J.plant = [](mpreal& z3, mpreal& w, const mpreal& xv) { z3 = mpreal(7) / 10 * mpfr::pow(mpfr::const_pi(), -mpreal(3) / 2) * mpfr::pow(mpreal(2) / 3 * xv, -mpreal(5) / 4 * w); }; run.push_back(J); }
+			{	CJob J; J.expect = "trivial"; J.x = findGen("g"); J.w = findGen("G"); J.dg = digits;
+				J.name = "V3 trivial: synthetic w = log6 duplicates log2+log3 (real zeta3)";
+				J.plant = [](mpreal&, mpreal& w, const mpreal&) { w = mpfr::log(mpreal(6)); }; run.push_back(J); }
+		}
+		for (auto& J : sel) run.push_back(J);
+	}
+	std::mutex mtx; std::atomic<size_t> next{ 0 };
+	int nReal = 0, nSpur = 0, nTriv = 0, nNone = 0, vFail = 0;
+	mpreal minNb; bool haveMin = false; std::string minJob;
+	auto runJob = [&](const CJob& J)
+	{
+		const auto t0 = std::chrono::steady_clock::now();
+		const bool isVal = !J.expect.empty();
+		try
+		{
+			std::vector<char> mask; std::vector<std::string> L;
+			Vec v = build(J, J.dg, &mask, &L);
+			mpreal::set_default_prec(mpfr::digits2bits(J.dg));
+			const PslqResult r = pslq(v);
+			const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+			if (r.status == PslqResult::Status::Found)
+			{
+				const bool zeroZ = r.relation[0] == 0;
+				const int d2 = std::min(2 * J.dg, 9500);
+				Vec w2 = build(J, d2, &mask, nullptr);
+				mpreal::set_default_prec(mpfr::digits2bits(d2));
+				mpreal s = 0; for (size_t i = 0; i < w2.size(); ++i) s += r.relation[i] * w2[i];
+				const bool verified = mpfr::abs(s) < mpfr::pow(mpreal(10), -0.9 * d2);
+				std::string rs;
+				for (size_t i = 0; i < r.relation.size(); ++i) { const std::string c = r.relation[i].toString("%.0Rf"); if (c == "0" || c == "-0") continue; rs += (rs.empty() ? "" : " + ") + c + "*" + L[i]; }
+				const std::string tag = zeroZ ? (verified ? "TRIVIAL" : "TRIVIAL-UNVERIFIED") : (verified ? "FOUND [REAL]" : "FOUND [SPURIOUS]");
+				std::lock_guard<std::mutex> lk(mtx);
+				if (isVal) { if (!((J.expect == "found" && !zeroZ && verified) || (J.expect == "trivial" && zeroZ && verified))) ++vFail; }
+				else if (zeroZ) ++nTriv; else (verified ? nReal : nSpur) += 1;
+				std::cout << (isVal ? "VALIDATION " : "") << tag << " [" << J.name << "] n=" << v.size() << " [" << secs << " s]: " << rs << " = 0" << std::endl;
+			}
+			else
+			{
+				std::lock_guard<std::mutex> lk(mtx);
+				if (isVal) ++vFail; else
+				{
+					++nNone;
+					if (!haveMin || r.normBound < minNb) { minNb = r.normBound; haveMin = true; minJob = J.name; }
+				}
+				std::cout << (isVal ? "VALIDATION FAIL " : "") << "NONE [" << J.name << "] n=" << v.size() << " digits=" << J.dg << " normBound=" << r.normBound.toString("%.3Re") << " [" << secs << " s]" << std::endl;
+			}
+		}
+		catch (const std::exception& e) { std::lock_guard<std::mutex> lk(mtx); ++vFail; std::cout << "ERROR [" << J.name << "]: " << e.what() << std::endl; }
+	};
+	size_t nv = 0; for (auto& J : run) if (!J.expect.empty()) ++nv;
+	{
+		std::vector<std::thread> th;
+		for (size_t i = 0; i < nv; ++i) th.emplace_back([&, i]() { runJob(run[i]); });
+		for (auto& t : th) t.join();
+	}
+	if (nv && vFail) { std::cout << "VALIDATION FAILED (" << vFail << "); aborting before production" << std::endl; mpreal::set_default_prec(savedPrec); return; }
+	if (nv) std::cout << "VALIDATION: all " << nv << " passed" << std::endl;
+	next = nv;
+	{
+		std::vector<std::thread> th;
+		for (unsigned t = 0; t < nThreads; ++t) th.emplace_back([&]() { for (size_t kk; (kk = next++) < run.size();) runJob(run[kk]); });
+		for (auto& t : th) t.join();
+	}
+	if (haveMin) std::cout << "\n===== min normBound (NONE jobs): " << minNb.toString("%.3Re") << " at [" << minJob << "] =====" << std::endl;
+	std::cout << "===== SUMMARY: validation failures/errors " << vFail << ", REAL " << nReal << ", spurious " << nSpur << ", TRIVIAL " << nTriv << ", none " << nNone << ", total elapsed " << elapsed() << " s =====" << std::endl;
 	mpreal::set_default_prec(savedPrec);
 }

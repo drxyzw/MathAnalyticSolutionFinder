@@ -1,0 +1,54 @@
+
+=== Step 1: transcription checks of Thm 24 ===
+[PASS] 1a: s_k(p0) == -a_n Q(n)/(1024 n^5) exactly (mpq), k=0..30 
+[PASS] 1c: sum s_k(p0) == 7/4 zeta(3) at 300 digits (log10|diff| = -318.4)
+[PASS] 1b-i: Sum s_k invariant under all 24 permutations of (b,c,d,e) at (2;1/3,1/5,1/7,1/9) (sum=2.0000697493733223486; max log10|diff| over 24 perms = -108.2; conv 400->500 terms: -104.5)
+[PASS] 1b-ii: Sum s_k == Omega (direct series + Richardson, N=2.5e5..1e6) (direct Omega=2.0000697493733223486, log10|diff|=-63.7)
+[PASS] 1b-iii: Thm 5 transform: Omega == (a-c)/(1+2a-b-c-d-e) Omega(transformed) (log10|diff|=-31.2)
+
+=== Steps 2,3: exact identities at p0 (dual numbers over mpq, direction d) ===
+   Degree bound for step 2: mu = T1+T2+T3, each a rational function of k; over the common denominator D(k) = prod of the
+   5 distinct linear factors {w+k, (1+a-b)+3k, (d+e-a)+k, (1+a-c)+2k, (2+a-b)+3k}: mu = N/D, deg N <= 6, deg D <= 5.
+   d/dd mu = N'/D - N D'/D^2 form, N',D' (d-derivatives of coefficients) have the same degree bounds.
+   Identity  (dmu) * (2n-1) Q(n) == 4n(32n-5) * mu  (n=k+1)  after multiplying by D^2:
+     (N'D - N D') (2k+1) Q(k+1)  [deg <= 11+1+2 = 14]   ==   4(k+1)(32k+27) N D [deg <= 2+6+5 = 13]
+   so the difference is a polynomial in k of degree <= 14; it has >= 81 distinct integer roots (k=0..80, D(k)!=0 there,
+   otherwise mpq division would abort) > 15 needed  =>  identity holds for ALL k (as a rational-function identity, valid wherever D!=0).
+[PASS] 2: dlog(mu)/dd == 4n(32n-5)/((2n-1)Q(n)), k=0..80 exact (81 points > degree bound 15) 
+[PASS] 3: dlog(Pochhammer part)/dd == 3H_{2k}-2H_k+2/(2k+1)-2, k=0..80 exact 
+[PASS] 2+3 combined: dlog s_k/dd = 4n(32n-5)/((2n-1)Q)+3H_{2k}-2H_k+2/(2k+1)-2 
+   (Pochhammer part is a product of Pochhammers whose d-log-derivative is a finite sum of 1/(x+j): identity exact for all k by the
+    telescoping computation: H_{2k} - H_k + sum_{j<k}2/(2j+3) = 3H_{2k}-2H_k+2/(2k+1)-2, half-integer sums from (d+e-a)_k and (1+2a-b-c-d-e)_k cancel.)
+
+=== Step 4: numerics at 1000 digits ===
+   terms used: 4443, 0.6s
+[PASS] 4a: Sum s_k(p0) (dual value part) == 7/4 zeta3, 1000 digits (log10|diff| = -1011.4)
+[PASS] 4i: d/dd Omega via termwise Thm 24 derivative == pi^4/16 - 7/2 zeta3 at p0 (log10|diff| = -1010.5)
+   value dOmega/dd = 1.880869028566572328378437227753994485431
+[PASS] 4i': central finite difference (delta=1e-250) of Sum s_k agrees with dual-number derivative (log10|FD - dual| = -499.1, FD error ~ delta^2 = 1e-500)
+[PASS] 4ii: S1 (series as stated) == -64 pi^4, 1000 digits (log10|diff| = -1005.6)
+[PASS] 4iii: -S1/1024 - 2*(7/4 zeta3) == termwise derivative (so dOmega/dd = pi^4/16 - 7/2 zeta3) (log10|diff| = -1008.6)
+   Note: Thm 5 at p0 maps p0 to a permutation of itself with a'=3/2, so the transformed direct series decays only like k^-4 with log k terms in the d-derivative;
+   Richardson not applicable -> d-derivative check via Thm 5 skipped. Thm 5 itself verified numerically at a generic point in step 1b-iii.
+
+=== Step 5: Hou-Sun (1.27) validation at base point q0=(3/2;1,1/2,1,1) ===
+[PASS] 5a: Hou-Sun (1.27) series == -8 pi^4, 600 digits (log10|diff| = -605.5)
+[PASS] 5b: Sum s_k(q0) == 7/4 zeta3 (log10|diff|=-611.7)
+   d/da Omega(q0) = -1.98518027285725148680571 ; vs pi^4/16-7/2 z3: log10|diff|=0.6 ; PSLQ{val,pi^4,z3,1}: none (normBound 1.02e+124)
+     ext PSLQ{val,pi^4,z3,z3 l2,pi^2 l2^2,l2^4,Li4(1/2),pi^2,pi^2 l2,l2,1}: 720 143 -8820 0 240 -240 -5760 0 0 0 0 
+   d/db Omega(q0) = 1.880869028566572328378437 ; vs pi^4/16-7/2 z3: log10|diff|=-610.5 ; PSLQ{val,pi^4,z3,1}: 16 -1 56 0 
+   d/dc Omega(q0) = 2.43064137678268682894792 ; vs pi^4/16-7/2 z3: log10|diff|=-0.3 ; PSLQ{val,pi^4,z3,1}: none (normBound 1.05e+124)
+     ext PSLQ{val,pi^4,z3,z3 l2,pi^2 l2^2,l2^4,Li4(1/2),pi^2,pi^2 l2,l2,1}: -720 53 -1260 0 240 -240 -5760 0 0 0 0 
+   d/dd Omega(q0) = 1.880869028566572328378437 ; vs pi^4/16-7/2 z3: log10|diff|=-610.6 ; PSLQ{val,pi^4,z3,1}: 16 -1 56 0 
+   d/de Omega(q0) = 1.880869028566572328378437 ; vs pi^4/16-7/2 z3: log10|diff|=-610.6 ; PSLQ{val,pi^4,z3,1}: 16 -1 56 0 
+   (by symmetry of Omega, directions b,d,e at q0 (slot value 1) must all equal d/dd Omega(p0) = pi^4/16-7/2 z3; direction c (slot 1/2) is a new constant.)
+
+=== Step 6: zeta(5) forms Z1, Z2 ===
+[PASS] 6-Z1: sum (-4096)^n[(172n^2-75n+9)(3H2_{2n-1}-2H2_{n-1}) + (44n^2+n-7)/(2n-1)^2]/(n^5 C..) == -7936 zeta5 (300 digits; total=-8229.05866481778; log10|total - (-7936)zeta5| = -308.5)
+[PASS] 6-Z2: sum (-1024)^n[(483n^2-245n+30)(3H2_{2n-1}-5H2_{n-1}) + (247n^2-97n-2)/(2n-1)^2]/(n^5 C..) == -3968 zeta5 (300 digits; total=-4114.52933240889; log10|total - (-3968)zeta5| = -309.5)
+   [300 digits: 0.1s]
+[PASS] 6-Z1: sum (-4096)^n[(172n^2-75n+9)(3H2_{2n-1}-2H2_{n-1}) + (44n^2+n-7)/(2n-1)^2]/(n^5 C..) == -7936 zeta5 (1500 digits; total=-8229.05866481778; log10|total - (-7936)zeta5| = -1508.5)
+[PASS] 6-Z2: sum (-1024)^n[(483n^2-245n+30)(3H2_{2n-1}-5H2_{n-1}) + (247n^2-97n-2)/(2n-1)^2]/(n^5 C..) == -3968 zeta5 (1500 digits; total=-4114.52933240889; log10|total - (-3968)zeta5| = -1509.5)
+   [1500 digits: 7.1s]
+
+TOTAL FAILS: 0

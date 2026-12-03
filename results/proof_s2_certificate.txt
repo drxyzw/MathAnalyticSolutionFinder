@@ -1,0 +1,54 @@
+WZ certificates for F0(n,k) = (-4)^n (2k+3n+3/2) G(n+1)^3 G(2n+1) G(2k+n+1) G(k+2n+1)^2 / [G(n+1/2)^2 G(k+n+3/2)^2 G(2k+5n+3)]
+(G = Gamma).  G0(n,k) = R0(n,k) F0(n,k),  Gamma(n,k) = F0(n,k) (R1(n,k) + R0(n,k) Lambda(n,k)),
+Lambda(n,k) = log4 + psi(k+2n+1) + psi(k+n+3/2) - 2 psi(n+1).
+R0 = P0(n,k)/D(n,k),  R1 = P1(n,k)/D(n,k),  D(n,k) = (4k+6n+3)(2k+5n+3)(2k+5n+4)(2k+5n+5)(2n+1)^2.
+P0 numerator P(n,k) = sum c_ij n^i k^j, nonzero coefficients:
+  n^0 k^0 : 268
+  n^0 k^1 : 946
+  n^0 k^2 : 1264
+  n^0 k^3 : 816
+  n^0 k^4 : 256
+  n^0 k^5 : 32
+  n^1 k^0 : 2597
+  n^1 k^1 : 7616
+  n^1 k^2 : 8176
+  n^1 k^3 : 4016
+  n^1 k^4 : 880
+  n^1 k^5 : 64
+  n^2 k^0 : 10354
+  n^2 k^1 : 24194
+  n^2 k^2 : 19528
+  n^2 k^3 : 6472
+  n^2 k^4 : 736
+  n^3 k^0 : 21719
+  n^3 k^1 : 37864
+  n^3 k^2 : 20380
+  n^3 k^3 : 3408
+  n^4 k^0 : 25258
+  n^4 k^1 : 29160
+  n^4 k^2 : 7832
+  n^5 k^0 : 15428
+  n^5 k^1 : 8832
+  n^6 k^0 : 3864
+P1 numerator P(n,k) = sum c_ij n^i k^j, nonzero coefficients:
+  n^0 k^0 : 232
+  n^0 k^1 : 1056
+  n^0 k^2 : 1736
+  n^0 k^3 : 1328
+  n^0 k^4 : 480
+  n^0 k^5 : 64
+  n^1 k^0 : 1668
+  n^1 k^1 : 6140
+  n^1 k^2 : 7528
+  n^1 k^3 : 3792
+  n^1 k^4 : 672
+  n^2 k^0 : 4672
+  n^2 k^1 : 13056
+  n^2 k^2 : 10600
+  n^2 k^3 : 2640
+  n^3 k^0 : 6372
+  n^3 k^1 : 12028
+  n^3 k^2 : 4856
+  n^4 k^0 : 4240
+  n^4 k^1 : 4056
+  n^5 k^0 : 1104

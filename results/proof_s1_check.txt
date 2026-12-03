@@ -52,3 +52,49 @@
    [1500 digits: 7.1s]
 
 TOTAL FAILS: 0
+
+=== Z1 proof: second derivatives L = d_d^2 - d_d d_e of Thm 24 at p0 ===
+[PASS] 7a: Delta = dlog s/dd - dlog s/de == 0 at p0, k=0..89 exact (so first-order H terms drop out of L s/s) 
+   candidate denominator (2n-1)^2: numerator polynomial degree 9999
+   candidate denominator (2n-1)^2 Q: numerator polynomial degree 4
+   candidate denominator (2n-1)^2 Q^2: numerator polynomial degree 6
+   candidate denominator (2n-1)^3 Q^2: numerator polynomial degree 7
+   candidate denominator (2n-1)^4 Q^2: numerator polynomial degree 8
+   best: R(n) = [-2752*n^4 +3952*n^3 -1988*n^2 +445*n^1 -43*n^0 ] / (2n-1)^2 Q
+   => Q(n) R(n) = P4(n)/(2n-1)^2 with P4 = -2752n^4+3952n^3-1988n^2+445n-43 = (2n-1)^2(-4 Q(n)) + (44n^2+n-7)  [polynomial division]
+[PASS] 7b: L s_k / s_k == 3H2_{2n-1}-2H2_{n-1} - 4 + (44n^2+n-7)/((2n-1)^2 Q(n)), k=0..89 exact 
+[PASS] 7b-P: Pochhammer part (log P)_dd-(log P)_de == 3H2_{2n-1}-2H2_{n-1} - 4 + 1/(2n-1)^2, k=0..89 exact 
+[PASS] 7b-M: mu part L mu/mu == (44n^2+n-7)/((2n-1)^2 Q) - 1/(2n-1)^2, k=0..89 exact 
+   Degree bound: mu = N/D with D = (w+k)(1+a-b+3k)(d+e-a+k)(1+a-c+2k)(2+a-b+3k), deg D=5, deg N<=6 (k-polynomials, coefficients
+   polynomial in the parameters). L mu = M/D^3 with deg M <= 6+10 = 16, so L mu / mu = M/(N D^2). The claimed identity
+   M (2n-1)^2 Q == N D^2 [(44n^2+n-7) - Q]  is a polynomial identity of degree <= 16+2+2 = 20 (RHS: 6+10+4 = 20) in k; verified at 90 > 21 points => holds for all k.
+   The Pochhammer part is exact for all k by the telescoping argument (see below).
+   Pochhammer part by hand: d,e enter P only through (d)_{2k},(ab-d)_k,(1+a-d)_k,(d+e-a)_k,(w)_k and the e-analogues. First order: d- and e- log derivatives
+   coincide at p0 (both = H_{2k}-H_k+sum 1/(j+3/2), as the (d+e-a)_k and (w)_k terms cancel). Second order, d_dd - d_de of log P: only factors with
+   dx/dd != dx/de contribute: -H2_{2k} (from (d)_{2k}), -H2_k (from (ab-d)_k), +sum 1/(j+3/2)^2 (from (1+a-d)_k); the (d+e-a)_k and (w)_k terms cancel
+   (dd=de there). With sum_{j<k}1/(j+3/2)^2 = 4H2_{2k+1}-H2_k-4:  total = 3H2_{2k+1}-2H2_k-4+1/(2k+1)^2.
+
+   -- Omega side: Thm 5 map. Take slot c=1/2 (Omega symmetric in b..e): p=(3/2; b=1, c=1/2, d=1+x, e=1+y).
+      prefactor (a-c)/(1+2a-b-c-d-e) = 1/(1/2-u), u=x+y;  transformed point (a';b',c',d',e') = (1+2a-b-d-e; 1+a-d-e, 1+a-b-e, 1+a-b-d, c) = (1-u; 1/2-u, 1/2-y, 1/2-x, 1/2)
+      at x=y=0 this is (1;1/2,1/2,1/2,1/2): term (1+2k)/(2k+1)^4 = (2k+1)^{-3}, so Omega(p0) = 2 t(3) = 7/4 zeta3. [checked by 1c]
+      Using (al)_k/(al+1)_k = al/(al+k), with m=k+1/2, the k-th term of the transformed series times the prefactor is
+      F_k(x,y) = (2m-u)(1-2x)(1-2y) / (8 m (m-x)(m-y)(m-u)).
+      Expanding with q=1/m: F_k = (1/(4m^3)) exp(lam(x+y)+mu(x^2+y^2)+nu xy)*..., lam=3q/2-2, mu=7q^2/8-2, nu=3q^2/4  => coeff(x^2)=2q^2-3q, coeff(xy)=3q^2-6q+4,
+      L F_k = 2 coeff(x^2) - coeff(xy) = (1/(4m^3))(q^2-4) = 1/(4m^5) - 1/m^3.  Sum over k: sum m^-5 = 32 t(5), sum m^-3 = 8 t(3):
+      L Omega(p0) = 8 t(5) - 8 t(3) = 8*(31/32) zeta5 - 8*(7/8) zeta3 = (31/4) zeta5 - 7 zeta3.
+[PASS] 7e: exact per-term check: L[(prefactor) * k-th term of Thm-5-transformed series] == 1/(4m^5) - 1/m^3, m=k+1/2, k=0..12 (Pochhammer products, not the simplified form) 
+[PASS] 7e': Thm 5 map at (3/2;1,1/2,1+1/100,1+1/70): Thm24 sum == prefactor * direct Omega(transformed) (~20+ digits, limited by Richardson) (log10|diff|=-23.3)
+   [1000-digit sums: 4475 terms, 1.4s]
+[PASS] 7d-0: Sum s_k(p0) == 7/4 zeta3 (Ty class value part), 1000 digits (log10|diff|=-1018.7)
+[PASS] 7d-1: d_d Omega (Ty first-order) == pi^4/16 - 7/2 zeta3, and d_e Omega equal by symmetry (log10|diff|=-1017.8)
+[PASS] 7d-2: L Omega(p0) via termwise second-order Thm 24 == (31/4) zeta5 - 7 zeta3, 1000 digits (L Omega = -0.378208219756043068730084610538; log10|diff|=-1018.3)
+[PASS] 7d-3: sum s_k E(n) (closed form E, s_k exact value part) == L Omega termwise, 1000 digits (log10|diff|=-1028.0)
+[PASS] 7d-4: Z1 series == -7936 zeta5, 1000 digits (Z1 sum = -8229.0586648177837354; log10|Z1 + 7936 zeta5|=-1015.5)
+[PASS] 7d-5: rearrangement  L Omega == -Z1/1024 - 4*(7/4 zeta3)  with Z1 the series above, 1000 digits (log10|diff|=-1018.1)
+
+   PROOF OF Z1 (assuming Chu-Zhang Thm 24 and Thm 5): s_k(p0) = -a_n Q(n)/(1024 n^5), a_n=(-4096)^n/(C(2n,n)^2 C(3n,n)^2 C(4n,n)), n=k+1.
+   L s_k = s_k E(n), E = 3H2_{2n-1}-2H2_{n-1} - 4 + (44n^2+n-7)/((2n-1)^2 Q(n)).  Since s_k = -a_n Q/(1024 n^5):
+   L s_k = -(1/1024) z_n + (-4) s_k with z_n the Z1 summand.  Summing: L Omega(p0) = -Z/1024 - 4*(7/4)zeta3 = -Z/1024 - 7 zeta3.
+   With L Omega(p0) = (31/4) zeta5 - 7 zeta3 (Omega side): Z = -1024*(31/4) zeta5 = -7936 zeta5.  QED (term-by-term differentiation of the uniformly convergent series is justified: analytic in parameters near p0).
+
+TOTAL FAILS: 0

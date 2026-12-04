@@ -56,4 +56,25 @@ K=1000  sum_{n<60} |f(n,K)| = 5.23e-07
   (2) K->infinity: Gamma(n,K) = F0(n,K)(R1+R0 Lambda)(n,K); R0,R1 have bounded degree with common denominator, so |R0|,|R1| = O(1) as K->inf, |Lambda| = O(log K), F0(n,K) = O(K^-2)
   with n-dependence geometric (as above), so sum_n |Gamma(n,K)| = O(K^-2 log K) -> 0 (observed ~K^-2: 5e-5 at K=100, 5e-7 at K=1000).
   This is the Au Prop 2.1 style argument; it is a standard-bounds sketch (Stirling), not a formalized epsilon-proof of uniformity; numerical evidence is in the table above.
+
+== Z2 proof: second-order operator L = d_d^2 - d_d d_e via Y-pair (see derivation in comments of prove_s2.cpp)
+solve (*) with unknown xi_n (n=0..12) and S=P/D, deg<=9: eq 169, rank 113 (= unknowns 113 => unique), solved=1
+[PASS] Z2 step A: (*) solvable with rational S over the same denominator D 
+[PASS] Z2 step B: xi(n) = 8/(2n+1)^2 for n=0..12 (determined uniquely by solvability) 
+S = P_S/D: total degree of P_S = 4 (eq 169, rank 100)
+[PASS] Z2 step C: S solved with xi = 8/(2n+1)^2 fixed 
+[PASS] Z2 step D: (*) holds as exact rational-function identity (E*Cden2 polynomial, Cden2 degree 17, degree bound <= 18 per variable; grid 23x23)
+[PASS] Z2 acceptance: Y(n,0) = 3H2_{2n} - 5H2_n + 4/(2n+1)^2 - 4 (harmonic part 3H2-5H2 emerges), n<40 
+[PASS] Z2 acceptance: (483N^2-245N+30)[S/R0](N-1,0) + (483N^2-245N+30)/(2N-1)^2 = (247N^2-97N-2)/(2N-1)^2, N=1..40 (degree <= 8) 
+|Z2 + 3968 zeta5| = 1.083e-516 ; |sum_n Gamma2(n,0)/F0(0,0) - kappa'(Z2 - 4 base)| = 4.627e-520
+[PASS] Z2 = -3968 zeta(5) at 500 digits 
+[PASS] sum_n Gamma2(n,0) assembled from S,R0,Y equals kappa'(-3968 zeta5 + 3584 zeta3) at 500 digits 
+sum_k f(0,k)Y(0,k) = -0.25213881317069537915338974035875676 (J-2 diff 3.15e-39) ; (2/3)(31 zeta5/4 - 7 zeta3) = -0.25213881317069537915338974035875676
+[PASS] Z2 LHS: sum_k F0(0,k)Y(0,k) = (2/pi^2) L Omega(p0), L Omega = 31 zeta5/4 - 7 zeta3 (numerical, ~40 digits) 
+[PASS] Z2 algebra: kappa'(Z2 - 4 base) = (2/3)(31 zeta5/4 - 7 zeta3) (kappa'=-1/768) 
+  Analytic chain: sum_k Phi(0,k) = (3/pi^2) sum_k f Y = (2/pi^2)[d_d^2 Omega - d_d d_e Omega](p0) = (2/pi^2)(31 zeta5/4 - 7 zeta3)  [S1 step 7]
+  = sum_n Gamma(n,0) = F0(0,0) kappa' [Z2 - 4*base] (rational part (247N^2-97N-2)/(2N-1)^2 verified exactly above)
+  => Z2 = 4*base - 512*(31 zeta5/4 - 7 zeta3) = -3584 zeta3 - 3968 zeta5 + 3584 zeta3 = -3968 zeta5, using base = -896 zeta3 (Au Ex. IX).
+  Boundary limits: same argument as S2; additionally Y(n,k) = O(1) uniformly (bounded psi' differences, Y(n,0) -> -2 zeta(2) - 4 as n->inf), so no extra log factor is needed here;
+  Phi(N,k) = F0(N,k) Y(N,k) is geometric in N and O(k^-2) in k, Gamma(n,K) = F0(n,K)(S+R0 Y)(n,K) with S,R0 bounded (same denominator D) is O(K^-2).
 == Summary: 0 FAIL

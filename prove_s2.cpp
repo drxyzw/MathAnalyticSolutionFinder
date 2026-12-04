@@ -187,6 +187,36 @@ static void writeCert(const char* fn, const Rat2& R0, const Rat2& R1) {
     fclose(fp);
 }
 
+
+// ======================= Z2 section =======================
+static Q dnB_(const Q& n, const Q& k) {   // B(n+1,k)-B(n,k), B = psi'(k+2n+1)-psi'(k+n+3/2)+4psi'(n+1)-2psi'(n+1/2)
+    Q a = k+2*n+1, b = k+2*n+2, c = k+n+Q(3,2), d = n+1, e = n+Q(1,2);
+    return -1/(a*a) - 1/(b*b) + 1/(c*c) - 4/(d*d) + 2/(e*e);
+}
+static Q dkB_(const Q& n, const Q& k) { Q a = k+2*n+1, c = k+n+Q(3,2); return -1/(a*a) + 1/(c*c); }
+
+// solve rk S(k+1) - S(k) + rn xi_n = rn dnB - rk R0(k+1) dkB, unknown S=P/D and xi_n (n=0..nMax)
+static bool solveXi(int Ni, int Nj, Fn2 D, const Rat2& R0, int nMax, int kMax, Rat2& S, vector<Q>& xi, int& rank, int& nEq) {
+    int nu = (Ni+1)*(Nj+1), nc = nu + nMax + 1;
+    vector<vector<Q>> A; vector<Q> b;
+    for (int n = 0; n <= nMax; n++) for (int k = 0; k <= kMax; k++) {
+        Q qn = n, qk = k, rk = rk_(qn,qk), rn = rn_(qn,qk);
+        Q d0 = D(qn,qk), d1 = D(qn,qk+1);
+        vector<Q> row(nc);
+        for (int i = 0; i <= Ni; i++) for (int j = 0; j <= Nj; j++)
+            row[i*(Nj+1)+j] = rk*ipow(qn,i)*ipow(qk+1,j)/d1 - ipow(qn,i)*ipow(qk,j)/d0;
+        row[nu+n] = rn;
+        A.push_back(row);
+        b.push_back(rn*dnB_(qn,qk) - rk*R0(qn,qk+1)*dkB_(qn,qk));
+    }
+    nEq = A.size();
+    vector<Q> x;
+    if (!solveQ(A, b, x, rank)) return false;
+    S.Ni = Ni; S.Nj = Nj; S.D = D; S.c.assign(x.begin(), x.begin()+nu);
+    xi.assign(x.begin()+nu, x.end());
+    return true;
+}
+
 int main(int argc, char** argv) {
     const char* certFile = "results/proof_s2_certificate.txt";
     bool full = true;
@@ -246,6 +276,25 @@ int main(int argc, char** argv) {
         verdict("Step (c1): rk R1(k+1) - R1 = rn dnLambda - rk R0(k+1) dkLambda as rational-function identity", id1, buf);
     }
 
+    if (getenv("Z2X")) {
+        int N2 = atoi(getenv("Z2X")), v = getenv("Z2V") ? atoi(getenv("Z2V")) : 0;
+        Fn2 D2 = [&](const Q& n, const Q& k) -> Q {
+            Q d = D0fn(n,k);
+            if (v & 1) d *= (2*k+2*n+3);
+            if (v & 2) d *= (2*k+2*n+3);
+            if (v & 4) d *= (n+1);
+            if (v & 8) d *= (n+1);
+            if (v & 16) d *= (k+2*n+1);
+            if (v & 32) d *= (k+2*n+2);
+            return d;
+        };
+        Rat2 S; vector<Q> xi; int rk2, ne2;
+        int nM = N2+3, kM = N2+3;
+        bool okx = solveXi(N2, N2, D2, R0, nM, kM, S, xi, rk2, ne2);
+        printf("Z2 explore N2=%d v=%d: eq %d rank %d solved=%d unknowns %d\n", N2, v, ne2, rk2, (int)okx, (N2+1)*(N2+1)+nM+1);
+        if (okx) { for (size_t n = 0; n < xi.size(); n++) printf(" xi_%zu = %s\n", n, xi[n].get_str().c_str()); printf("deg S %d\n", totalDegree(S)); }
+        return 0;
+    }
     // ---------------- Acceptance (a),(b) ----------------
     Q kappa = 0; bool aOK = true;
     for (int N = 1; N <= 20; N++) {
@@ -422,6 +471,119 @@ int main(int argc, char** argv) {
 "  (2) K->infinity: Gamma(n,K) = F0(n,K)(R1+R0 Lambda)(n,K); R0,R1 have bounded degree with common denominator, so |R0|,|R1| = O(1) as K->inf, |Lambda| = O(log K), F0(n,K) = O(K^-2)\n"
 "  with n-dependence geometric (as above), so sum_n |Gamma(n,K)| = O(K^-2 log K) -> 0 (observed ~K^-2: 5e-5 at K=100, 5e-7 at K=1000).\n"
 "  This is the Au Prop 2.1 style argument; it is a standard-bounds sketch (Stirling), not a formalized epsilon-proof of uniformity; numerical evidence is in the table above.\n");
+    }
+
+    // =================================== Z2 proof ===================================
+    {
+        printf("\n== Z2 proof: second-order operator L = d_d^2 - d_d d_e via Y-pair (see derivation in comments of prove_s2.cpp)\n");
+        // Derivation (formal): F_{delta,eps} = F0 exp((delta+eps)Lt + (delta^2+eps^2)B/2 + delta*eps*X(n)), Lt = Lambda-2, d,e symmetric slots.
+        // Coefficient of (2 delta^2 - delta eps) in F is F0*Y with Y = B~ - X, so Y(0,k) = B~(0,k) = d_d^2 log omega_k = sum_{j<k}[-1/(j+1)^2 + 1/(j+3/2)^2],
+        // dkY = dkB, dnY = dnB - xi(n), xi(n) = X(n+1)-X(n).  The pair Phi = F0 Y, Gamma = F0 (S + R0 Y) is a WZ pair iff
+        //   rk S(k+1) - S(k) = rn (dnB - xi) - rk R0(k+1) dkB.        (*)
+        // xi(n) is found as an unknown scalar per n in the linear solve, then identified.
+        int N2 = 9, nM = 12, kM = 12;
+        Rat2 S; vector<Q> xi; int rk2, ne2;
+        bool okx = solveXi(N2, N2, D0fn, R0, nM, kM, S, xi, rk2, ne2);
+        printf("solve (*) with unknown xi_n (n=0..%d) and S=P/D, deg<=%d: eq %d, rank %d (= unknowns %d => unique), solved=%d\n", nM, N2, ne2, rk2, (N2+1)*(N2+1)+nM+1, (int)okx);
+        verdict("Z2 step A: (*) solvable with rational S over the same denominator D", okx);
+        bool xiOK = okx;
+        if (okx) for (int n = 0; n <= nM; n++) if (xi[n] != Q(8, (2*n+1)*(2*n+1))) xiOK = false;
+        verdict("Z2 step B: xi(n) = 8/(2n+1)^2 for n=0..12 (determined uniquely by solvability)", xiOK);
+        if (!xiOK) return 1;
+        Fn2 xif = [](const Q& n, const Q& k) -> Q { return Q(8)/((2*n+1)*(2*n+1)); };
+        Fn2 rhsS = [&](const Q& n, const Q& k) -> Q { return rn_(n,k)*(dnB_(n,k) - xif(n,k)) - rk_(n,k)*R0(n,k+1)*dkB_(n,k); };
+        Rat2 S2; int rkS, neS;
+        bool okS = solveCert(N2, N2, D0fn, rhsS, 12, 12, S2, rkS, neS);
+        printf("S = P_S/D: total degree of P_S = %d (eq %d, rank %d)\n", totalDegree(S2), neS, rkS);
+        verdict("Z2 step C: S solved with xi = 8/(2n+1)^2 fixed", okS);
+        if (!okS) return 1;
+        {   FILE* fp = fopen(certFile, "a");
+            fprintf(fp, "\nZ2 certificate: Phi = F0*Y, Gamma = F0*(S + R0*Y), Y(0,k) = sum_{j<k}[-1/(j+1)^2+1/(j+3/2)^2], dkY = dkB, dnY = dnB - 8/(2n+1)^2,\n");
+            fprintf(fp, "B = psi'(k+2n+1) - psi'(k+n+3/2) + 4psi'(n+1) - 2psi'(n+1/2); S = P_S/D with the same D as R0,R1;\n");
+            printPoly(fp, S2, "P_S"); fclose(fp); }
+        // exact rational-function identity (*)
+        {
+            int dS = totalDegree(S2);
+            auto Cden2 = [](const Q& n, const Q& k) -> Q {
+                Q a = 4*k+6*n+3, b = 4*k+6*n+7, c = 2*k+2*n+3;
+                Q e3 = 2*k+5*n+3, e4 = 2*k+5*n+4, e5 = 2*k+5*n+5, e6 = 2*k+5*n+6, e7 = 2*k+5*n+7, f = (2*n+1)*(2*n+1);
+                return a*b*c*c*c*c*e3*e4*e5*e6*e7*f*f;
+            };
+            int bnd = std::max(dS + 9, 18);   // term degrees: rk S(k+1): dS+5+15-11; S: dS+15-6; rn*dnB: 18+15-20 etc (all <= 18)
+            int Gz = bnd + 4;
+            bool idz = true;
+            for (int n = 0; n <= Gz; n++) for (int k = 0; k <= Gz; k++) {
+                Q qn = n, qk = k;
+                Q E = rk_(qn,qk)*S2(qn,qk+1) - S2(qn,qk) - rhsS(qn,qk);
+                if (E*Cden2(qn,qk) != 0) idz = false;
+            }
+            char buf[200];
+            snprintf(buf, sizeof buf, "(E*Cden2 polynomial, Cden2 degree 17, degree bound <= %d per variable; grid %dx%d)", std::max(bnd, 17+0), Gz+1, Gz+1);
+            verdict("Z2 step D: (*) holds as exact rational-function identity", idz, buf);
+        }
+        // Y(n,0) closed form, harmonic acceptance
+        auto H2 = [](int m) { Q h = 0; for (int i = 1; i <= m; i++) h += Q(1, i*i); return h; };
+        bool yOK = true; { Q Y = 0; for (int n = 0; n < 40; n++) {
+            Q closed = 3*H2(2*n) - 5*H2(n) + Q(4, (2*n+1)*(2*n+1)) - 4;
+            if (Y != closed) yOK = false;
+            Y += dnB_(n,0) - Q(8, (2*n+1)*(2*n+1)); } }
+        verdict("Z2 acceptance: Y(n,0) = 3H2_{2n} - 5H2_n + 4/(2n+1)^2 - 4 (harmonic part 3H2-5H2 emerges), n<40", yOK);
+        bool rOK = true;
+        for (int N = 1; N <= 40; N++) {
+            Q cb = 483*N*N - 245*N + 30;
+            Q qn = cb*S2(N-1,0)/R0(N-1,0);
+            Q chk = qn*Q((2*N-1)*(2*N-1)) + cb - Q(247*N*N - 97*N - 2);
+            if (chk != 0) rOK = false;
+        }
+        verdict("Z2 acceptance: (483N^2-245N+30)[S/R0](N-1,0) + (483N^2-245N+30)/(2N-1)^2 = (247N^2-97N-2)/(2N-1)^2, N=1..40 (degree <= 8)", rOK);
+        // numerics 500 digits
+        mpreal::set_default_prec(mpfr::digits2bits(520));
+        mpreal Z2s = 0, Gs = 0, bs = 0;
+        {
+            Q fn = 1, Y = 0;
+            for (int N = 1; N <= 520; N++) {
+                int n = N-1;
+                Q cb = 483*N*N - 245*N + 30, a = aN(N), N5 = Q(mpz_class(N)*N*N*N*N);
+                Q t = a*(cb*(3*H2(2*N-1) - 5*H2(N-1)) + Q(247*N*N-97*N-2, (2*N-1)*(2*N-1)))/N5;
+                Z2s += toMp(t);
+                bs += toMp(a*cb/N5);
+                Gs += toMp(fn*(S2(n,0) + R0(n,0)*Y));
+                Y += dnB_(n,0) - Q(8, (2*n+1)*(2*n+1));
+                fn *= rn_(n,0);
+            }
+        }
+        mpreal z5 = mpfr::zeta(mpreal(5)), z3b = mpfr::zeta(mpreal(3)), kp = toMp(kappa);
+        mpreal dz = mpfr::abs(Z2s + 3968*z5);
+        mpreal dg = mpfr::abs(Gs - kp*(-3968*z5 + 3584*z3b));
+        printf("|Z2 + 3968 zeta5| = %s ; |sum_n Gamma2(n,0)/F0(0,0) - kappa'(Z2 - 4 base)| = %s\n", dz.toString("%.3Re").c_str(), dg.toString("%.3Re").c_str());
+        verdict("Z2 = -3968 zeta(5) at 500 digits", dz < mpfr::pow(mpreal(10), -480));
+        verdict("sum_n Gamma2(n,0) assembled from S,R0,Y equals kappa'(-3968 zeta5 + 3584 zeta3) at 500 digits", dg < mpfr::pow(mpreal(10), -480));
+        // left-hand side numerically (40 digits) and analytic value
+        mpreal::set_default_prec(mpfr::digits2bits(120));
+        {
+            int J = 10, N0 = 1500, Nmax = N0*(2*J+1);
+            vector<mpreal> pY(Nmax+1);
+            mpreal fk = 1, Yk = 0, s1 = 0;
+            for (int k = 0; k <= Nmax; k++) {
+                pY[k] = s1; s1 += fk*Yk;
+                mpreal K = k;
+                fk *= (2*K+mpreal(7)/2)*(2*K+1)*(2*K+2)*(K+1)*(K+1) / ((2*K+mpreal(3)/2)*(K+mpreal(3)/2)*(K+mpreal(3)/2)*(2*K+3)*(2*K+4));
+                Yk += -1/((K+1)*(K+1)) + 1/((K+mpreal(3)/2)*(K+mpreal(3)/2));
+            }
+            mpreal SY = richardsonLog(pY, J, N0), SY2 = richardsonLog(pY, J-2, N0);
+            mpreal z5c = mpfr::zeta(mpreal(5)), z3c = mpfr::zeta(mpreal(3));
+            mpreal expect = mpreal(31)/6*z5c - mpreal(14)/3*z3c;
+            printf("sum_k f(0,k)Y(0,k) = %s (J-2 diff %s) ; (2/3)(31 zeta5/4 - 7 zeta3) = %s\n", SY.toString(35).c_str(), mpfr::abs(SY-SY2).toString("%.2Re").c_str(), expect.toString(35).c_str());
+            verdict("Z2 LHS: sum_k F0(0,k)Y(0,k) = (2/pi^2) L Omega(p0), L Omega = 31 zeta5/4 - 7 zeta3 (numerical, ~40 digits)", mpfr::abs(SY-expect) < mpfr::pow(mpreal(10), -30));
+            // algebra: kappa'(-3968 zeta5 + 3584 zeta3) = (2/3) LOmega
+            mpreal alg = mpfr::abs(toMp(kappa)*(-3968*z5c + 3584*z3c) - expect);
+            verdict("Z2 algebra: kappa'(Z2 - 4 base) = (2/3)(31 zeta5/4 - 7 zeta3) (kappa'=-1/768)", alg < mpfr::pow(mpreal(10), -100));
+        }
+        printf("  Analytic chain: sum_k Phi(0,k) = (3/pi^2) sum_k f Y = (2/pi^2)[d_d^2 Omega - d_d d_e Omega](p0) = (2/pi^2)(31 zeta5/4 - 7 zeta3)  [S1 step 7]\n"
+               "  = sum_n Gamma(n,0) = F0(0,0) kappa' [Z2 - 4*base] (rational part (247N^2-97N-2)/(2N-1)^2 verified exactly above)\n"
+               "  => Z2 = 4*base - 512*(31 zeta5/4 - 7 zeta3) = -3584 zeta3 - 3968 zeta5 + 3584 zeta3 = -3968 zeta5, using base = -896 zeta3 (Au Ex. IX).\n"
+               "  Boundary limits: same argument as S2; additionally Y(n,k) = O(1) uniformly (bounded psi' differences, Y(n,0) -> -2 zeta(2) - 4 as n->inf), so no extra log factor is needed here;\n"
+               "  Phi(N,k) = F0(N,k) Y(N,k) is geometric in N and O(k^-2) in k, Gamma(n,K) = F0(n,K)(S+R0 Y)(n,K) with S,R0 bounded (same denominator D) is O(K^-2).\n");
     }
     printf("== Summary: %d FAIL\n", g_fail);
     return g_fail != 0;

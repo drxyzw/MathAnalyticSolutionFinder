@@ -52,3 +52,21 @@ P1 numerator P(n,k) = sum c_ij n^i k^j, nonzero coefficients:
   n^4 k^0 : 4240
   n^4 k^1 : 4056
   n^5 k^0 : 1104
+
+Z2 certificate: Phi = F0*Y, Gamma = F0*(S + R0*Y), Y(0,k) = sum_{j<k}[-1/(j+1)^2+1/(j+3/2)^2], dkY = dkB, dnY = dnB - 8/(2n+1)^2,
+B = psi'(k+2n+1) - psi'(k+n+3/2) + 4psi'(n+1) - 2psi'(n+1/2); S = P_S/D with the same D as R0,R1;
+P_S numerator P(n,k) = sum c_ij n^i k^j, nonzero coefficients:
+  n^0 k^0 : -120
+  n^0 k^1 : -376
+  n^0 k^2 : -320
+  n^0 k^3 : -96
+  n^1 k^0 : -684
+  n^1 k^1 : -1744
+  n^1 k^2 : -1104
+  n^1 k^3 : -192
+  n^2 k^0 : -1448
+  n^2 k^1 : -2664
+  n^2 k^2 : -928
+  n^3 k^0 : -1356
+  n^3 k^1 : -1360
+  n^4 k^0 : -472

@@ -19,7 +19,7 @@ static void verdict(const char* name, bool ok, const char* extra = "") {
 }
 
 // ---------- exact ratios of F0 (delta=0) ----------
-// F0(n,k) = (-4)^n (2k+3n+3/2) G(n+1)^2 G(2n+1) G(2k+n+1) G(k+2n+1)^2 G(n+1) / [G(n+1/2)^2 G(k+n+3/2)^2 G(2k+5n+3)]  (G = Gamma)
+// F0(n,k) = (-4)^n (2k+3n+3/2) G(n+1)^2 G(2n+1) G(2k+n+1) G(k+2n+1)^2 / [G(n+1/2)^2 G(k+n+3/2)^2 G(2k+5n+3)]  (G = Gamma)
 static Q rk_(const Q& n, const Q& k) {   // F0(n,k+1)/F0(n,k)
     Q num = (2*k+3*n+Q(7,2)) * (2*k+n+1)*(2*k+n+2) * (k+2*n+1)*(k+2*n+1);
     Q den = (2*k+3*n+Q(3,2)) * (k+n+Q(3,2))*(k+n+Q(3,2)) * (2*k+5*n+3)*(2*k+5*n+4);
@@ -179,7 +179,7 @@ static mpreal richardsonLog(const vector<mpreal>& partial /*partial[N] = sum_{k<
 
 static void writeCert(const char* fn, const Rat2& R0, const Rat2& R1) {
     FILE* fp = fopen(fn, "w");
-    fprintf(fp, "WZ certificates for F0(n,k) = (-4)^n (2k+3n+3/2) G(n+1)^3 G(2n+1) G(2k+n+1) G(k+2n+1)^2 / [G(n+1/2)^2 G(k+n+3/2)^2 G(2k+5n+3)]\n");
+    fprintf(fp, "WZ certificates for F0(n,k) = (-4)^n (2k+3n+3/2) G(n+1)^2 G(2n+1) G(2k+n+1) G(k+2n+1)^2 / [G(n+1/2)^2 G(k+n+3/2)^2 G(2k+5n+3)]\n");
     fprintf(fp, "(G = Gamma).  G0(n,k) = R0(n,k) F0(n,k),  Gamma(n,k) = F0(n,k) (R1(n,k) + R0(n,k) Lambda(n,k)),\n");
     fprintf(fp, "Lambda(n,k) = log4 + psi(k+2n+1) + psi(k+n+3/2) - 2 psi(n+1).\n");
     fprintf(fp, "R0 = P0(n,k)/D(n,k),  R1 = P1(n,k)/D(n,k),  D(n,k) = (4k+6n+3)(2k+5n+3)(2k+5n+4)(2k+5n+5)(2n+1)^2.\n");
@@ -463,14 +463,9 @@ int main(int argc, char** argv) {
         mpreal lhs = mpreal(2)/(p*p)*(2*(mpreal(7)/4*z3) + (mpfr::pow(p,4)/16 - mpreal(7)/2*z3));
         mpreal diff = mpfr::abs(lhs - p*p/8);
         verdict("(iii) algebra: (2/pi^2)[2*(7/4)zeta3 + pi^4/16 - (7/2)zeta3] = pi^2/8", diff < mpfr::pow(mpreal(10), -50));
-        printf("\n== Boundary limits (written argument; numerics above)\n"
-"  Set F0(N,k) as above. (1) N->infinity, uniformly in k: with k = xN, Stirling gives log|F0(N,k)| = N*phi(x) + O(log N), phi continuous on [0,inf], phi(x) -> const<0 as x->inf\n"
-"  (the (-4)^N 4^... prefactor against the Gamma ratios); numerically max_k|F0(N,k)|(1+|Lambda|) = 6e-6, 2e-11, 2e-22, 2e-44, 5e-88 at N=5,10,20,40,80, i.e. ~10^(-1.1 N), geometric.\n"
-"  For fixed N and k->inf, F0(N,k) ~ c_N k^-2 (term ratio 1 - 3/k + ...... exponent: sum of Gamma shifts gives k^-2), c_N geometric in N, and |Lambda(N,k)| = O(log k) (log4+psi+psi-2psi), so\n"
-"  sum_k |Phi(N,k)| = O(rho^N) for some rho<1 after summing the k^-2 log k tail: the bounds are uniform because the Stirling remainder is uniform on k>=0. Hence sum_k Phi(N,k)->0.\n"
-"  (2) K->infinity: Gamma(n,K) = F0(n,K)(R1+R0 Lambda)(n,K); R0,R1 have bounded degree with common denominator, so |R0|,|R1| = O(1) as K->inf, |Lambda| = O(log K), F0(n,K) = O(K^-2)\n"
-"  with n-dependence geometric (as above), so sum_n |Gamma(n,K)| = O(K^-2 log K) -> 0 (observed ~K^-2: 5e-5 at K=100, 5e-7 at K=1000).\n"
-"  This is the Au Prop 2.1 style argument; it is a standard-bounds sketch (Stirling), not a formalized epsilon-proof of uniformity; numerical evidence is in the table above.\n");
+        printf("\n== Boundary limits: rigorous proof in prove_s2_boundary.py (results/proof_s2_boundary_check.txt) and doc/research/proof_boundary_s2_z2.md\n"
+"  |F0(n+1,k)/F0(n,k)| <= 1/8 on [0,inf)^2 and (k+1)^2 F0(0,k) nonincreasing (both by nonnegative polynomial coefficients), |Lambda| = O(log), |Y| < 50,\n"
+"  certificates O(K) in k: sum_k Phi(N,k) = O(8^-N log N) -> 0 and Gamma(n,K) = O(log K / K) -> 0. The numerics above are consistent with this.\n");
     }
 
     // =================================== Z2 proof ===================================
@@ -582,8 +577,7 @@ int main(int argc, char** argv) {
         printf("  Analytic chain: sum_k Phi(0,k) = (3/pi^2) sum_k f Y = (2/pi^2)[d_d^2 Omega - d_d d_e Omega](p0) = (2/pi^2)(31 zeta5/4 - 7 zeta3)  [S1 step 7]\n"
                "  = sum_n Gamma(n,0) = F0(0,0) kappa' [Z2 - 4*base] (rational part (247N^2-97N-2)/(2N-1)^2 verified exactly above)\n"
                "  => Z2 = 4*base - 512*(31 zeta5/4 - 7 zeta3) = -3584 zeta3 - 3968 zeta5 + 3584 zeta3 = -3968 zeta5, using base = -896 zeta3 (Au Ex. IX).\n"
-               "  Boundary limits: same argument as S2; additionally Y(n,k) = O(1) uniformly (bounded psi' differences, Y(n,0) -> -2 zeta(2) - 4 as n->inf), so no extra log factor is needed here;\n"
-               "  Phi(N,k) = F0(N,k) Y(N,k) is geometric in N and O(k^-2) in k, Gamma(n,K) = F0(n,K)(S+R0 Y)(n,K) with S,R0 bounded (same denominator D) is O(K^-2).\n");
+               "  Boundary limits: rigorous, same bounds as S2 with |Y(n,k)| < 50 (prove_s2_boundary.py).\n");
     }
     printf("== Summary: %d FAIL\n", g_fail);
     return g_fail != 0;

@@ -7441,7 +7441,7 @@ namespace hypp
 			{ 10, { {1,10},{3,10},{7,10},{9,10} }, "d10" }, { 12, { {1,12},{5,12},{7,12},{11,12} }, "d12" } };
 		return b;
 	}
-	struct PFam { int w; int mode; std::vector<int> blk; int sign, a, b, c, d; int A = 0, B = 0; }; // mode 0: zeta(w); 1: pi^4 (w=4)
+	struct PFam { int w; int mode; std::vector<int> blk; int sign, a, b, c, d; int A = 0, B = 0; int e = 0, g = 0 /*exponents of 11, 13*/, plant = 0 /*1: replace zeta column by planted combination of S_k (validation)*/; }; // mode 0: zeta(w); 1: pi^4 (w=4)
 	std::string KName(const std::vector<int>& blk)
 	{
 		std::string s; size_t i = 0;
@@ -7450,7 +7450,8 @@ namespace hypp
 	}
 	std::string ZName(const PFam& f)
 	{
-		return std::string(f.sign < 0 ? "-" : "+") + "2^" + std::to_string(f.a) + "*3^" + std::to_string(f.b) + "*5^" + std::to_string(f.c) + "*7^" + std::to_string(f.d);
+		return std::string(f.sign < 0 ? "-" : "+") + "2^" + std::to_string(f.a) + "*3^" + std::to_string(f.b) + "*5^" + std::to_string(f.c) + "*7^" + std::to_string(f.d)
+			+ (f.e ? "*11^" + std::to_string(f.e) : std::string()) + (f.g ? "*13^" + std::to_string(f.g) : std::string()) + (f.plant ? "[PLANTED]" : "");
 	}
 	std::string Name(const PFam& f) { return "w=" + std::to_string(f.w) + " K=" + KName(f.blk) + " z=" + ZName(f); }
 	void kernelsOfSize(int m, std::vector<std::vector<int>>& out, bool allowD1)
@@ -7518,7 +7519,7 @@ namespace hypp
 		std::vector<std::pair<int, int>> prm;
 		for (int bi : f.blk) for (auto& pq : blocks()[bi].pq) prm.push_back(pq);
 		if ((int)prm.size() != m) { mpreal::set_default_prec(saved); return false; }
-		mpreal zp = mpfr::pow(mpreal(2), (long)f.a) * mpfr::pow(mpreal(3), (long)f.b) * mpfr::pow(mpreal(5), (long)f.c) * mpfr::pow(mpreal(7), (long)f.d);
+		mpreal zp = mpfr::pow(mpreal(2), (long)f.a) * mpfr::pow(mpreal(3), (long)f.b) * mpfr::pow(mpreal(5), (long)f.c) * mpfr::pow(mpreal(7), (long)f.d) * mpfr::pow(mpreal(11), (long)f.e) * mpfr::pow(mpreal(13), (long)f.g);
 		if (f.sign < 0) zp = -zp;
 		for (auto& pq : prm) zp *= (long)pq.second;
 		const mpreal eps = mpfr::pow(mpreal(2), -(long)bits - 150);
@@ -7547,6 +7548,8 @@ namespace hypp
 		vec.clear(); lab = C.lab;
 		for (auto& c : C.v) vec.push_back(rnd(c));
 		nbase = (int)vec.size();
+		if (f.plant) // validation: target := (3 S1 - 2 S_{w-3} + S_{w-1} + 5)/7, so 7*target - 3 S1 + 2 S_{w-3} - S_{w-1} - 5*1 = 0
+			vec[0] = rnd((3 * S[1] - 2 * S[f.w - 3] + S[f.w - 1] + 5) / 7);
 		for (int k = 0; k < f.w; ++k) { vec.push_back(rnd(S[k])); lab.push_back("S" + std::to_string(k)); }
 		mpreal::set_default_prec(saved);
 		return true;
@@ -7611,7 +7614,10 @@ void test_pslq_zeta_pochhammer_cyclotomic(int digits, std::vector<int> weights)
 	const int amax = (int)envInt("ZETA_POCH_A", 30), bmax = (int)envInt("ZETA_POCH_B", 5), cmax = (int)envInt("ZETA_POCH_C", 5), dmax = (int)envInt("ZETA_POCH_D", 4);
 	const int pmax = (int)envInt("ZETA_POCH_PRIMEBUDGET", 1000); // max |a|+|b|+|c|+|d| weight (see below)
 	const int confDigits = (int)envInt("ZETA_POCH_CONFIRM_DIGITS", 600);
-	const double zlo = std::log(1e-12), zhi = std::log(0.9);
+	const int emax = (int)envInt("ZETA_POCH_E", 0), gmax = (int)envInt("ZETA_POCH_G", 0); // |exponent| of 11, 13
+	const double zmaxEnv = std::getenv("ZETA_POCH_ZMAX") ? std::atof(std::getenv("ZETA_POCH_ZMAX")) : 0.9;
+	const bool zNewOnly = envInt("ZETA_POCH_ZNEW", 0) != 0, d1Only = envInt("ZETA_POCH_D1_ONLY", 0) != 0;
+	const double zlo = std::log(1e-12), zhi = std::log(zmaxEnv);
 	const auto savedPrec = mpreal::get_default_prec();
 	setPslqAlgorithm(PslqAlgo::Multipair2L);
 	std::cout << "OUTPUT FILE (redirect stdout): results/zeta_pochhammer_cyclotomic.txt" << std::endl;
@@ -7620,14 +7626,24 @@ void test_pslq_zeta_pochhammer_cyclotomic(int digits, std::vector<int> weights)
 	// z set (kernel independent: the term ratio -> z)
 	std::vector<PFam> zs; // blk empty
 	for (int a = -amax; a <= amax; ++a) for (int b = -bmax; b <= bmax; ++b) for (int c = -cmax; c <= cmax; ++c) for (int d = -dmax; d <= dmax; ++d)
+	for (int e = -emax; e <= emax; ++e) for (int g = -gmax; g <= gmax; ++g)
 	{
-		const double lz = a * std::log(2.0) + b * std::log(3.0) + c * std::log(5.0) + d * std::log(7.0);
+		const double lz = a * std::log(2.0) + b * std::log(3.0) + c * std::log(5.0) + d * std::log(7.0) + e * std::log(11.0) + g * std::log(13.0);
 		if (lz < zlo || lz > zhi) continue;
-		if (std::abs(a) + 2 * std::abs(b) + 3 * std::abs(c) + 4 * std::abs(d) > pmax) continue;
-		for (int sgn : { 1, -1 }) { PFam f; f.w = 0; f.mode = 0; f.sign = sgn; f.a = a; f.b = b; f.c = c; f.d = d; zs.push_back(f); }
+		if (std::abs(a) + 2 * std::abs(b) + 3 * std::abs(c) + 4 * std::abs(d) + 5 * std::abs(e) + 5 * std::abs(g) > pmax) continue;
+		if (zNewOnly) // skip z already covered by the 2026-11-29 run (|a|<=30,|b|,|c|<=5,|d|<=4, no 11/13, |z|<=0.9, budget 1000)
+		{
+			const bool old = e == 0 && g == 0 && std::abs(a) <= 30 && std::abs(b) <= 5 && std::abs(c) <= 5 && std::abs(d) <= 4 && lz <= std::log(0.9) && std::abs(a) + 2 * std::abs(b) + 3 * std::abs(c) + 4 * std::abs(d) <= 1000;
+			if (old) continue;
+		}
+		for (int sgn : { 1, -1 }) { PFam f; f.w = 0; f.mode = 0; f.sign = sgn; f.a = a; f.b = b; f.c = c; f.d = d; f.e = e; f.g = g; zs.push_back(f); }
 	}
 	std::map<int, std::vector<std::vector<int>>> ker;
-	for (int w : weights) kernelsOfSize(2 * w - 1, ker[w], envInt("ZETA_POCH_D1", 0) != 0);
+	for (int w : weights)
+	{
+		kernelsOfSize(2 * w - 1, ker[w], envInt("ZETA_POCH_D1", 0) != 0 || d1Only);
+		if (d1Only) { auto& K = ker[w]; K.erase(std::remove_if(K.begin(), K.end(), [](const std::vector<int>& k) { return std::find(k.begin(), k.end(), 0) == k.end(); }), K.end()); }
+	}
 	std::vector<long long> base; long long total = 0;
 	for (int w : weights) { base.push_back(total); total += (long long)ker[w].size() * (long long)zs.size(); }
 	std::cout << "Z VALUES = " << zs.size() << std::endl;
@@ -7650,18 +7666,21 @@ void test_pslq_zeta_pochhammer_cyclotomic(int digits, std::vector<int> weights)
 	};
 	// block indices: 0:d1 1:d2 2:d3 3:d4 4:d5 5:d6 6:d8 7:d10 8:d12
 	struct Val { std::string name; PFam f; bool checkEnum; };
+	auto plantOf = [](PFam f) { f.plant = 1; return f; };
 	std::vector<Val> vals = {
 		{ "V-Zhao w=5: zeta(5) = -1/380928 * sum (-2^10/5^5)^n (1)_n^9/((1/2)_n^5 (1/5)_n..(4/5)_n) (5532n^4-5600n^3+2275n^2-425n+30)/n^9", mk(5, 0, { {1,5},{4,1} }, -1, 10, 0, -5, 0), true },
 		{ "V-AZ w=3: Amdeberhan-Zeilberger, kernel d2^5, z=-2^-10", mk(3, 0, { {1,5} }, -1, -10, 0, 0, 0), true },
 		{ "V-Guillera w=3: sum (-256)^n (10n^2-6n+1)/(n^5 C(2n,n)^5) = -28 zeta3, kernel d2^5, z=-1/4", mk(3, 0, { {1,5} }, -1, -2, 0, 0, 0), true },
 		{ "V-Sun w=3: sum (-64)^k (28k^2-18k+3)/(k^5 C(2k,k)^4 C(3k,k)) = -14 zeta3, kernel d2^3*d3, z=-1/27", mk(3, 0, { {1,3},{2,1} }, -1, 0, -3, 0, 0), true },
 		{ "V-Au w=3: sum (-2^8/5^5)^n (1)_n^5/((1/2)_n (1/5)_n..(4/5)_n) (-483n^2+245n-30)/n^5 = 896 zeta3", mk(3, 0, { {1,1},{4,1} }, -1, 8, 0, -5, 0), true },
+		{ "V-planted w=7: zeta(7) column := (3 S1 - 2 S4 + S6 + 5)/7 (kernel d2^13, z=-1/4)", plantOf(mk(7, 0, { {1,13} }, -1, -2, 0, 0, 0)), false },
+		{ "V-planted w=5: zeta(5) column := (3 S1 - 2 S2 + S4 + 5)/7 (kernel d2^9, z=+1/8)", plantOf(mk(5, 0, { {1,9} }, 1, -3, 0, 0, 0)), false },
 		{ "V-w4 sanity: sum 2^-6n (1)_n^7/(1/2)_n^7 (21n^3-22n^2+8n-1)/n^7 = pi^4/8 (columns [pi^4, 1, S0..S3])", mk(4, 1, { {1,7} }, 1, -6, 0, 0, 0), false } };
 	auto inEnum = [&](const PFam& f)
 	{
 		auto it = ker.find(f.w); if (it == ker.end()) return false;
 		bool kf = std::find(it->second.begin(), it->second.end(), f.blk) != it->second.end();
-		bool zf = false; for (auto& z : zs) if (z.sign == f.sign && z.a == f.a && z.b == f.b && z.c == f.c && z.d == f.d) { zf = true; break; }
+		bool zf = false; for (auto& z : zs) if (z.sign == f.sign && z.a == f.a && z.b == f.b && z.c == f.c && z.d == f.d && z.e == f.e && z.g == f.g) { zf = true; break; }
 		return kf && zf;
 	};
 	int vPass = 0, vTotal = 0;

@@ -1,0 +1,30 @@
+lin_enum threads=10 WIDE=1530 PRIMARY=126
+=== VALIDATION ===
+V1 L1 planted z5'=(7z3-2)/(3 Gamma(5/17)^(37/100)): tests=2922240 cand=1 PASS
+  REAL: 2*1 + 3*Gamma(5/17)^(37/100)*z5 + -7*z3  resid=0.00e+00
+V2 L2 planted z7'=(5z3+2 G^(-41/29) z5)/(3 G^(3/7)), G=Gamma(1/13): tests=328560 cand=2 PASS
+  REAL: 5*z3 + 2*Gamma(1/13)^(-41/29)*z5 + -3*Gamma(1/13)^(3/7)*z7  resid=1.23e-301
+  REAL: 5*z3 + 2*Gamma(1/13)^(-41/29)*z5 + -3*Gamma(1/13)^(3/7)*z7  resid=1.23e-301
+V3 L3 planted 7z3 = 7 log89^(5/12) z5 + 7 Gamma(1/7)^(-7/11) z7' + 1: tests=4875264 cand=1 PASS
+  REAL: 7*z3 + -7*log89^(5/12)*z5 + -7*Gamma(1/7)^(-7/11)*z7 + -1  resid=5.50e-302
+V4 L1 true identity zeta2 = pi^2/6: tests=36528 cand=2 PASS
+  REAL: 1*1 + -6*pi^(-2/1)*z2* + 0*z3  resid=0.00e+00
+  REAL: 6*z2* + -1*pi^(2/1)*1 + 0*z3  resid=1.51e-301
+=== VALIDATION ALL PASS ===
+
+family L2 E=2 D=100 H=10000000 |Q|=12176 gens=5 [70,75)
+[L2] 10% (15/150 items) elapsed 1043 s
+[L2] 20% (30/150 items) elapsed 1706 s
+[L2] 30% (45/150 items) elapsed 2640 s
+[L2] 40% (60/150 items) elapsed 3344 s
+[L2] 50% (75/150 items) elapsed 4223 s
+[L2] 60% (90/150 items) elapsed 4949 s
+[L2] 70% (105/150 items) elapsed 5815 s
+[L2] 80% (120/150 items) elapsed 6525 s
+[L2] 90% (135/150 items) elapsed 7394 s
+[L2] 100% (150/150 items) elapsed 8066 s
+search done: tests=22238246400 candidates=111  8066.0 s  (2.76e+06 tests/s)
+
+=== SUMMARY L2 ===
+tests=22238246400 candidates=111 REAL=0 REAL-trivial=0 spurious=111 unverified=0
+elapsed 8103.7 s (search 8066.0 s)

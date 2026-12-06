@@ -1,0 +1,5 @@
+=== Sat 05 Dec 2026 11:57:02 PM +08 start results/zeta_pochhammer_D1only_w35_300digits.txt
+=== Sun 06 Dec 2026 01:46:26 AM +08 start results/zeta_pochhammer_widez_w35_300digits_E1G1B30zmax099.txt
+=== Sun 06 Dec 2026 02:41:07 AM +08 start results/zeta_pochhammer_w7_450digits_z0.9.txt
+=== Sun 06 Dec 2026 04:33:32 PM +08 start L2 parts 3-5
+=== Sun 06 Dec 2026 04:33:32 PM +08 start slice 50-55

@@ -7,6 +7,7 @@
 //   cf_search F4[multi] <C> <M> <threads> <Aalpha> <Ab> [stride]
 //   cf_search G1 <Ca> <Cb> <M> <threads> [stride]
 //   cf_search A6[multi] <alphaMax> <betaMax> <cMax> <threads> [stride] [M]
+//   cf_search A10[multi] <alphaMax> <betaMax> <gammaMax> <cMax> <threads> [stride] [M]
 //
 //   F1: t = zeta(3), a_n = -n^6,                  b cubic,     |c_i| <= C
 //   F2: t = zeta(2), a_n = +-n^4,                 b quadratic
@@ -19,6 +20,10 @@
 //       Skipped a priori: al=0, and c>0 with al^2<=c (no geometric convergence). Default M=20.
 //       Targets: zeta3, pi^3, pi^2 (controls); with A6multi also the 17x4 elementary-function list + zeta3, e, pi.
 //       Hits print as (a:c,al,be).
+//   A10: a_n = -c n^10, b_n = (2n+1)(al u^2 + be u + ga), u=n(n+1)  [deg 5: 2al n^5+5al n^4+(4al+2be) n^3+(al+3be) n^2+(be+2ga) n+ga],
+//       1<=al<=alphaMax (al<0 redundant: b->-b gives -x), |be|<=betaMax, |ga|<=gammaMax, 1<=|c|<=cMax. One candidate per (al,be,ga,c).
+//       Skipped: c>0 with al^2<=c. Default M=20. Targets: zeta5, pi^5, pi^4, pi^3, pi^2 (controls) and 'planted'
+//       (limit of the CF c=1,(al,be,ga)=(3,1,1), for self-test). A10multi: 17 functions of zeta5*pi^k, k in {-5,-3,-1,0}, + zeta5,e,pi.
 //   "multi": instead of the single target, use f(zeta(3) pi^k) for 17 elementary functions f,
 //            k in {-3,-2,-1,0}, plus the controls zeta3, e, pi.
 //   stride (optional): run only every stride-th task (timing estimates only; not a full search)
@@ -51,7 +56,7 @@ struct Family {
     int sa;         // sign of a_n (F1-F3)
     int tz;         // target zeta(tz) in single-target mode
     int poly = 0;   // 1: F4 a_n = -(al n^2+be n+ga)^3 ; 2: G1 a_n = al n^2 + be n + ga
-    int al = 0, be = 0, ga = 0;
+    int al = 0, be = 0, ga = 0, de = 0;
     bool accel = false;   // G1: allow polynomial convergence via Richardson extrapolation
 };
 
@@ -85,9 +90,9 @@ static bool make_a(const Family& f, std::vector<ld>& a) {
     a.assign(g_nmax + 1, 0);
     for (int n = 0; n <= g_nmax; n++) {
         ld base = (ld)f.al * n * n + (ld)f.be * n + f.ga;
-        if (f.poly == 3) {
+        if (f.poly == 3 || f.poly == 4) {
             if (f.al == 0) return false;
-            a[n] = -(ld)f.al * powl((ld)n, 6.0L);
+            a[n] = -(ld)f.al * powl((ld)n, f.poly == 3 ? 6.0L : 10.0L);
         } else if (f.poly == 1) {
             if (n >= 1 && base == 0) return false;
             a[n] = -base * base * base;
@@ -221,7 +226,7 @@ static void lookup(ld x, double reltol, std::vector<Entry>& res) {
 struct Hit {
     std::vector<int> c;
     Entry e;
-    int al = 0, be = 0, ga = 0;
+    int al = 0, be = 0, ga = 0, de = 0;
 };
 
 struct VerifyResult {
@@ -241,6 +246,7 @@ static std::vector<mpreal> mp_ratios(const Family& f, const std::vector<int>& c,
         for (int k = 0; k <= f.K; k++) { bn += (long long)c[k] * pw; pw *= n; }
         mpreal a;
         if (f.poly == 3) { a = -mpreal(f.al) * pow(mpreal(n), 6); }
+        else if (f.poly == 4) { a = -mpreal(f.al) * pow(mpreal(n), 10); }
         else if (f.poly == 1) { mpreal base = mpreal(f.al) * n * n + mpreal(f.be) * n + f.ga; a = -base * base * base; }
         else if (f.poly == 2) { a = mpreal(f.al) * n * n + mpreal(f.be) * n + f.ga; }
         else a = mpreal(f.sa) * pow(mpreal(n), f.ea);
@@ -352,6 +358,10 @@ static void test_candidate(const ld* av, const Family& f, const std::vector<int>
 }
 
 // Passes if some VERIFIED hit has target name expectTarget (or, if expectTarget is empty, nothing is required).
+static std::vector<int> a10coef(int al, int be, int ga) {
+    return {ga, 2 * ga + be, al + 3 * be, 4 * al + 2 * be, 5 * al, 2 * al};
+}
+
 static bool selftest(const Family& f, const std::vector<int>& c, const std::string& desc,
                      const std::string& expectTarget) {
     std::vector<Hit> hits;
@@ -388,7 +398,7 @@ static void add_target(const std::string& name, const mpreal& v) {
     g_tm.push_back(v);
 }
 
-static void build_multi_targets() {
+static void build_multi_targets(int s = 3) {
     struct Fn { std::string name; std::function<mpreal(const mpreal&)> f; };
     const std::vector<Fn> fns = {
         {"exp", [](const mpreal& t) { return mpfr::exp(t); }},
@@ -409,13 +419,15 @@ static void build_multi_targets() {
         {"Gamma", [](const mpreal& t) { return mpfr::gamma(t); }},
         {"exp(1/t)", [](const mpreal& t) { return mpfr::exp(1 / t); }},
     };
-    mpreal z3 = mpfr::zeta(mpreal(3)), pi = mpfr::const_pi();
+    mpreal z3 = mpfr::zeta(mpreal(s)), pi = mpfr::const_pi();
+    const std::vector<int> ks = s == 3 ? std::vector<int>{-3, -2, -1, 0} : std::vector<int>{-5, -3, -1, 0};
+    const std::string zn = "zeta" + std::to_string(s);
     for (auto& fn : fns)
-        for (int k : {-3, -2, -1, 0}) {
+        for (int k : ks) {
             mpreal t = z3 * pow(pi, mpreal(k));
-            add_target(fn.name + "(zeta3*pi^" + std::to_string(k) + ")", fn.f(t));
+            add_target(fn.name + "(" + zn + "*pi^" + std::to_string(k) + ")", fn.f(t));
         }
-    add_target("zeta3", z3);
+    add_target(zn, z3);
     add_target("e", mpfr::exp(mpreal(1)));
     add_target("pi", pi);
 }
@@ -425,13 +437,14 @@ int main(int argc, char** argv) {
         std::cerr << "Usage: cf_search <F1|F2|F3>[multi] <C> <M> <threads> [stride]\n"
                   << "       cf_search F4[multi] <C> <M> <threads> <Aalpha> <Ab> [stride]\n"
                   << "       cf_search G1 <Ca> <Cb> <M> <threads> [stride]\n"
-                  << "       cf_search A6[multi] <alphaMax> <betaMax> <cMax> <threads> [stride] [M]\n";
+                  << "       cf_search A6[multi] <alphaMax> <betaMax> <cMax> <threads> [stride] [M]\n"
+                  << "       cf_search A10[multi] <alphaMax> <betaMax> <gammaMax> <cMax> <threads> [stride] [M]\n";
     };
     if (argc < 5) { usage(); return 1; }
     std::string fam = argv[1];
     bool multi = false;
     if (fam.size() > 5 && fam.substr(fam.size() - 5) == "multi") { multi = true; fam = fam.substr(0, fam.size() - 5); }
-    int C = 0, Ca = 0, M = 0, nthreads = 0, Aal = 0, Ab = 0, stride = 1;
+    int C = 0, Ca = 0, M = 0, nthreads = 0, Aal = 0, Ab = 0, Ag = 0, stride = 1;
     if (fam == "G1") {
         if (argc < 6) { usage(); return 1; }
         multi = true;
@@ -442,6 +455,11 @@ int main(int argc, char** argv) {
         Aal = atoi(argv[2]); Ab = atoi(argv[3]); C = atoi(argv[4]); nthreads = atoi(argv[5]);
         stride = argc > 6 ? atoi(argv[6]) : 1;
         M = argc > 7 ? atoi(argv[7]) : 20;
+    } else if (fam == "A10") {
+        if (argc < 7) { usage(); return 1; }
+        Aal = atoi(argv[2]); Ab = atoi(argv[3]); Ag = atoi(argv[4]); C = atoi(argv[5]); nthreads = atoi(argv[6]);
+        stride = argc > 7 ? atoi(argv[7]) : 1;
+        M = argc > 8 ? atoi(argv[8]) : 20;
     } else if (fam == "F4") {
         if (argc < 7) { usage(); return 1; }
         C = atoi(argv[2]); M = atoi(argv[3]); nthreads = atoi(argv[4]);
@@ -459,6 +477,7 @@ int main(int argc, char** argv) {
     else if (fam == "F2") { fams.push_back({"F2+", 2, 4, +1, 2}); fams.push_back({"F2-", 2, 4, -1, 2}); }
     else if (fam == "F4") { Family f4{"F4", 3, 0, -1, 3}; f4.poly = 1; fams.push_back(f4); }
     else if (fam == "A6") { Family a6{"A6", 3, 0, -1, 3}; a6.poly = 3; fams.push_back(a6); }
+    else if (fam == "A10") { Family a{"A10", 5, 0, -1, 5}; a.poly = 4; fams.push_back(a); }
     else if (fam == "F3") fams.push_back({"F3", 5, 10, -1, 5});
     else if (fam == "G1") { Family g{"G1", 2, 0, 1, 3}; g.poly = 2; g.accel = true; fams.push_back(g); }
     else { usage(); return 1; }
@@ -467,12 +486,22 @@ int main(int argc, char** argv) {
               << (fam == "G1" ? " Ca=" + std::to_string(Ca) : std::string()) << " M=" << M << " threads=" << nthreads
               << " stride=" << stride << "\n";
     auto T0 = std::chrono::steady_clock::now();
-    if (multi) build_multi_targets();
+    if (multi) build_multi_targets(fam == "A10" ? 5 : 3);
     if (fam == "A6") {
         mpreal pi = mpfr::const_pi();
         if (!multi) add_target("zeta3", mpfr::zeta(mpreal(3)));
         add_target("pi^3", pi * pi * pi);
         add_target("pi^2", pi * pi);
+    } else if (fam == "A10") {
+        mpreal pi = mpfr::const_pi();
+        if (!multi) add_target("zeta5", mpfr::zeta(mpreal(5)));
+        add_target("pi^5", pow(pi, 5));
+        add_target("pi^4", pow(pi, 4));
+        add_target("pi^3", pi * pi * pi);
+        add_target("pi^2", pi * pi);
+        Family fp = fams[0]; fp.al = 1; fp.be = 3; fp.ga = 1; fp.de = 1;
+        std::vector<int> ns = {2000};
+        add_target("planted", mp_ratios(fp, a10coef(3, 1, 1), ns)[0]);   // placeholder, fixed below
     } else if (!multi) {
         int tz = fams[0].tz;
         mpreal t = (tz == 2) ? mpfr::const_pi() * mpfr::const_pi() / 6 : mpfr::zeta(mpreal(tz));
@@ -534,6 +563,16 @@ int main(int argc, char** argv) {
         }
         (void)r3;
         selfOK = r1 && r2;
+    } else if (fam == "A10") {
+        init_powers(fams[0]);
+        Family fa = fams[0], fb = fams[0];
+        fa.al = 1; fa.be = 3; fa.ga = 1; fa.de = 1;     // al field holds c
+        fb.al = 4; fb.be = 6; fb.ga = 2; fb.de = 2;     // c=4, b scaled by 2: limit = 2 * planted
+        std::cout << "SELFTEST A10 (planted; no known zeta(5) CF of this shape): c=1,(al,be,ga)=(3,1,1) -> target 'planted' (A,B,C,D)=(0,1,1,0);\n"
+                  << "  scaled copy c=4,(6,2,2) has limit 2*planted = (0,2,1,0)\n";
+        bool r1 = selftest(fa, a10coef(3, 1, 1), "A10 planted c=1 (3,1,1)", "planted");
+        bool r2 = selftest(fb, a10coef(6, 2, 2), "A10 scaled c=4 (6,2,2)", "planted");
+        selfOK = r1 && r2;
     } else if (fam == "G1") {
         init_powers(fams[0]);
         Family fp = fams[0], fe = fams[0];
@@ -565,11 +604,13 @@ int main(int argc, char** argv) {
         long long nabg = 1;
         if (f.poly == 1) nabg = (long long)Aal * nb * nb;
         if (f.poly == 2) nabg = (long long)na * na * na;
-        const bool isA6 = f.poly == 3;
-        const int nfix = isA6 ? f.K + 1 : (isPoly ? 1 : 2);   // number of fixed top coefficients per task
+        const bool isA6 = f.poly == 3, isA10 = f.poly == 4;
+        const int nfix = (isA6 || isA10) ? f.K + 1 : (isPoly ? 1 : 2);   // number of fixed top coefficients per task
         long long ntasks = isPoly ? nabg * W : (long long)W * W;
         const int nAl = 2 * Aal + 1;
+        const int ng = 2 * Ag + 1;
         if (isA6) ntasks = (long long)nAl * nb * W;   // (alpha, beta, c) index triple
+        if (isA10) ntasks = (long long)Aal * nb * ng * W;   // (alpha>=1, beta, gamma, c)
         std::atomic<long long> next(0);
         std::vector<Hit> allHits;
         std::mutex mu;
@@ -583,7 +624,18 @@ int main(int argc, char** argv) {
                 if (id >= ntasks) break;
                 std::vector<int> cv(f.K + 1, -C);
                 Family ff = f;
-                if (isA6) {
+                if (isA10) {
+                    long long g = id;
+                    int cc = (int)(g % W) - C; g /= W;
+                    int ga = (int)(g % ng) - Ag; g /= ng;
+                    int be = (int)(g % nb) - Ab; g /= nb;
+                    int al = (int)g + 1;
+                    if (cc == 0) continue;
+                    if (cc > 0 && (long long)al * al <= cc) continue;
+                    ff.al = cc; ff.be = al; ff.ga = be; ff.de = ga;
+                    cv = a10coef(al, be, ga);
+                    if (!make_a(ff, av)) continue;
+                } else if (isA6) {
                     long long g = id;
                     int cc = (int)(g % W) - C; g /= W;
                     int be = (int)(g % nb) - Ab; g /= nb;
@@ -615,7 +667,7 @@ int main(int argc, char** argv) {
                     local++;
                     tmp.clear();
                     test_candidate(av.data(), ff, cv, tmp);
-                    for (auto& h : tmp) { h.al = ff.al; h.be = ff.be; h.ga = ff.ga; hits.push_back(h); }
+                    for (auto& h : tmp) { h.al = ff.al; h.be = ff.be; h.ga = ff.ga; h.de = ff.de; hits.push_back(h); }
                     int k = 0;
                     while (k <= f.K - nfix) {
                         if (cv[k] < C) { cv[k]++; break; }
@@ -629,7 +681,8 @@ int main(int argc, char** argv) {
             ncand += local;
         };
         std::cout << "\n=== search " << f.name << ": a_n=";
-        if (f.poly == 3) std::cout << "-c n^6, |al|<=" << Aal << ", |be|<=" << Ab;
+        if (f.poly == 4) std::cout << "-c n^10, b=(2n+1)(al u^2+be u+ga), 1<=al<=" << Aal << ", |be|<=" << Ab << ", |ga|<=" << Ag;
+        else if (f.poly == 3) std::cout << "-c n^6, |al|<=" << Aal << ", |be|<=" << Ab;
         else if (f.poly == 1) std::cout << "-(al n^2+be n+ga)^3, al<=" << Aal << ", |be|,|ga|<=" << Ab;
         else if (f.poly == 2) std::cout << "a2 n^2+a1 n+a0, |a_i|<=" << Ca;
         else std::cout << (f.sa > 0 ? "+" : "-") << "n^" << f.ea;
@@ -643,18 +696,19 @@ int main(int argc, char** argv) {
                   << (sec * 1e6 * nthreads / std::max<long long>(1, ncand)) << " us/candidate/thread)\n";
         std::cout << "stage-2 hits = " << allHits.size() << "\n";
         std::sort(allHits.begin(), allHits.end(), [](const Hit& a, const Hit& b) {
-            return std::tie(a.al, a.be, a.ga, a.c) < std::tie(b.al, b.be, b.ga, b.c);
+            return std::tie(a.al, a.be, a.ga, a.de, a.c) < std::tie(b.al, b.be, b.ga, b.de, b.c);
         });
         std::map<std::string, std::pair<int, int>> perTarget;   // stage2, verified
         std::map<std::tuple<std::string, int, int, int, int>, int> cnt;
         int nver = 0;
         for (auto& h : allHits) {
-            Family ff = f; ff.al = h.al; ff.be = h.be; ff.ga = h.ga;
+            Family ff = f; ff.al = h.al; ff.be = h.be; ff.ga = h.ga; ff.de = h.de;
+            if (isA10) std::cout << "A10 hit (c,alpha,beta,gamma)=(" << h.al << "," << h.be << "," << h.ga << "," << h.de << ")\n";
             if (isA6) std::cout << "A6 hit (c,alpha,beta)=(" << h.al << "," << h.be << "," << h.ga << ")\n";
             VerifyResult v = verify(ff, h.c, h.e);
             const std::string& tn = g_tname[h.e.tg];
             std::cout << f.name;
-            if (f.poly) std::cout << " (a:" << h.al << "," << h.be << "," << h.ga << ")";
+            if (f.poly) std::cout << " (a:" << h.al << "," << h.be << "," << h.ga << (isA10 ? "," + std::to_string(h.de) : std::string()) << ")";
             std::cout << " [" << tn << "] " << cstr(h.c) << " (A,B,C,D)=(" << (int)h.e.A << "," << (int)h.e.B << ","
                       << (int)h.e.C << "," << (int)h.e.D << ") diff=" << fmtd(v.diff)
                       << " digits/term=" << v.digitsPerTerm

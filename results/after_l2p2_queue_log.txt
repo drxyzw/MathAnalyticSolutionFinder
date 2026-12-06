@@ -3,3 +3,22 @@
 === Sun 06 Dec 2026 02:41:07 AM +08 start results/zeta_pochhammer_w7_450digits_z0.9.txt
 === Sun 06 Dec 2026 04:33:32 PM +08 start L2 parts 3-5
 === Sun 06 Dec 2026 04:33:32 PM +08 start slice 50-55
+=== Sun 06 Dec 2026 06:47:53 PM +08 end slice 50-55
+=== Sun 06 Dec 2026 06:47:53 PM +08 start slice 55-60
+=== Sun 06 Dec 2026 09:01:37 PM +08 end slice 55-60
+=== Sun 06 Dec 2026 09:01:37 PM +08 start slice 60-65
+=== Sun 06 Dec 2026 11:23:24 PM +08 end slice 60-65
+skip results/lin_enum_L2_E2_D100_H1e7_g65-70.txt
+skip results/lin_enum_L2_E2_D100_H1e7_g70-75.txt
+skip results/lin_enum_L2_E2_D100_H1e7_g75-80.txt
+skip results/lin_enum_L2_E2_D100_H1e7_g80-85.txt
+skip results/lin_enum_L2_E2_D100_H1e7_g85-90.txt
+skip results/lin_enum_L2_E2_D100_H1e7_g90-95.txt
+skip results/lin_enum_L2_E2_D100_H1e7_g95-100.txt
+skip results/lin_enum_L2_E2_D100_H1e7_g100-105.txt
+skip results/lin_enum_L2_E2_D100_H1e7_g105-110.txt
+skip results/lin_enum_L2_E2_D100_H1e7_g110-115.txt
+skip results/lin_enum_L2_E2_D100_H1e7_g115-120.txt
+skip results/lin_enum_L2_E2_D100_H1e7_g120-125.txt
+skip results/lin_enum_L2_E2_D100_H1e7_g125-126.txt
+=== Sun 06 Dec 2026 11:23:24 PM +08 queue done

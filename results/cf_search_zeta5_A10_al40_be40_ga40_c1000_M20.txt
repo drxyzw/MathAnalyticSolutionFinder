@@ -1,0 +1,60 @@
+cf_search family=A10 C=1000 M=20 threads=10 stride=1
+targets = 6
+mobius table size = 7759488 entries (118 MB); dropped near-rational images: 0
+SELFTEST A10 (planted; no known zeta(5) CF of this shape): c=1,(al,be,ga)=(3,1,1) -> target 'planted' (A,B,C,D)=(0,1,1,0);
+  scaled copy c=4,(6,2,2) has limit 2*planted = (0,2,1,0)
+  selftest case A10 planted c=1 (3,1,1) b=[1,3,6,14,15,6] (c0..cK): [planted] (A,B,C,D)=(0,1,1,0) diff=0 digits/term=1.53053 VERIFIED; 
+  selftest case A10 scaled c=4 (6,2,2) b=[2,6,12,28,30,12] (c0..cK): [planted] (A,B,C,D)=(0,2,1,0) diff=0 digits/term=1.53053 VERIFIED; 
+SELFTEST PASS
+
+=== search A10: a_n=-c n^10, b=(2n+1)(al u^2+be u+ga), 1<=al<=40, |be|<=40, |ga|<=40, deg b=5, |c_i|<=1000, tasks=525142440 ===
+candidates tested = 389624985  search time = 8379.25 s (215.059 us/candidate/thread)
+stage-2 hits = 13
+A10 hit (c,alpha,beta,gamma)=(1,3,1,1)
+A10 (a:1,3,1,1) [planted] b=[1,3,6,14,15,6] (c0..cK) (A,B,C,D)=(0,1,1,0) diff=0 digits/term=1.53053 VERIFIED
+A10 hit (c,alpha,beta,gamma)=(4,6,2,2)
+A10 (a:4,6,2,2) [planted] b=[2,6,12,28,30,12] (c0..cK) (A,B,C,D)=(0,2,1,0) diff=0 digits/term=1.53053 VERIFIED
+A10 hit (c,alpha,beta,gamma)=(9,9,3,3)
+A10 (a:9,9,3,3) [planted] b=[3,9,18,42,45,18] (c0..cK) (A,B,C,D)=(0,3,1,0) diff=1e-208.55 digits/term=1.53053 VERIFIED
+A10 hit (c,alpha,beta,gamma)=(16,12,4,4)
+A10 (a:16,12,4,4) [planted] b=[4,12,24,56,60,24] (c0..cK) (A,B,C,D)=(0,4,1,0) diff=0 digits/term=1.53053 VERIFIED
+A10 hit (c,alpha,beta,gamma)=(25,15,5,5)
+A10 (a:25,15,5,5) [planted] b=[5,15,30,70,75,30] (c0..cK) (A,B,C,D)=(0,5,1,0) diff=1e-208.61 digits/term=1.53053 VERIFIED
+A10 hit (c,alpha,beta,gamma)=(36,18,6,6)
+A10 (a:36,18,6,6) [planted] b=[6,18,36,84,90,36] (c0..cK) (A,B,C,D)=(0,6,1,0) diff=1e-208.25 digits/term=1.53053 VERIFIED
+A10 hit (c,alpha,beta,gamma)=(49,21,7,7)
+A10 (a:49,21,7,7) [planted] b=[7,21,42,98,105,42] (c0..cK) (A,B,C,D)=(0,7,1,0) diff=1e-208.18 digits/term=1.53053 VERIFIED
+A10 hit (c,alpha,beta,gamma)=(64,24,8,8)
+A10 (a:64,24,8,8) [planted] b=[8,24,48,112,120,48] (c0..cK) (A,B,C,D)=(0,8,1,0) diff=0 digits/term=1.53053 VERIFIED
+A10 hit (c,alpha,beta,gamma)=(81,27,9,9)
+A10 (a:81,27,9,9) [planted] b=[9,27,54,126,135,54] (c0..cK) (A,B,C,D)=(0,9,1,0) diff=1e-207.75 digits/term=1.53053 VERIFIED
+A10 hit (c,alpha,beta,gamma)=(100,30,10,10)
+A10 (a:100,30,10,10) [planted] b=[10,30,60,140,150,60] (c0..cK) (A,B,C,D)=(0,10,1,0) diff=1e-208.31 digits/term=1.53053 VERIFIED
+A10 hit (c,alpha,beta,gamma)=(121,33,11,11)
+A10 (a:121,33,11,11) [planted] b=[11,33,66,154,165,66] (c0..cK) (A,B,C,D)=(0,11,1,0) diff=1e-209.22 digits/term=1.53053 VERIFIED
+A10 hit (c,alpha,beta,gamma)=(144,36,12,12)
+A10 (a:144,36,12,12) [planted] b=[12,36,72,168,180,72] (c0..cK) (A,B,C,D)=(0,12,1,0) diff=1e-207.95 digits/term=1.53053 VERIFIED
+A10 hit (c,alpha,beta,gamma)=(169,39,13,13)
+A10 (a:169,39,13,13) [planted] b=[13,39,78,182,195,78] (c0..cK) (A,B,C,D)=(0,13,1,0) diff=1e-208.29 digits/term=1.53053 VERIFIED
+SUMMARY A10: stage-2 hits=13 verified=13
+  [planted] (A,B,C,D)=(0,1,1,0) x1
+  [planted] (A,B,C,D)=(0,2,1,0) x1
+  [planted] (A,B,C,D)=(0,3,1,0) x1
+  [planted] (A,B,C,D)=(0,4,1,0) x1
+  [planted] (A,B,C,D)=(0,5,1,0) x1
+  [planted] (A,B,C,D)=(0,6,1,0) x1
+  [planted] (A,B,C,D)=(0,7,1,0) x1
+  [planted] (A,B,C,D)=(0,8,1,0) x1
+  [planted] (A,B,C,D)=(0,9,1,0) x1
+  [planted] (A,B,C,D)=(0,10,1,0) x1
+  [planted] (A,B,C,D)=(0,11,1,0) x1
+  [planted] (A,B,C,D)=(0,12,1,0) x1
+  [planted] (A,B,C,D)=(0,13,1,0) x1
+PER-TARGET (stage-2 hits / verified):
+  zeta5: 0 / 0
+  pi^5: 0 / 0
+  pi^4: 0 / 0
+  pi^3: 0 / 0
+  pi^2: 0 / 0
+  planted: 13 / 13
+elapsed 8380.15 s

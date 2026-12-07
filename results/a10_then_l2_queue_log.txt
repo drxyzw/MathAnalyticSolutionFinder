@@ -1,0 +1,30 @@
+=== Sun 06 Dec 2026 11:24:13 PM +08 start results/cf_search_zeta5_A10_al40_be40_ga40_c1000_M20.txt
+=== Mon 07 Dec 2026 01:43:53 AM +08 end results/cf_search_zeta5_A10_al40_be40_ga40_c1000_M20.txt
+=== Mon 07 Dec 2026 01:43:53 AM +08 resume L2 slices 65-126
+=== Mon 07 Dec 2026 01:43:53 AM +08 start slice 65-70
+=== Mon 07 Dec 2026 04:00:28 AM +08 end slice 65-70
+=== Mon 07 Dec 2026 04:00:28 AM +08 start slice 70-75
+=== Mon 07 Dec 2026 06:15:32 AM +08 end slice 70-75
+=== Mon 07 Dec 2026 06:15:32 AM +08 start slice 75-80
+=== Mon 07 Dec 2026 08:34:10 AM +08 end slice 75-80
+=== Mon 07 Dec 2026 08:34:10 AM +08 start slice 80-85
+=== Mon 07 Dec 2026 12:22:56 PM +08 end slice 80-85
+=== Mon 07 Dec 2026 12:22:56 PM +08 start slice 85-90
+=== Mon 07 Dec 2026 02:36:36 PM +08 end slice 85-90
+=== Mon 07 Dec 2026 02:36:36 PM +08 start slice 90-95
+=== Mon 07 Dec 2026 04:51:18 PM +08 end slice 90-95
+=== Mon 07 Dec 2026 04:51:18 PM +08 start slice 95-100
+=== Mon 07 Dec 2026 07:03:08 PM +08 end slice 95-100
+=== Mon 07 Dec 2026 07:03:08 PM +08 start slice 100-105
+=== Mon 07 Dec 2026 09:22:24 PM +08 end slice 100-105
+=== Mon 07 Dec 2026 09:22:24 PM +08 start slice 105-110
+=== Mon 07 Dec 2026 11:56:41 PM +08 end slice 105-110
+=== Mon 07 Dec 2026 11:56:41 PM +08 start slice 110-115
+=== Tue 08 Dec 2026 02:07:33 AM +08 end slice 110-115
+=== Tue 08 Dec 2026 02:07:33 AM +08 start slice 115-120
+=== Tue 08 Dec 2026 04:22:24 AM +08 end slice 115-120
+=== Tue 08 Dec 2026 04:22:24 AM +08 start slice 120-125
+=== Tue 08 Dec 2026 06:42:49 AM +08 end slice 120-125
+=== Tue 08 Dec 2026 06:42:49 AM +08 start slice 125-126
+=== Tue 08 Dec 2026 07:09:12 AM +08 end slice 125-126
+=== Tue 08 Dec 2026 07:09:12 AM +08 queue done

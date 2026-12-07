@@ -1,0 +1,112 @@
+# hankel_audit config=z45 A=8 B=1 C=4 r=4 Nmax=8 ntriples=8  (Lai audit: no)
+# deg(R_n t^s) = 4 n + s - 2*8 n - 2 <= -4 for s <= 2Cn-2. zeta indices 4,5, Z-normalisation N=24
+ALL VALIDATIONS: SKIPPED (HA_NOVALID)
+
+== n=1 (matrix 4x4)
+  (a,b,c)=(0,1,0) J_rat: sign +1 log10|J|=32.187 nonzero=yes denom-primes<=8 only=yes | log|J_an|/n^2=-37.3029 (P=1114 bits) Arith_t/n^2=-94.6463
+  (a,b,c)=(1,1,1) J_rat: sign +1 log10|J|=32.320 nonzero=yes denom-primes<=8 only=yes | log|J_an|/n^2=-35.3705 (P=1114 bits) Arith_t/n^2=-94.6463
+  (a,b,c)=(3,-2,5) J_rat: sign +1 log10|J|=34.455 nonzero=yes denom-primes<=8 only=yes | log|J_an|/n^2=-32.3131 (P=1114 bits) Arith_t/n^2=-91.8737
+  (a,b,c)=(7,11,-13) J_rat: sign +1 log10|J|=38.144 nonzero=yes denom-primes<=8 only=yes | log|J_an|/n^2=-26.4996 (P=1114 bits) Arith_t/n^2=-94.6463
+  (a,b,c)=(-66,65,-29) J_rat: sign +1 log10|J|=37.713 nonzero=yes denom-primes<=8 only=yes | log|J_an|/n^2=-19.4130 (P=1114 bits) Arith_t/n^2=-88.2085
+  (a,b,c)=(-34,90,-98) J_rat: sign +1 log10|J|=40.880 nonzero=yes denom-primes<=8 only=yes | log|J_an|/n^2=-19.3781 (P=1114 bits) Arith_t/n^2=-85.4359
+  (a,b,c)=(-55,-7,-98) J_rat: sign +1 log10|J|=38.101 nonzero=yes denom-primes<=8 only=yes | log|J_an|/n^2=-21.1221 (P=1114 bits) Arith_t/n^2=-86.8626
+  (a,b,c)=(-25,-52,68) J_rat: sign +1 log10|J|=40.816 nonzero=yes denom-primes<=8 only=yes | log|J_an|/n^2=-20.6069 (P=1114 bits) Arith_t/n^2=-89.1011
+  Arith(neg only)/n^2=-94.6463  Arith(all p<=2An, incl. positive)/n^2=-94.6463  max log|J_an|/n^2=-19.3781  Margin=-75.2681  (per-triple worst -68.7955)
+  denominator has no prime > An: PASS;  zero J_rat triples: 0
+  [n=1 time 0.0s]
+== n=2 (matrix 8x8)
+  (a,b,c)=(0,1,0) J_rat: sign +1 log10|J|=131.213 nonzero=yes denom-primes<=16 only=yes | log|J_an|/n^2=-40.5916 (P=1384 bits) Arith_t/n^2=-89.4407
+  (a,b,c)=(1,1,1) J_rat: sign +1 log10|J|=131.479 nonzero=yes denom-primes<=16 only=yes | log|J_an|/n^2=-39.8859 (P=1384 bits) Arith_t/n^2=-89.4407
+  (a,b,c)=(3,-2,5) J_rat: sign +1 log10|J|=135.750 nonzero=yes denom-primes<=16 only=yes | log|J_an|/n^2=-38.2551 (P=1384 bits) Arith_t/n^2=-88.0544
+  (a,b,c)=(7,11,-13) J_rat: sign +1 log10|J|=143.126 nonzero=yes denom-primes<=16 only=yes | log|J_an|/n^2=-35.3783 (P=1384 bits) Arith_t/n^2=-83.5655
+  (a,b,c)=(-66,65,-29) J_rat: sign +1 log10|J|=142.266 nonzero=yes denom-primes<=16 only=yes | log|J_an|/n^2=-31.7000 (P=1384 bits) Arith_t/n^2=-81.4943
+  (a,b,c)=(-34,90,-98) J_rat: sign +1 log10|J|=148.599 nonzero=yes denom-primes<=16 only=yes | log|J_an|/n^2=-31.5551 (P=1384 bits) Arith_t/n^2=-85.0909
+  (a,b,c)=(-55,-7,-98) J_rat: sign +1 log10|J|=143.042 nonzero=yes denom-primes<=16 only=yes | log|J_an|/n^2=-32.9017 (P=1384 bits) Arith_t/n^2=-85.5489
+  (a,b,c)=(-25,-52,68) J_rat: sign +1 log10|J|=148.472 nonzero=yes denom-primes<=16 only=yes | log|J_an|/n^2=-32.3918 (P=1384 bits) Arith_t/n^2=-81.5382
+  Arith(neg only)/n^2=-89.4407  Arith(all p<=2An, incl. positive)/n^2=-89.4407  max log|J_an|/n^2=-31.5551  Margin=-57.8855  (per-triple worst -53.5358)
+  denominator has no prime > An: PASS;  zero J_rat triples: 0
+  [n=2 time 0.1s]
+== n=3 (matrix 12x12)
+  (a,b,c)=(0,1,0) J_rat: sign +1 log10|J|=300.962 nonzero=yes denom-primes<=24 only=yes | log|J_an|/n^2=-40.9862 (P=1834 bits) Arith_t/n^2=-93.5859
+  (a,b,c)=(1,1,1) J_rat: sign +1 log10|J|=301.360 nonzero=yes denom-primes<=24 only=yes | log|J_an|/n^2=-40.6032 (P=1834 bits) Arith_t/n^2=-93.5859
+  (a,b,c)=(3,-2,5) J_rat: sign +1 log10|J|=307.767 nonzero=yes denom-primes<=24 only=yes | log|J_an|/n^2=-39.4763 (P=1834 bits) Arith_t/n^2=-92.6617
+  (a,b,c)=(7,11,-13) J_rat: sign +1 log10|J|=318.832 nonzero=yes denom-primes<=24 only=yes | log|J_an|/n^2=-37.5808 (P=1834 bits) Arith_t/n^2=-90.6552
+  (a,b,c)=(-66,65,-29) J_rat: sign +1 log10|J|=317.541 nonzero=yes denom-primes<=24 only=yes | log|J_an|/n^2=-35.0777 (P=1834 bits) Arith_t/n^2=-88.0201
+  (a,b,c)=(-34,90,-98) J_rat: sign +1 log10|J|=327.041 nonzero=yes denom-primes<=24 only=yes | log|J_an|/n^2=-34.9315 (P=1834 bits) Arith_t/n^2=-89.0510
+  (a,b,c)=(-55,-7,-98) J_rat: sign +1 log10|J|=318.705 nonzero=yes denom-primes<=24 only=yes | log|J_an|/n^2=-35.9685 (P=1834 bits) Arith_t/n^2=-90.9914
+  (a,b,c)=(-25,-52,68) J_rat: sign +1 log10|J|=326.850 nonzero=yes denom-primes<=24 only=yes | log|J_an|/n^2=-35.5785 (P=1834 bits) Arith_t/n^2=-86.6076
+  Arith(neg only)/n^2=-93.5859  Arith(all p<=2An, incl. positive)/n^2=-93.5859  max log|J_an|/n^2=-34.9315  Margin=-58.6545  (per-triple worst -55.0228)
+  denominator has no prime > An: PASS;  zero J_rat triples: 0
+  [n=3 time 0.1s]
+== n=4 (matrix 16x16)
+  (a,b,c)=(0,1,0) J_rat: sign +1 log10|J|=542.388 nonzero=yes denom-primes<=32 only=yes | log|J_an|/n^2=-40.9261 (P=2464 bits) Arith_t/n^2=-94.1376
+  (a,b,c)=(1,1,1) J_rat: sign +1 log10|J|=542.918 nonzero=yes denom-primes<=32 only=yes | log|J_an|/n^2=-40.6893 (P=2464 bits) Arith_t/n^2=-94.4122
+  (a,b,c)=(3,-2,5) J_rat: sign +1 log10|J|=551.461 nonzero=yes denom-primes<=32 only=yes | log|J_an|/n^2=-39.8156 (P=2464 bits) Arith_t/n^2=-93.4444
+  (a,b,c)=(7,11,-13) J_rat: sign +1 log10|J|=566.214 nonzero=yes denom-primes<=32 only=yes | log|J_an|/n^2=-38.4146 (P=2464 bits) Arith_t/n^2=-92.0143
+  (a,b,c)=(-66,65,-29) J_rat: sign +1 log10|J|=564.493 nonzero=yes denom-primes<=32 only=yes | log|J_an|/n^2=-36.5053 (P=2464 bits) Arith_t/n^2=-89.9632
+  (a,b,c)=(-34,90,-98) J_rat: sign +1 log10|J|=577.160 nonzero=yes denom-primes<=32 only=yes | log|J_an|/n^2=-36.3741 (P=2464 bits) Arith_t/n^2=-88.1272
+  (a,b,c)=(-55,-7,-98) J_rat: sign +1 log10|J|=566.045 nonzero=yes denom-primes<=32 only=yes | log|J_an|/n^2=-37.2162 (P=2464 bits) Arith_t/n^2=-92.4663
+  (a,b,c)=(-25,-52,68) J_rat: sign +1 log10|J|=576.906 nonzero=yes denom-primes<=32 only=yes | log|J_an|/n^2=-36.9067 (P=2464 bits) Arith_t/n^2=-90.1404
+  Arith(neg only)/n^2=-94.4122  Arith(all p<=2An, incl. positive)/n^2=-92.6952  max log|J_an|/n^2=-36.3741  Margin=-58.0381  (per-triple worst -55.2501)
+  denominator has no prime > An: PASS;  zero J_rat triples: 0
+  [n=4 time 0.2s]
+== n=5 (matrix 20x20)
+  (a,b,c)=(0,1,0) J_rat: sign +1 log10|J|=855.946 nonzero=yes denom-primes<=40 only=yes | log|J_an|/n^2=-40.7674 (P=3274 bits) Arith_t/n^2=-91.0972
+  (a,b,c)=(1,1,1) J_rat: sign +1 log10|J|=856.610 nonzero=yes denom-primes<=40 only=yes | log|J_an|/n^2=-40.6123 (P=3274 bits) Arith_t/n^2=-91.1851
+  (a,b,c)=(3,-2,5) J_rat: sign +1 log10|J|=867.288 nonzero=yes denom-primes<=40 only=yes | log|J_an|/n^2=-39.8960 (P=3274 bits) Arith_t/n^2=-90.5866
+  (a,b,c)=(7,11,-13) J_rat: sign +1 log10|J|=885.729 nonzero=yes denom-primes<=40 only=yes | log|J_an|/n^2=-38.7859 (P=3274 bits) Arith_t/n^2=-89.2668
+  (a,b,c)=(-66,65,-29) J_rat: sign +1 log10|J|=883.579 nonzero=yes denom-primes<=40 only=yes | log|J_an|/n^2=-37.2420 (P=3274 bits) Arith_t/n^2=-87.8016
+  (a,b,c)=(-34,90,-98) J_rat: sign +1 log10|J|=899.411 nonzero=yes denom-primes<=40 only=yes | log|J_an|/n^2=-37.1256 (P=3274 bits) Arith_t/n^2=-86.9261
+  (a,b,c)=(-55,-7,-98) J_rat: sign +1 log10|J|=885.518 nonzero=yes denom-primes<=40 only=yes | log|J_an|/n^2=-37.8353 (P=3274 bits) Arith_t/n^2=-89.9397
+  (a,b,c)=(-25,-52,68) J_rat: sign +1 log10|J|=899.094 nonzero=yes denom-primes<=40 only=yes | log|J_an|/n^2=-37.5740 (P=3274 bits) Arith_t/n^2=-88.0241
+  Arith(neg only)/n^2=-91.1851  Arith(all p<=2An, incl. positive)/n^2=-91.1851  max log|J_an|/n^2=-37.1256  Margin=-54.0594  (per-triple worst -52.1044)
+  denominator has no prime > An: PASS;  zero J_rat triples: 0
+  [n=5 time 0.6s]
+== n=6 (matrix 24x24)
+  (a,b,c)=(0,1,0) J_rat: sign +1 log10|J|=1241.905 nonzero=yes denom-primes<=48 only=yes | log|J_an|/n^2=-40.5964 (P=4264 bits) Arith_t/n^2=-94.1901
+  (a,b,c)=(1,1,1) J_rat: sign +1 log10|J|=1242.702 nonzero=yes denom-primes<=48 only=yes | log|J_an|/n^2=-40.4885 (P=4264 bits) Arith_t/n^2=-94.1901
+  (a,b,c)=(3,-2,5) J_rat: sign +1 log10|J|=1255.516 nonzero=yes denom-primes<=48 only=yes | log|J_an|/n^2=-39.8832 (P=4264 bits) Arith_t/n^2=-93.7280
+  (a,b,c)=(7,11,-13) J_rat: sign +1 log10|J|=1277.645 nonzero=yes denom-primes<=48 only=yes | log|J_an|/n^2=-38.9590 (P=4264 bits) Arith_t/n^2=-92.5610
+  (a,b,c)=(-66,65,-29) J_rat: sign +1 log10|J|=1275.064 nonzero=yes denom-primes<=48 only=yes | log|J_an|/n^2=-37.6683 (P=4264 bits) Arith_t/n^2=-91.4072
+  (a,b,c)=(-34,90,-98) J_rat: sign +1 log10|J|=1294.063 nonzero=yes denom-primes<=48 only=yes | log|J_an|/n^2=-37.5645 (P=4264 bits) Arith_t/n^2=-91.3429
+  (a,b,c)=(-55,-7,-98) J_rat: sign +1 log10|J|=1277.392 nonzero=yes denom-primes<=48 only=yes | log|J_an|/n^2=-38.1776 (P=4264 bits) Arith_t/n^2=-92.9469
+  (a,b,c)=(-25,-52,68) J_rat: sign +1 log10|J|=1293.682 nonzero=yes denom-primes<=48 only=yes | log|J_an|/n^2=-37.9443 (P=4264 bits) Arith_t/n^2=-91.5560
+  Arith(neg only)/n^2=-94.1901  Arith(all p<=2An, incl. positive)/n^2=-91.6234  max log|J_an|/n^2=-37.5645  Margin=-56.6256  (per-triple worst -54.7693)
+  denominator has no prime > An: PASS;  zero J_rat triples: 0
+  [n=6 time 1.5s]
+== n=7 (matrix 28x28)
+  (a,b,c)=(0,1,0) J_rat: sign +1 log10|J|=1700.443 nonzero=yes denom-primes<=56 only=yes | log|J_an|/n^2=-40.4360 (P=5434 bits) Arith_t/n^2=-92.5372
+  (a,b,c)=(1,1,1) J_rat: sign +1 log10|J|=1701.372 nonzero=yes denom-primes<=56 only=yes | log|J_an|/n^2=-40.3536 (P=5434 bits) Arith_t/n^2=-92.4251
+  (a,b,c)=(3,-2,5) J_rat: sign +1 log10|J|=1716.321 nonzero=yes denom-primes<=56 only=yes | log|J_an|/n^2=-39.8339 (P=5434 bits) Arith_t/n^2=-92.1412
+  (a,b,c)=(7,11,-13) J_rat: sign +1 log10|J|=1742.139 nonzero=yes denom-primes<=56 only=yes | log|J_an|/n^2=-39.0360 (P=5434 bits) Arith_t/n^2=-91.1670
+  (a,b,c)=(-66,65,-29) J_rat: sign +1 log10|J|=1739.128 nonzero=yes denom-primes<=56 only=yes | log|J_an|/n^2=-37.9332 (P=5434 bits) Arith_t/n^2=-90.1519
+  (a,b,c)=(-34,90,-98) J_rat: sign +1 log10|J|=1761.293 nonzero=yes denom-primes<=56 only=yes | log|J_an|/n^2=-37.8400 (P=5434 bits) Arith_t/n^2=-90.2125
+  (a,b,c)=(-55,-7,-98) J_rat: sign +1 log10|J|=1741.843 nonzero=yes denom-primes<=56 only=yes | log|J_an|/n^2=-38.3794 (P=5434 bits) Arith_t/n^2=-91.3356
+  (a,b,c)=(-25,-52,68) J_rat: sign +1 log10|J|=1760.849 nonzero=yes denom-primes<=56 only=yes | log|J_an|/n^2=-38.1639 (P=5434 bits) Arith_t/n^2=-90.1673
+  Arith(neg only)/n^2=-92.5372  Arith(all p<=2An, incl. positive)/n^2=-91.8890  max log|J_an|/n^2=-37.8400  Margin=-54.6972  (per-triple worst -52.9562)
+  denominator has no prime > An: PASS;  zero J_rat triples: 0
+  [n=7 time 3.5s]
+== n=8 (matrix 32x32)
+  (a,b,c)=(0,1,0) J_rat: sign +1 log10|J|=2231.683 nonzero=yes denom-primes<=64 only=yes | log|J_an|/n^2=-40.2910 (P=6784 bits) Arith_t/n^2=-91.5985
+  (a,b,c)=(1,1,1) J_rat: sign +1 log10|J|=2232.745 nonzero=yes denom-primes<=64 only=yes | log|J_an|/n^2=-40.2208 (P=6784 bits) Arith_t/n^2=-91.5985
+  (a,b,c)=(3,-2,5) J_rat: sign +1 log10|J|=2249.830 nonzero=yes denom-primes<=64 only=yes | log|J_an|/n^2=-39.7706 (P=6784 bits) Arith_t/n^2=-91.2519
+  (a,b,c)=(7,11,-13) J_rat: sign +1 log10|J|=2279.336 nonzero=yes denom-primes<=64 only=yes | log|J_an|/n^2=-39.0649 (P=6784 bits) Arith_t/n^2=-90.2497
+  (a,b,c)=(-66,65,-29) J_rat: sign +1 log10|J|=2275.895 nonzero=yes denom-primes<=64 only=yes | log|J_an|/n^2=-38.1060 (P=6784 bits) Arith_t/n^2=-89.1907
+  (a,b,c)=(-34,90,-98) J_rat: sign +1 log10|J|=2301.227 nonzero=yes denom-primes<=64 only=yes | log|J_an|/n^2=-38.0216 (P=6784 bits) Arith_t/n^2=-89.4516
+  (a,b,c)=(-55,-7,-98) J_rat: sign +1 log10|J|=2278.998 nonzero=yes denom-primes<=64 only=yes | log|J_an|/n^2=-38.5028 (P=6784 bits) Arith_t/n^2=-90.6255
+  (a,b,c)=(-25,-52,68) J_rat: sign +1 log10|J|=2300.719 nonzero=yes denom-primes<=64 only=yes | log|J_an|/n^2=-38.3013 (P=6784 bits) Arith_t/n^2=-89.5608
+  Arith(neg only)/n^2=-91.5985  Arith(all p<=2An, incl. positive)/n^2=-90.5708  max log|J_an|/n^2=-38.0216  Margin=-53.5769  (per-triple worst -52.1227)
+  denominator has no prime > An: PASS;  zero J_rat triples: 0
+  [n=8 time 7.8s]
+
+# Final table (natural logs; Margin=(ArithNeg - max_triples log|J_an|)/n^2; MarginAll uses positive valuations too (not rigorous))
+   n     Arith/n2  ArithAll/n2    LaiBnd/n2 LaiBndNeg/n2    logJan/n2     Margin  MarginAll MarginPerT
+   1     -94.6463     -94.6463       0.0000       0.0000     -19.3781   -75.2681   -75.2681   -68.7955
+   2     -89.4407     -89.4407       0.0000       0.0000     -31.5551   -57.8855   -57.8855   -53.5358
+   3     -93.5859     -93.5859       0.0000       0.0000     -34.9315   -58.6545   -58.6545   -55.0228
+   4     -94.4122     -92.6952       0.0000       0.0000     -36.3741   -58.0381   -56.3212   -55.2501
+   5     -91.1851     -91.1851       0.0000       0.0000     -37.1256   -54.0594   -54.0594   -52.1044
+   6     -94.1901     -91.6234       0.0000       0.0000     -37.5645   -56.6256   -54.0588   -54.7693
+   7     -92.5372     -91.8890       0.0000       0.0000     -37.8400   -54.6972   -54.0490   -52.9562
+   8     -91.5985     -90.5708       0.0000       0.0000     -38.0216   -53.5769   -52.5492   -52.1227
+elapsed 13.9 s

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <vector>
 
 #if __has_include(<gmp_util.h>)
@@ -56,3 +57,12 @@ long pslqMultipair2LInvariantViolations();
 PslqResult findIntegerPolynomial(const mpreal& x, int degree, const mpreal& maxNormBound = 0, int maxIter = 1000000);
 
 const char* toString(PslqResult::Status s);
+
+// PSLQ certificate export.
+// Runs pslq() (whatever algorithm is selected: standard or m2l) and additionally writes the final integer
+// matrix A = B^-1 (B: the unimodular matrix tracked by PSLQ, y = B^T x) to the text file `fileA`:
+//   line 1: "PSLQ-A 1", line 2: n, then n lines with n decimal integers (row-major A).
+// A is computed exactly (fraction-free Gauss-Jordan on the integer matrix B) and A*B = I is checked.
+// The file is independent of PSLQ's internal state; pslq_cert.cpp verifies it with interval arithmetic and turns it
+// into a rigorous lower bound on the norm of every integer relation. Behaviour/signature of pslq() is unchanged.
+PslqResult pslqCertificate(const std::vector<mpreal>& x, const std::string& fileA, const mpreal& maxNormBound = 0, int maxIter = 1000000);

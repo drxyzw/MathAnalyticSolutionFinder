@@ -1,0 +1,9 @@
+enclosure computed in 441.0 s (zeta3 via binary splitting)
+(CF expansion 17.2 s, convergent tree 0.1 s)
+target=z3z7_z5sq digits=500000 enclosure_log10_width=-500018.02
+  common prefix: N=485003 (=> 485004 partial quotients a_0..a_N; CF lengths lo=970469 hi=971213)
+  first quotients: [1; 7, 1, 5, 1, 11, 1, 5, 1, 19, 1, 4, 5, 1, 7, 1, 13, 2, 1, 3, ...]
+  convergent p_N/q_N inside [lo,hi]? no ; level used for the claim k=485003
+  CLAIM (cylinder, exact check PASS): if x is rational P/Q (lowest terms) then Q >= q_k+q_{k-1}, log10 = 250008.706  (= 0.5000 x digits)
+  REFINEMENT (smallest denominator of any rational in [lo,hi], exact, in-interval check PASS): log10 d_min = 250009.016
+  time 458.4 s

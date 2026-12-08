@@ -10200,3 +10200,126 @@ void test_pslq_zeta3_transcendental_exponent_wide_C1(int digits)
 	std::cout << "===== SUMMARY: validation failures/errors " << vFail << ", REAL " << nReal << ", spurious " << nSpur << ", TRIVIAL " << nTriv << ", none " << nNone << ", total elapsed " << elapsed() << " s =====" << std::endl;
 	mpreal::set_default_prec(savedPrec);
 }
+
+// ===== (C-ii) low degree at very high precision =====
+// Polynomial PSLQ (m2l) on (1,x,...,x^d), d=2..maxDeg, x in {zeta3/pi^3, zeta3, zeta5/pi^5, zeta3 zeta7/zeta5^2} + validation
+// x=(1+sqrt5)/2+2^(1/3) (degree 6, must be Found for d>=6 and not for d<6).  Optional certificates (env LOWDEG_CERT=1): the final
+// integer matrix A is written to results/lowdeg_cert/<name>_deg<d>_<digits>digits.A, to be checked with
+//   ./pslq_cert verify poly:<name>:<d> <enclosure digits, use ~2.2*digits> <file>
+// env: LOWDEG_DIGITS (override), LOWDEG_THREADS (default 8), LOWDEG_CERT, LOWDEG_TARGETS (comma list of z3_pi3,z3,z5_pi5,z3z7_z5sq,phi_cbrt2), LOWDEG_DMIN (default 2)
+// Output: results/lowdeg_highprec_<digits>digits.txt (redirect stdout).
+void test_pslq_lowdeg_highprec(int digits, int maxDeg)
+{
+	std::cout.precision(20);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	digits = (int)envInt("LOWDEG_DIGITS", digits);
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("LOWDEG_THREADS", 8));
+	const bool cert = envInt("LOWDEG_CERT", 0) != 0;
+	const int dMin = (int)envInt("LOWDEG_DMIN", 2);
+	const auto savedPrec = mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	std::cout << "OUTPUT FILE (redirect stdout): results/lowdeg_highprec_" << digits << "digits.txt" << std::endl;
+	std::cout << "polynomial PSLQ (m2l) on (1,x,..,x^d), d=" << dMin << ".." << maxDeg << ", " << digits << " digits; detection ~ 10^(0.8*D/(d+1)); certificates " << (cert ? "ON" : "off") << std::endl;
+	std::vector<std::string> names = { "z3_pi3", "z3", "z5_pi5", "z3z7_z5sq", "phi_cbrt2" };
+	if (const char* e = std::getenv("LOWDEG_TARGETS")) { names.clear(); std::stringstream ss(e); std::string t; while (std::getline(ss, t, ',')) names.push_back(t); }
+
+	// target values at full precision (computed in parallel)
+	std::map<std::string, mpreal> val;
+	{
+		std::vector<std::thread> th;
+		std::mutex m;
+		for (const auto& nm : names)
+			th.emplace_back([&, nm]
+				{
+					mpreal::set_default_prec(mpfr::digits2bits(digits));
+					const auto t0 = std::chrono::steady_clock::now();
+					mpreal v;
+					auto z = [](int s) { mpreal r; mpfr_zeta_ui(r.mpfr_ptr(), s, MPFR_RNDN); return r; }; // mpfr::zeta(mpreal) is ~2000x slower
+					if (nm == "z3_pi3") v = z(3) / mpfr::pow(mpfr::const_pi(), mpreal(3));
+					else if (nm == "z3") v = z(3);
+					else if (nm == "z5_pi5") v = z(5) / mpfr::pow(mpfr::const_pi(), mpreal(5));
+					else if (nm == "z3z7_z5sq") { const mpreal z5 = z(5); v = z(3) * z(7) / (z5 * z5); }
+					else if (nm == "phi_cbrt2") v = (1 + mpfr::sqrt(mpreal(5))) / 2 + mpfr::cbrt(mpreal(2));
+					else { std::lock_guard<std::mutex> l(m); std::cout << "unknown target " << nm << std::endl; return; }
+					std::lock_guard<std::mutex> l(m);
+					val[nm] = v;
+					std::cout << "target " << nm << " computed in " << std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() << " s" << std::endl;
+				});
+		for (auto& t : th) t.join();
+	}
+	struct Job { std::string name; int deg; };
+	std::vector<Job> jobs;
+	for (const auto& nm : names)
+		if (val.count(nm))
+			for (int d = dMin; d <= maxDeg; ++d) jobs.push_back({ nm, d });
+	// largest first
+	std::stable_sort(jobs.begin(), jobs.end(), [](const Job& a, const Job& b) { return a.deg > b.deg; });
+	if (cert) std::filesystem::create_directories("results/lowdeg_cert");
+	struct Res { PslqResult r; double sec = 0; bool done = false; };
+	std::vector<Res> res(jobs.size());
+	std::atomic<size_t> next(0);
+	std::mutex pm;
+	auto worker = [&]()
+	{
+		for (;;)
+		{
+			const size_t i = next.fetch_add(1);
+			if (i >= jobs.size()) return;
+			mpreal::set_default_prec(mpfr::digits2bits(digits));
+			const Job& j = jobs[i];
+			const auto t0 = std::chrono::steady_clock::now();
+			const mpreal x = val.at(j.name);
+			PslqResult r;
+			if (cert)
+			{
+				std::vector<mpreal> pw(j.deg + 1);
+				pw[0] = 1;
+				for (int k = 1; k <= j.deg; ++k) pw[k] = pw[k - 1] * x;
+				r = pslqCertificate(pw, "results/lowdeg_cert/" + j.name + "_deg" + std::to_string(j.deg) + "_" + std::to_string(digits) + "digits.A");
+			}
+			else r = findIntegerPolynomial(x, j.deg);
+			res[i].r = r;
+			res[i].sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+			res[i].done = true;
+			std::lock_guard<std::mutex> l(pm);
+			std::cout << "  done " << j.name << " deg " << j.deg << ": " << toString(r.status) << " iters " << r.iterations << " normBound " << r.normBound.toString(6) << " time " << res[i].sec << " s" << std::endl;
+		}
+	};
+	std::vector<std::thread> th;
+	for (unsigned t = 0; t < std::min<size_t>(nThreads, jobs.size()); ++t) th.emplace_back(worker);
+	for (auto& t : th) t.join();
+
+	std::cout << "\n===== SUMMARY (" << digits << " digits) =====\n";
+	bool valOk = true;
+	for (const auto& nm : names)
+	{
+		for (int d = dMin; d <= maxDeg; ++d)
+		{
+			for (size_t i = 0; i < jobs.size(); ++i)
+			{
+				if (jobs[i].name != nm || jobs[i].deg != d) continue;
+				const auto& r = res[i].r;
+				std::cout << nm << " deg " << d << ": " << toString(r.status) << ", normBound 10^" << (r.normBound > 0 ? mpfr::log10(r.normBound).toDouble() : 0.0)
+					<< " (detection limit 10^" << 0.8 * digits / (d + 1) << "), iterations " << r.iterations << ", " << res[i].sec << " s";
+				if (r.status == PslqResult::Status::Found)
+				{
+					mpreal nn = 0; for (auto& c : r.relation) nn += c * c;
+					std::cout << ", RELATION norm " << mpfr::sqrt(nn).toString(8) << " coeffs:";
+					for (auto& c : r.relation) std::cout << " " << c.toString(0);
+				}
+				std::cout << "\n";
+				if (nm == "phi_cbrt2")
+				{
+					const bool found = r.status == PslqResult::Status::Found;
+					if ((d >= 6) != found) valOk = false;
+				}
+			}
+		}
+	}
+	if (std::find(names.begin(), names.end(), "phi_cbrt2") != names.end() && maxDeg >= 6)
+		std::cout << (valOk ? "PASS" : "FAIL") << " validation: (1+sqrt5)/2+2^(1/3) detected exactly from degree 6 on (and not below)" << std::endl;
+	std::cout << "total elapsed " << elapsed() << " s" << std::endl;
+	mpreal::set_default_prec(savedPrec);
+}

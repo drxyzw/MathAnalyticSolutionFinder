@@ -89,7 +89,9 @@ int main()
 
 	//test_pslq_bessel_moments(1200); // production -> results/bessel_moments_zeta_1200digits.txt
 
-	test_pslq_zeta_multiplicative_wide(1000); // production -> results/zeta_multiplicative_wide_{S,P}_1000digits.txt
+	//test_pslq_zeta_multiplicative_wide(1000); // production -> results/zeta_multiplicative_wide_{S,P}_1000digits.txt
+
+	test_pslq_lowdeg_highprec(100000, 6); // (C-ii) production 100000 digits -> results/lowdeg_highprec_100000digits.txt (env LOWDEG_*)
 
 	//test_mpreal();
 

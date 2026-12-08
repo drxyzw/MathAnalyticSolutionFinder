@@ -41,6 +41,18 @@ namespace
 	}
 }
 
+namespace
+{
+	// Certificate export hook: when set (by pslqCertificate), the final B matrix of the running pslq is copied here.
+	thread_local std::vector<std::vector<mpreal>>* g_certOut = nullptr;
+	struct CertGuard
+	{
+		const std::vector<std::vector<mpreal>>& B;
+		explicit CertGuard(const std::vector<std::vector<mpreal>>& b) : B(b) {}
+		~CertGuard() { if (g_certOut) *g_certOut = B; }
+	};
+}
+
 const char* toString(PslqResult::Status s)
 {
 	switch (s)
@@ -120,6 +132,8 @@ PslqResult pslqStandard(const std::vector<mpreal>& x, const mpreal& maxNormBound
 	Matrix B(n, std::vector<mpreal>(n, mpreal(0)));
 	for (size_t i = 0; i < n; ++i)
 		A[i][i] = B[i][i] = 1;
+
+	CertGuard certGuard(B);
 
 	// Step 4: full reduction.
 	reduce(H, A, B, y, 1, n - 2);
@@ -598,6 +612,8 @@ PslqResult pslqMultipair2L(const std::vector<mpreal>& x, const mpreal& maxNormBo
 	for (size_t i = 0; i < n; ++i)
 		B[i][i] = 1;
 
+	CertGuard certGuard(B);
+
 	// Initial full reduction (multiprecision, A not needed).
 	{
 		// rows 1..n-1, columns up to n-2: emulate with a "pair" reaching everything.
@@ -628,12 +644,13 @@ PslqResult pslqMultipair2L(const std::vector<mpreal>& x, const mpreal& maxNormBo
 	DMat sH = dH, sA = dA, sB = dB;
 	std::vector<double> dy(n), sy(n);
 
-	const double targetBoundD = [&]
+	// log2 of the bound at which the double batches stop (see the batch loop)
+	const double targetLog2 = [&]
 		{
 			mpreal t = maxMeaningfulNorm;
 			if (maxNormBound > 0 && maxNormBound < t)
 				t = maxNormBound;
-			return t > 1e300 ? 1e300 : t.toDouble();
+			return (double)mpfr_get_exp(t.mpfr_srcptr());
 		}();
 
 	// Verification of the multiprecision invariants (debug aid, env PSLQ_M2L_VERIFY).
@@ -794,7 +811,7 @@ PslqResult pslqMultipair2L(const std::vector<mpreal>& x, const mpreal& maxNormBo
 					dB[i][j] = (i == j) ? 1.0 : 0.0;
 				}
 			}
-			const double hTd = hT.toDouble(); // dH = H / hT
+			const double hTlog2 = (double)mpfr_get_exp(hT.mpfr_srcptr()); // hT = m 2^e, m in [0.5,1); dH = H / hT
 			double maxAB = 1.0;
 			int count = 0;
 			bool failed = false;
@@ -840,7 +857,9 @@ PslqResult pslqMultipair2L(const std::vector<mpreal>& x, const mpreal& maxNormBo
 				double hd = 0;
 				for (size_t j = 0; j + 1 < n; ++j)
 					hd = std::max(hd, std::fabs(dH[j][j]));
-				if (hd > 0 && 1.0 / (hTd * hd) >= targetBoundD)
+				// log2 test (the former double test 1/(hTd*hd) >= targetBoundD overflowed to inf once the norm bound exceeded
+				// ~1e300, making every double batch a single iteration; hT is kept as an mpreal exponent here)
+				if (hd > 0 && -(hTlog2 + std::log2(hd)) >= targetLog2)
 					break;
 			}
 			(void)failed;
@@ -893,4 +912,110 @@ PslqResult pslqMultipair2L(const std::vector<mpreal>& x, const mpreal& maxNormBo
 	result.iterations = it;
 	result.status = PslqResult::Status::MaxIterReached;
 	return result;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Certificate export
+// ---------------------------------------------------------------------------------------------
+#include <fstream>
+#include <gmp.h>
+
+PslqResult pslqCertificate(const std::vector<mpreal>& x, const std::string& fileA, const mpreal& maxNormBound, int maxIter)
+{
+	std::vector<std::vector<mpreal>> B;
+	g_certOut = &B;
+	PslqResult res;
+	try { res = pslq(x, maxNormBound, maxIter); }
+	catch (...) { g_certOut = nullptr; throw; }
+	g_certOut = nullptr;
+	const size_t n = x.size();
+	if (B.empty())
+	{
+		B.assign(n, std::vector<mpreal>(n, mpreal(0)));
+		for (size_t i = 0; i < n; ++i) B[i][i] = 1;
+	}
+
+	// Convert B to exact integers.
+	std::vector<mpz_t> M(n * 2 * n);
+	for (auto& z : M) mpz_init(z);
+	auto at = [&](size_t i, size_t j) -> mpz_t& { return M[i * 2 * n + j]; };
+	for (size_t i = 0; i < n; ++i)
+		for (size_t j = 0; j < n; ++j)
+		{
+			if (!mpfr_integer_p(B[i][j].mpfr_srcptr()))
+				throw std::runtime_error("pslqCertificate: B has a non-integer entry");
+			mpfr_get_z(at(i, j), B[i][j].mpfr_srcptr(), MPFR_RNDN);
+			mpz_set_ui(at(i, n + j), i == j ? 1 : 0);
+		}
+	// Keep the original B for the A*B check.
+	std::vector<mpz_t> B0(n * n);
+	for (auto& z : B0) mpz_init(z);
+	for (size_t i = 0; i < n; ++i) for (size_t j = 0; j < n; ++j) mpz_set(B0[i * n + j], at(i, j));
+
+	// fraction-free Gauss-Jordan
+	mpz_t prev, t1, t2, mik; mpz_init_set_ui(prev, 1); mpz_init(t1); mpz_init(t2); mpz_init(mik);
+	bool ok = true;
+	for (size_t k = 0; k < n && ok; ++k)
+	{
+		size_t piv = k;
+		while (piv < n && mpz_sgn(at(piv, k)) == 0) ++piv;
+		if (piv == n) { ok = false; break; }
+		if (piv != k) for (size_t j = 0; j < 2 * n; ++j) mpz_swap(at(piv, j), at(k, j));
+		for (size_t i = 0; i < n; ++i)
+		{
+			if (i == k) continue;
+			mpz_set(mik, at(i, k)); // saved: at(i,k) itself is overwritten inside the loop
+			for (size_t j = 0; j < 2 * n; ++j)
+			{
+				mpz_mul(t1, at(k, k), at(i, j));
+				mpz_mul(t2, mik, at(k, j));
+				mpz_sub(t1, t1, t2);
+				mpz_divexact(at(i, j), t1, prev);
+			}
+		}
+		mpz_set(prev, at(k, k));
+	}
+	// now M = [d I | d B^-1] with d = prev
+	std::vector<mpz_t> Ai(n * n);
+	for (auto& z : Ai) mpz_init(z);
+	if (ok)
+	{
+		if (mpz_cmpabs_ui(prev, 1) != 0) ok = false;
+		for (size_t i = 0; i < n && ok; ++i)
+			for (size_t j = 0; j < n; ++j)
+			{
+				mpz_set(Ai[i * n + j], at(i, n + j));
+				if (mpz_sgn(prev) < 0) mpz_neg(Ai[i * n + j], Ai[i * n + j]);
+			}
+	}
+	// check A * B = I
+	if (ok)
+		for (size_t i = 0; i < n && ok; ++i)
+			for (size_t j = 0; j < n && ok; ++j)
+			{
+				mpz_set_ui(t1, 0);
+				for (size_t k = 0; k < n; ++k) { mpz_mul(t2, Ai[i * n + k], B0[k * n + j]); mpz_add(t1, t1, t2); }
+				if (mpz_cmp_ui(t1, i == j ? 1 : 0) != 0) ok = false;
+			}
+	if (ok)
+	{
+		std::ofstream f(fileA);
+		f << "PSLQ-A 1\n" << n << "\n";
+		for (size_t i = 0; i < n; ++i)
+		{
+			for (size_t j = 0; j < n; ++j)
+			{
+				char* s = mpz_get_str(nullptr, 10, Ai[i * n + j]);
+				f << s << (j + 1 < n ? " " : "\n");
+				void (*freefunc)(void*, size_t); mp_get_memory_functions(nullptr, nullptr, &freefunc);
+				freefunc(s, std::strlen(s) + 1);
+			}
+		}
+	}
+	for (auto& z : M) mpz_clear(z);
+	for (auto& z : B0) mpz_clear(z);
+	for (auto& z : Ai) mpz_clear(z);
+	mpz_clear(prev); mpz_clear(t1); mpz_clear(t2); mpz_clear(mik);
+	if (!ok) throw std::runtime_error("pslqCertificate: B is not unimodular (inversion failed)");
+	return res;
 }

@@ -410,3 +410,6 @@ results/zeta3_transcendental_exponent_polynomial_p37w_600digits_deg12.txt
 results/zeta_tc_wide_W4_1000digits_part1.txt
 results/zeta_tc_wide_W4_1000digits_part2.txt
 results/zeta3_transc_exponent_wide_C3_600digits_deg12.txt
+results/pslq_cert_z3_pi3_deg50_9800digits.A
+results/pslq_cert_zodd99_9000digits.A
+results/lowdeg_cert/

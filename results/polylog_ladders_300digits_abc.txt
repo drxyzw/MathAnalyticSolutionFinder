@@ -1,0 +1,123 @@
+=== polylog ladders: digits=300 maxM=5 fams=abc threads=8 (m2l PSLQ)
+--- validation (PSLQ must FIND the expected relation; residuals of the stated identity)
+PASS V1 L3(1/2)=7/8 z3: residual(expected) 10^-297.9, PSLQ Found: -7*z3 +8*L3(1/2)
+PASS V2 2L3(1/3)-L3(-1/3)=13/6 z3: residual(expected) 10^-298.3, PSLQ Found: +13*z3 -12*L3(1/3) +6*L3(-1/3)
+PASS V3 L3(rho^2)=4/5 z3: residual(expected) 10^-298.9, PSLQ Found: -4*z3 +5*L3(rho^2)
+PASS(identity holds; PSLQ returned a different/shorter lattice vector) V4 36L3(1/2)-18L3(1/4)-4L3(1/8)+L3(1/64)=35/2 z3: residual(expected) 10^-297.2, PSLQ Found: +7*z3 -8*L3(1/2)
+PASS V4' L3(1/2)-eliminated: 18L3(1/4)+4L3(1/8)-L3(1/64)=14 z3: residual(expected) 10^-297.7, PSLQ Found: -14*z3 +18*L3(1/4) +4*L3(1/8) -1*L3(1/64)
+PASS V5 576L5(1/2)-162L5(1/4)-16L5(1/8)+L5(1/64)=403 z5: residual(expected) 10^-297.2, PSLQ Found: +403*z5 -576*L5(1/2) +162*L5(1/4) +16*L5(1/8) -1*L5(1/64)
+PASS V6 L3(x)+L3(1-x)+L3(1-1/x)=z3, x=3/10: residual(expected) 10^-299.0, PSLQ Found: +1*z3 -1*L3(x) -1*L3(1-x) -1*L3(1-1/x)
+PASS V6 L3(x)+L3(1-x)+L3(1-1/x)=z3, x=2/7: residual(expected) 10^-298.7, PSLQ Found: +1*z3 -1*L3(x) -1*L3(1-x) -1*L3(1-1/x)
+V7 (claimed 48L3(rho)-6L3(rho^2)-25 sqrt5 L(3,chi5)=0) residual 10^-297.2; PSLQ on (L3(rho),L3(rho^2),sqrt5 L(3,chi5)): Found: +48*L3(rho) -6*L3(rho^2) -25*sqrt5*L(3,chi5)
+V7b PSLQ on (z3, L3(rho), sqrt5 L(3,chi5)): Found: -24*z3 +240*L3(rho) -125*sqrt5*L(3,chi5)
+validation done, elapsed 0.0 s
+family a: values computed (4 args, m<=5) in 0.0 s
+family b: values computed (10 args, m<=5) in 0.0 s
+family c: values computed (10 args, m<=5) in 0.1 s
+--- family a, m=3
+  relation #1 (n=5, resid 10^-297.9): +7*z3 -8*L3(1/2)
+  relation #2 (n=4, resid 10^-297.7): -14*z3 +18*L3(1/4) +4*L3(1/8) -1*L3(1/64)
+  final: n=3 PrecisionExhausted, normBound 10^80.4 (detection limit 10^80.0)
+  relations found: 2
+  time 0.0 s
+--- family a, m=5
+  relation #1 (n=5, resid 10^-297.2): +403*z5 -576*L5(1/2) +162*L5(1/4) +16*L5(1/8) -1*L5(1/64)
+  final: n=4 PrecisionExhausted, normBound 10^60.5 (detection limit 10^60.0)
+  relations found: 1
+  time 0.0 s
+--- family c, m=3
+  relation #1 (n=11, resid 10^-298.9): -4*z3 +5*L3(rho^2)
+  relation #2 (n=10, resid 10^-298.9): -15*z3 +6*L3(rho^1) -8*L3(rho^3) +12*L3(rho^4) +15*L3(rho^6) +18*L3(rho^8) +4*L3(rho^10) +3*L3(rho^12) -1*L3(rho^20) -1*L3(rho^24)
+  relation #3 (n=9, resid 10^-298.5): -6*z3 -6*L3(rho^1) +8*L3(rho^3) +9*L3(rho^4) +5*L3(rho^6) -1*L3(rho^12)
+  relation #4 (n=8, resid 10^-297.9): +3*z3 -30*L3(rho^1) +40*L3(rho^3) -5*L3(rho^6)
+  relation #5 (n=7, resid 10^-297.9): +40*z3 -75*L3(rho^4) -4*L3(rho^10) +1*L3(rho^20)
+  final: n=6 PrecisionExhausted, normBound 10^40.2 (detection limit 10^40.0)
+  relations found: 5
+  time 0.0 s
+--- family b, m=3
+  relation #1 (n=11, resid 10^-299.0): +1*z3 -1*L3(1/3) -1*L3(2/3) -1*L3(-1/2)
+  relation #2 (n=10, resid 10^-299.1): +1*z3 -1*L3(1/9) -1*L3(8/9) -1*L3(-1/8)
+  relation #3 (n=9, resid 10^-298.9): +1*z3 -1*L3(1/4) -1*L3(3/4) -1*L3(-1/3)
+  relation #4 (n=8, resid 10^-298.6): +1*z3 -2*L3(1/2) -2*L3(1/3) -2*L3(2/3) +4*L3(1/4) +1*L3(1/9) +1*L3(8/9)
+  relation #5 (n=7, resid 10^-298.2): +2*z3 -2*L3(1/3) +4*L3(2/3) -2*L3(1/4) -3*L3(3/4)
+  relation #6 (n=6, resid 10^-298.3): -4*z3 -4*L3(1/2) +4*L3(1/3) +4*L3(2/3) +1*L3(1/4)
+  relation #7 (n=5, resid 10^-297.9): +7*z3 -8*L3(1/2)
+  relation #8 (n=4, resid 10^-297.6): -26*z3 +36*L3(1/3) -3*L3(1/9)
+  final: n=3 PrecisionExhausted, normBound 10^80.4 (detection limit 10^80.0)
+  relations found: 8
+  time 0.0 s
+--- family c, m=5 +sqrt5*L(m,chi5)
+  relation #1 (n=12, resid 10^-297.3): +67*z5 -46*L5(rho^2) +24*L5(rho^4) -208*L5(rho^6) +162*L5(rho^8) +32*L5(rho^10) +30*L5(rho^12) -2*L5(rho^20) -1*L5(rho^24)
+  relation #2 (n=11, resid 10^-296.6): -201*z5 +297*L5(rho^2) -81*L5(rho^4) -24*L5(rho^6) +1*L5(rho^12)
+  relation #3 (n=10, resid 10^-296.2): -3456*L5(rho^1) +108*L5(rho^2) +512*L5(rho^3) -16*L5(rho^6) +1375*sqrt5*L(5,chi5)
+  relation #4 (n=9, resid 10^-295.3): +3216*z5 -5000*L5(rho^2) +1875*L5(rho^4) +16*L5(rho^10) -1*L5(rho^20)
+  final: n=8 PrecisionExhausted, normBound 10^30.2 (detection limit 10^30.0)
+  relations found: 4
+  time 0.0 s
+--- family b, m=5
+  relation #1 (n=11, resid 10^-298.5): +16*L5(1/2) +16*L5(-1/2) -1*L5(1/4)
+  relation #2 (n=10, resid 10^-298.4): +16*L5(1/3) +16*L5(-1/3) -1*L5(1/9)
+  relation #3 (n=9, resid 10^-296.3): -403*z5 -2016*L5(1/2) -2592*L5(-1/2) +16*L5(-1/8)
+  final: n=8 PrecisionExhausted, normBound 10^30.2 (detection limit 10^30.0)
+  relations found: 3
+  time 0.1 s
+--- family c, m=3 +sqrt5*L(m,chi5)
+  relation #1 (n=12, resid 10^-298.9): -4*z3 +5*L3(rho^2)
+  relation #2 (n=11, resid 10^-298.5): -6*z3 -6*L3(rho^1) +8*L3(rho^3) +9*L3(rho^4) +5*L3(rho^6) -1*L3(rho^12)
+  relation #3 (n=10, resid 10^-299.0): +7*z3 -12*L3(rho^1) +16*L3(rho^3) -36*L3(rho^4) +30*L3(rho^6) +18*L3(rho^8) -1*L3(rho^24)
+  relation #4 (n=9, resid 10^-297.2): -3*z3 +30*L3(rho^1) +24*L3(rho^3) -3*L3(rho^6) -25*sqrt5*L(3,chi5)
+  relation #5 (n=8, resid 10^-297.9): +40*z3 -75*L3(rho^4) -4*L3(rho^10) +1*L3(rho^20)
+  relation #6 (n=7, resid 10^-296.5): -24*z3 +240*L3(rho^1) -125*sqrt5*L(3,chi5)
+  final: n=6 PrecisionExhausted, normBound 10^40.4 (detection limit 10^40.0)
+  relations found: 6
+  time 0.1 s
+--- family c, m=5
+  relation #1 (n=11, resid 10^-297.3): -67*z5 +46*L5(rho^2) -24*L5(rho^4) +208*L5(rho^6) -162*L5(rho^8) -32*L5(rho^10) -30*L5(rho^12) +2*L5(rho^20) +1*L5(rho^24)
+  relation #2 (n=10, resid 10^-297.6): +201*z5 -49*L5(rho^2) -498*L5(rho^4) +408*L5(rho^6) -16*L5(rho^10) -17*L5(rho^12) +1*L5(rho^20)
+  relation #3 (n=9, resid 10^-296.6): +201*z5 -297*L5(rho^2) +81*L5(rho^4) +24*L5(rho^6) -1*L5(rho^12)
+  final: n=8 PrecisionExhausted, normBound 10^30.1 (detection limit 10^30.0)
+  relations found: 3
+  time 0.1 s
+--- verification of all relations at 600 digits (log10 |residual|)
+  family a m=3 relation #1: 10^-598.7  VERIFIED
+  family a m=3 relation #2: 10^-598.1  VERIFIED
+  family a m=5 relation #1: 10^-596.3  VERIFIED
+  family b m=3 relation #1: 10^-599.2  VERIFIED
+  family b m=3 relation #2: 10^-599.0  VERIFIED
+  family b m=3 relation #3: 10^-599.8  VERIFIED
+  family b m=3 relation #4: 10^-598.9  VERIFIED
+  family b m=3 relation #5: 10^-598.3  VERIFIED
+  family b m=3 relation #6: 10^-598.7  VERIFIED
+  family b m=3 relation #7: 10^-598.7  VERIFIED
+  family b m=3 relation #8: 10^-597.7  VERIFIED
+  family b m=5 relation #1: 10^-597.8  VERIFIED
+  family b m=5 relation #2: 10^-597.8  VERIFIED
+  family b m=5 relation #3: 10^-595.7  VERIFIED
+  family c m=3 relation #1: 10^-598.4  VERIFIED
+  family c m=3 relation #2: 10^-597.9  VERIFIED
+  family c m=3 relation #3: 10^-598.4  VERIFIED
+  family c m=3 relation #4: 10^-597.4  VERIFIED
+  family c m=3 relation #5: 10^-597.6  VERIFIED
+  family c m=3+chi relation #1: 10^-598.4  VERIFIED
+  family c m=3+chi relation #2: 10^-598.4  VERIFIED
+  family c m=3+chi relation #3: 10^-597.6  VERIFIED
+  family c m=3+chi relation #4: 10^-597.1  VERIFIED
+  family c m=3+chi relation #5: 10^-597.6  VERIFIED
+  family c m=3+chi relation #6: 10^-596.3  VERIFIED
+  family c m=5 relation #1: 10^-598.3  VERIFIED
+  family c m=5 relation #2: 10^-597.2  VERIFIED
+  family c m=5 relation #3: 10^-596.7  VERIFIED
+  family c m=5+chi relation #1: 10^-598.3  VERIFIED
+  family c m=5+chi relation #2: 10^-596.7  VERIFIED
+  family c m=5+chi relation #3: 10^-595.6  VERIFIED
+  family c m=5+chi relation #4: 10^-595.5  VERIFIED
+--- summary: relation counts
+family a m=3: 2 relations, 0.0 s
+family a m=5: 1 relations, 0.0 s
+family b m=3: 8 relations, 0.0 s
+family b m=5: 3 relations, 0.1 s
+family c m=3: 5 relations, 0.0 s
+family c m=3 +chi5: 6 relations, 0.1 s
+family c m=5: 3 relations, 0.1 s
+family c m=5 +chi5: 4 relations, 0.0 s
+total elapsed 0.7 s

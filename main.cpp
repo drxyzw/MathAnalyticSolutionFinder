@@ -91,7 +91,9 @@ int main()
 
 	//test_pslq_zeta_multiplicative_wide(1000); // production -> results/zeta_multiplicative_wide_{S,P}_1000digits.txt
 
-	test_pslq_lowdeg_highprec(100000, 6); // (C-ii) production 100000 digits -> results/lowdeg_highprec_100000digits.txt (env LOWDEG_*)
+	//test_pslq_lowdeg_highprec(100000, 6); // (C-ii) production 100000 digits -> results/lowdeg_highprec_100000digits.txt (env LOWDEG_*)
+
+	test_pslq_polylog_ladders(3000, 11); // E1 production: PLL_FAMS=abc at 2000 digits (main_pll2000), PLL_FAMS=d at 3000 digits -> results/polylog_ladders_3000digits_d.txt
 
 	//test_mpreal();
 

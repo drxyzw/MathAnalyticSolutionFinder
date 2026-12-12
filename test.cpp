@@ -10323,3 +10323,377 @@ void test_pslq_lowdeg_highprec(int digits, int maxDeg)
 	std::cout << "total elapsed " << elapsed() << " s" << std::endl;
 	mpreal::set_default_prec(savedPrec);
 }
+
+// ======================================================================================================
+// E1: exhaustive polylog-ladder search. Single-valued (Zagier) polylogarithm, m odd, x real:
+//   L_m(x) = sum_{k=0}^{m-1} (2^k B_k / k!) log^k|x| Li_{m-k}(x),  L_m(1/x) = L_m(x).
+// PSLQ on (zeta(m), L_m(x_1), ..., L_m(x_r) [, sqrt5 L(m,chi_5)]) with peeling (count independent relations).
+// env: PLL_FAMS (default "abcd"), PLL_THREADS (<=8), PLL_NOVAL, PLL_MS (comma list of m), PLL_TAG
+// ======================================================================================================
+namespace pll
+{
+	static const double ZC[11] = { 1, -1, 1.0 / 3, 0, -1.0 / 45, 0, 2.0 / 945, 0, -1.0 / 4725, 0, 2.0 / 93555 };
+	mpreal zc(int k)
+	{
+		static const long num[11] = { 1, -1, 1, 0, -1, 0, 2, 0, -1, 0, 2 };
+		static const long den[11] = { 1, 1, 3, 1, 45, 1, 945, 1, 4725, 1, 93555 };
+		return mpreal(num[k]) / den[k];
+	}
+	// Li_1..Li_M of real |x|<1 by the power series (shared loop). Li[j] for j=1..M.
+	std::vector<mpreal> liSeries(const mpreal& x, int M)
+	{
+		std::vector<mpreal> Li(M + 1, mpreal(0));
+		const mpreal eps = mpfr::pow(mpreal(2), -(long)mpreal::get_default_prec() - 30);
+		mpreal xk = 1;
+		for (long n = 1;; ++n)
+		{
+			xk *= x;
+			mpreal t = xk / n;
+			Li[1] += t;
+			if (mpfr::abs(t) < eps) break;
+			for (int j = 2; j <= M; ++j) { t /= n; Li[j] += t; }
+		}
+		return Li;
+	}
+	// L_m(x) given Li_1..Li_m of |x| (|x|<1, x != 0).
+	mpreal zagier(int m, const mpreal& x, const std::vector<mpreal>& Li)
+	{
+		const mpreal L = mpfr::log(mpfr::abs(x));
+		mpreal sum = 0, Lk = 1;
+		for (int k = 0; k < m; ++k)
+		{
+			if (k > 0) Lk *= L;
+			if (k < 11 && (k == 0 || k == 1 || k % 2 == 0)) sum += zc(k) * Lk * Li[m - k];
+		}
+		return sum;
+	}
+	// any real x != 0, +-1 (reduces |x|>1 via x -> 1/x)
+	mpreal zagierAny(int m, mpreal x)
+	{
+		if (mpfr::abs(x) > 1) x = 1 / x;
+		return zagier(m, x, liSeries(x, m));
+	}
+	mpreal ratToReal(const mpq_class& q)
+	{
+		const long prec = mpreal::get_default_prec();
+		mpz_class n = q.get_num(), d = q.get_den();
+		return mpreal(n.get_mpz_t(), prec) / mpreal(d.get_mpz_t(), prec);
+	}
+	struct Arg { std::string label; std::function<mpreal()> val; };
+	struct Family
+	{
+		std::string name;
+		std::vector<Arg> args;
+		bool hasChi = false;
+		// data: Lv[m][i], extra[m]
+		std::vector<std::vector<mpreal>> Lv;
+		std::vector<mpreal> extra, zeta;
+	};
+	Arg ratArg(long n, long d)
+	{
+		const mpq_class q(n, d);
+		return Arg{ std::to_string(n) + (d == 1 ? "" : "/" + std::to_string(d)), [q]() { return ratToReal(q); } };
+	}
+	bool isSUnitInt(mpz_class n)
+	{
+		n = abs(n);
+		if (n == 0) return false;
+		for (int p : { 2, 3, 5 }) while (mpz_divisible_ui_p(n.get_mpz_t(), p)) n /= p;
+		return n == 1;
+	}
+	std::vector<mpq_class> enumerateSUnits235(int maxExp)
+	{
+		std::vector<mpq_class> out;
+		mpz_class P2 = 1, P3 = 1, P5 = 1;
+		for (int a = -maxExp; a <= maxExp; ++a)
+			for (int b = -maxExp; b <= maxExp; ++b)
+				for (int c = -maxExp; c <= maxExp; ++c)
+				{
+					mpq_class base(1);
+					auto mulpow = [&](long p, int e) { mpz_class t; mpz_ui_pow_ui(t.get_mpz_t(), p, std::abs(e)); mpq_class q(t); if (e >= 0) base *= q; else base /= q; };
+					mulpow(2, a); mulpow(3, b); mulpow(5, c);
+					for (int sg = 1; sg >= -1; sg -= 2)
+					{
+						mpq_class x = sg * base;
+						if (abs(x) >= 1) continue;
+						mpq_class y = 1 - x; y.canonicalize();
+						if (isSUnitInt(y.get_num()) && isSUnitInt(y.get_den())) out.push_back(x);
+					}
+				}
+		std::sort(out.begin(), out.end(), [](const mpq_class& p, const mpq_class& q) { return abs(p) < abs(q); });
+		return out;
+	}
+	std::string qstr(const mpq_class& q) { return q.get_den() == 1 ? q.get_num().get_str() : q.get_num().get_str() + "/" + q.get_den().get_str(); }
+	int chi5(int a) { a %= 5; return a == 1 || a == 4 ? 1 : (a == 2 || a == 3 ? -1 : 0); }
+	mpreal sqrt5L(int m)
+	{
+		mpreal L = 0;
+		for (int a = 1; a < 5; ++a) L += chi5(a) * cm::hurwitz(m, mpreal(a) / 5);
+		return L * mpfr::sqrt(mpreal(5)) / mpfr::pow(mpreal(5), m);
+	}
+	// parallel task runner
+	void runTasks(const std::vector<std::function<void()>>& tasks, unsigned nThreads, int digits)
+	{
+		std::atomic<size_t> next{ 0 };
+		std::vector<std::thread> th;
+		for (unsigned t = 0; t < nThreads; ++t)
+			th.emplace_back([&]() { mpreal::set_default_prec(mpfr::digits2bits(digits)); for (size_t k; (k = next++) < tasks.size();) tasks[k](); });
+		for (auto& x : th) x.join();
+	}
+	void computeFamily(Family& F, int digits, int maxM, unsigned nThreads)
+	{
+		const size_t r = F.args.size();
+		F.Lv.assign(maxM + 1, std::vector<mpreal>(r));
+		F.extra.assign(maxM + 1, mpreal(0));
+		F.zeta.assign(maxM + 1, mpreal(0));
+		std::vector<std::function<void()>> tasks;
+		for (size_t i = 0; i < r; ++i)
+			tasks.push_back([&F, i, maxM]() {
+				mpreal x = F.args[i].val();
+				if (mpfr::abs(x) > 1) x = 1 / x;
+				const auto Li = liSeries(x, maxM);
+				for (int m = 3; m <= maxM; m += 2) F.Lv[m][i] = zagier(m, x, Li);
+			});
+		for (int m = 3; m <= maxM; m += 2)
+		{
+			tasks.push_back([&F, m]() { F.zeta[m] = mpfr::zeta(mpreal(m)); });
+			if (F.hasChi) tasks.push_back([&F, m]() { F.extra[m] = sqrt5L(m); });
+		}
+		// slow ones (largest |x|) first is not tracked; tasks are ordered by argument index
+		std::reverse(tasks.begin(), tasks.begin() + r);
+		runTasks(tasks, nThreads, digits);
+	}
+	struct Found { int fam; int m; bool extra; std::vector<int> cols; std::vector<std::string> coef; };
+}
+
+void test_pslq_polylog_ladders(int digits, int maxM)
+{
+	using namespace pll;
+	const auto t00 = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t00).count(); };
+	const int savedPrec = (int)mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	auto envs = [](const char* k, const std::string& d) { const char* v = std::getenv(k); return v ? std::string(v) : d; };
+	const std::string famsStr = envs("PLL_FAMS", "abcd");
+	unsigned nThreads = (unsigned)std::stoi(envs("PLL_THREADS", "8")); if (nThreads > 8) nThreads = 8; if (nThreads < 1) nThreads = 1;
+	std::vector<int> ms;
+	{
+		std::string s = envs("PLL_MS", ""); std::stringstream ss(s); std::string tok;
+		while (std::getline(ss, tok, ',')) if (!tok.empty()) ms.push_back(std::stoi(tok));
+		if (ms.empty()) for (int m = 3; m <= maxM; m += 2) ms.push_back(m);
+	}
+	const std::string tag = envs("PLL_TAG", famsStr);
+	std::filesystem::create_directories("results");
+	std::ofstream fout("results/polylog_ladders_" + std::to_string(digits) + "digits_" + tag + ".txt");
+	struct Tee { std::ofstream& f; std::mutex mu; } tee{ fout, {} };
+	auto say = [&](const std::string& s) { std::lock_guard<std::mutex> lk(tee.mu); std::cout << s << std::endl; tee.f << s << std::endl; };
+	auto fmt = [](double d) { char b[64]; snprintf(b, sizeof b, "%.1f", d); return std::string(b); };
+
+	mpreal::set_default_prec(mpfr::digits2bits(digits));
+	say("=== polylog ladders: digits=" + std::to_string(digits) + " maxM=" + std::to_string(maxM) + " fams=" + famsStr + " threads=" + std::to_string(nThreads) + " (m2l PSLQ)");
+
+	auto relString = [](const std::vector<std::string>& labels, const std::vector<mpreal>& rel) {
+		std::string s;
+		for (size_t i = 0; i < rel.size(); ++i)
+		{
+			if (rel[i] == 0) continue;
+			const std::string v = rel[i].toString("%.0Rf");
+			s += (v[0] == '-' ? " " : " +") + v + "*" + labels[i];
+		}
+		return s;
+	};
+	auto pslqRun = [&](const std::vector<mpreal>& v) { return pslq(v); };
+
+	// ---------------- validation ----------------
+	if (!std::getenv("PLL_NOVAL"))
+	{
+		say("--- validation (PSLQ must FIND the expected relation; residuals of the stated identity)");
+		const int vd = digits;
+		const mpreal z3 = mpfr::zeta(mpreal(3)), z5 = mpfr::zeta(mpreal(5));
+		const mpreal rho = (mpfr::sqrt(mpreal(5)) - 1) / 2;
+		auto lg = [](const mpreal& r) { return r == 0 ? -9999.0 : mpfr::log10(mpfr::abs(r)).toDouble(); };
+		auto Q = [&](long n, long d) { return mpreal(n) / d; };
+		auto L3 = [&](const mpreal& x) { return zagierAny(3, x); };
+		auto L5 = [&](const mpreal& x) { return zagierAny(5, x); };
+		struct V { std::string name; std::vector<std::string> labels; std::vector<mpreal> vec; std::vector<long> expect; };
+		std::vector<V> vs;
+		vs.push_back({ "V1 L3(1/2)=7/8 z3", { "z3", "L3(1/2)" }, { z3, L3(Q(1, 2)) }, { -7, 8 } });
+		vs.push_back({ "V2 2L3(1/3)-L3(-1/3)=13/6 z3", { "z3", "L3(1/3)", "L3(-1/3)" }, { z3, L3(Q(1, 3)), L3(Q(-1, 3)) }, { -13, 12, -6 } });
+		vs.push_back({ "V3 L3(rho^2)=4/5 z3", { "z3", "L3(rho^2)" }, { z3, L3(rho * rho) }, { -4, 5 } });
+		vs.push_back({ "V4 36L3(1/2)-18L3(1/4)-4L3(1/8)+L3(1/64)=35/2 z3", { "z3", "L3(1/2)", "L3(1/4)", "L3(1/8)", "L3(1/64)" },
+			{ z3, L3(Q(1, 2)), L3(Q(1, 4)), L3(Q(1, 8)), L3(Q(1, 64)) }, { -35, 72, -36, -8, 2 } });
+		// V4 is V1 (x36) plus this shorter ladder relation; PSLQ on the 5-vector returns the shortest one (V1), so test V4' separately
+		vs.push_back({ "V4' L3(1/2)-eliminated: 18L3(1/4)+4L3(1/8)-L3(1/64)=14 z3", { "z3", "L3(1/4)", "L3(1/8)", "L3(1/64)" },
+			{ z3, L3(Q(1, 4)), L3(Q(1, 8)), L3(Q(1, 64)) }, { -14, 18, 4, -1 } });
+		vs.push_back({ "V5 576L5(1/2)-162L5(1/4)-16L5(1/8)+L5(1/64)=403 z5", { "z5", "L5(1/2)", "L5(1/4)", "L5(1/8)", "L5(1/64)" },
+			{ z5, L5(Q(1, 2)), L5(Q(1, 4)), L5(Q(1, 8)), L5(Q(1, 64)) }, { -403, 576, -162, -16, 1 } });
+		for (auto xv : { std::make_pair(3L, 10L), std::make_pair(2L, 7L) })
+		{
+			const mpreal x = Q(xv.first, xv.second);
+			vs.push_back({ "V6 L3(x)+L3(1-x)+L3(1-1/x)=z3, x=" + std::to_string(xv.first) + "/" + std::to_string(xv.second),
+				{ "z3", "L3(x)", "L3(1-x)", "L3(1-1/x)" }, { z3, L3(x), L3(1 - x), L3(1 - 1 / x) }, { -1, 1, 1, 1 } });
+		}
+		for (auto& v : vs)
+		{
+			mpreal res = 0;
+			for (size_t i = 0; i < v.vec.size(); ++i) res += mpreal(v.expect[i]) * v.vec[i];
+			PslqResult r = pslqRun(v.vec);
+			bool ok = r.status == PslqResult::Status::Found && r.relation.size() == v.expect.size();
+			bool same = ok, neg = ok;
+			if (ok) for (size_t i = 0; i < v.expect.size(); ++i) { if (r.relation[i] != v.expect[i]) same = false; if (r.relation[i] != -v.expect[i]) neg = false; }
+			const bool identityOk = lg(res) < -0.9 * digits;
+			say(std::string(same || neg ? "PASS " : (identityOk ? "PASS(identity holds; PSLQ returned a different/shorter lattice vector) " : "FAIL ")) + v.name + ": residual(expected) 10^" + fmt(lg(res)) + ", PSLQ " + toString(r.status) + (r.status == PslqResult::Status::Found ? ":" + relString(v.labels, r.relation) : ""));
+		}
+		(void)vd;
+		// extra: V7 report only
+		{
+			const mpreal s5L3 = sqrt5L(3);
+			std::vector<mpreal> vec{ L3(rho), L3(rho * rho), s5L3 };
+			PslqResult r = pslqRun(vec);
+			mpreal res = 48 * vec[0] - 6 * vec[1] - 25 * vec[2];
+			say("V7 (claimed 48L3(rho)-6L3(rho^2)-25 sqrt5 L(3,chi5)=0) residual 10^" + fmt(lg(res)) + "; PSLQ on (L3(rho),L3(rho^2),sqrt5 L(3,chi5)): " + toString(r.status)
+				+ (r.status == PslqResult::Status::Found ? ":" + relString({ "L3(rho)", "L3(rho^2)", "sqrt5*L(3,chi5)" }, r.relation) : ""));
+			std::vector<mpreal> vec2{ z3, L3(rho), s5L3 };
+			PslqResult r2 = pslqRun(vec2);
+			say(std::string("V7b PSLQ on (z3, L3(rho), sqrt5 L(3,chi5)): ") + toString(r2.status) + (r2.status == PslqResult::Status::Found ? ":" + relString({ "z3", "L3(rho)", "sqrt5*L(3,chi5)" }, r2.relation) : ""));
+		}
+		say("validation done, elapsed " + fmt(elapsed()) + " s");
+	}
+
+	// ---------------- families ----------------
+	std::vector<Family> fams;
+	for (char c : famsStr)
+	{
+		Family F; F.name = std::string(1, c);
+		if (c == 'a') { for (int d : { 2, 4, 8, 64 }) F.args.push_back(ratArg(1, d)); }
+		else if (c == 'b')
+		{
+			const long L[][2] = { {1,2},{1,3},{2,3},{-1,2},{1,4},{3,4},{-1,3},{1,9},{8,9},{-1,8} };
+			for (auto& p : L) F.args.push_back(ratArg(p[0], p[1]));
+		}
+		else if (c == 'c')
+		{
+			F.hasChi = true;
+			for (int k : { 1, 2, 3, 4, 6, 8, 10, 12, 20, 24 })
+				F.args.push_back(Arg{ "rho^" + std::to_string(k), [k]() { return mpfr::pow((mpfr::sqrt(mpreal(5)) - 1) / 2, k); } });
+		}
+		else if (c == 'd')
+		{
+			const auto xs = enumerateSUnits235(12);
+			std::string lst;
+			for (auto& q : xs) { F.args.push_back(Arg{ qstr(q), [q]() { return ratToReal(q); } }); lst += " " + qstr(q); }
+			say("family d: " + std::to_string(xs.size()) + " arguments (|x|<1, x and 1-x S-units, S={2,3,5}, exps<=12):" + lst);
+		}
+		else continue;
+		fams.push_back(std::move(F));
+	}
+	for (auto& F : fams)
+	{
+		const double t0 = elapsed();
+		computeFamily(F, digits, maxM, nThreads);
+		say("family " + F.name + ": values computed (" + std::to_string(F.args.size()) + " args, m<=" + std::to_string(maxM) + ") in " + fmt(elapsed() - t0) + " s");
+	}
+
+	// jobs: (family, m, withExtra)
+	struct Job { size_t fam; int m; bool extra; std::string out; double sec = 0; std::vector<Found> found; };
+	std::vector<Job> jobs;
+	for (size_t f = 0; f < fams.size(); ++f)
+		for (int m : ms)
+		{
+			if (m > maxM) continue;
+			jobs.push_back({ f, m, false, "", 0, {} });
+			if (fams[f].hasChi) jobs.push_back({ f, m, true, "", 0, {} });
+		}
+	std::atomic<size_t> next{ 0 };
+	std::vector<std::thread> th;
+	for (unsigned t = 0; t < nThreads; ++t)
+		th.emplace_back([&]() {
+			mpreal::set_default_prec(mpfr::digits2bits(digits));
+			setPslqAlgorithm(PslqAlgo::Multipair2L);
+			for (size_t k; (k = next++) < jobs.size();)
+			{
+				Job& J = jobs[k]; Family& F = fams[J.fam];
+				const auto t0 = std::chrono::steady_clock::now();
+				std::vector<int> cols;  // 0 = zeta, 1..r = args, r+1 = extra
+				for (size_t i = 0; i <= F.args.size(); ++i) cols.push_back((int)i);
+				if (J.extra) cols.push_back((int)F.args.size() + 1);
+				auto valueOf = [&](int c) -> mpreal { if (c == 0) return F.zeta[J.m]; if (c <= (int)F.args.size()) return F.Lv[J.m][c - 1]; return F.extra[J.m]; };
+				auto labelOf = [&](int c) -> std::string {
+					if (c == 0) return "z" + std::to_string(J.m);
+					if (c <= (int)F.args.size()) return "L" + std::to_string(J.m) + "(" + F.args[c - 1].label + ")";
+					return "sqrt5*L(" + std::to_string(J.m) + ",chi5)"; };
+				std::string out = "--- family " + F.name + ", m=" + std::to_string(J.m) + (J.extra ? " +sqrt5*L(m,chi5)" : "") + "\n";
+				int nrel = 0; PslqResult last;
+				for (;;)
+				{
+					std::vector<mpreal> v; for (int c : cols) v.push_back(valueOf(c));
+					last = pslq(v);
+					const int n = (int)cols.size();
+					if (last.status != PslqResult::Status::Found)
+					{
+						out += "  final: n=" + std::to_string(n) + " " + toString(last.status) + ", normBound 10^" + fmt(last.normBound > 0 ? mpfr::log10(last.normBound).toDouble() : 0.0)
+							+ " (detection limit 10^" + fmt(0.8 * digits / n) + ")\n";
+						break;
+					}
+					++nrel;
+					std::string s; Found fd{ (int)J.fam, J.m, J.extra, cols, {} };
+					int drop = -1;
+					for (int i = 0; i < n; ++i)
+					{
+						fd.coef.push_back(last.relation[i].toString("%.0Rf"));
+						if (last.relation[i] == 0) continue;
+						const std::string cv = last.relation[i].toString("%.0Rf");
+						s += (cv[0] == '-' ? " " : " +") + cv + "*" + labelOf(cols[i]);
+						if (cols[i] >= 1 && cols[i] <= (int)F.args.size()) drop = i;
+					}
+					out += "  relation #" + std::to_string(nrel) + " (n=" + std::to_string(n) + ", resid 10^" + fmt(last.residual > 0 ? mpfr::log10(last.residual).toDouble() : -9999) + "):" + s + "\n";
+					J.found.push_back(fd);
+					if (drop < 0) { out += "  (relation has no polylog argument to drop; stop)\n"; break; }
+					cols.erase(cols.begin() + drop);
+				}
+				out += "  relations found: " + std::to_string(nrel) + "\n";
+				J.sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+				J.out = out + "  time " + fmt(J.sec) + " s";
+				say(J.out);
+			}
+		});
+	for (auto& x : th) x.join();
+
+	// verification at 2x precision
+	bool anyFound = false; for (auto& J : jobs) if (!J.found.empty()) anyFound = true;
+	if (anyFound)
+	{
+		const int D2 = 2 * digits;
+		mpreal::set_default_prec(mpfr::digits2bits(D2));
+		say("--- verification of all relations at " + std::to_string(D2) + " digits (log10 |residual|)");
+		for (size_t f = 0; f < fams.size(); ++f)
+		{
+			bool need = false; for (auto& J : jobs) if (J.fam == f && !J.found.empty()) need = true;
+			if (!need) continue;
+			Family G; G.name = fams[f].name; G.args = fams[f].args; G.hasChi = fams[f].hasChi;
+			computeFamily(G, D2, maxM, nThreads);
+			for (auto& J : jobs)
+			{
+				if (J.fam != f) continue;
+				int idx = 0;
+				for (auto& fd : J.found)
+				{
+					mpreal res = 0;
+					for (size_t i = 0; i < fd.cols.size(); ++i)
+					{
+						const int c = fd.cols[i];
+						const mpreal val = c == 0 ? G.zeta[fd.m] : (c <= (int)G.args.size() ? G.Lv[fd.m][c - 1] : G.extra[fd.m]);
+						res += mpreal(fd.coef[i].c_str()) * val;
+					}
+					say("  family " + G.name + " m=" + std::to_string(fd.m) + (fd.extra ? "+chi" : "") + " relation #" + std::to_string(++idx) + ": 10^" + fmt(res == 0 ? -9999.0 : mpfr::log10(mpfr::abs(res)).toDouble())
+						+ (res == 0 || mpfr::log10(mpfr::abs(res)).toDouble() < -D2 * 0.9 ? "  VERIFIED" : "  NOT VERIFIED"));
+				}
+			}
+		}
+	}
+	// summary
+	say("--- summary: relation counts");
+	for (auto& J : jobs) say("family " + fams[J.fam].name + " m=" + std::to_string(J.m) + (J.extra ? " +chi5" : "") + ": " + std::to_string(J.found.size()) + " relations, " + fmt(J.sec) + " s");
+	say("total elapsed " + fmt(elapsed()) + " s");
+	mpreal::set_default_prec(savedPrec);
+}

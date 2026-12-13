@@ -1,0 +1,281 @@
+ladder_symbol: Smax=13 digits=1000 threads=8 chain=1 bound=1.0e+15
+selftest: near-1 expansion vs direct series: worst log10|diff| = -148.3 (need < -100) => PASS
+selftest: L_3(1/2) - 7/8 zeta(3): log10|.| = -149.9 => PASS
+
+################################################################
+S = {2,3,5}
+S-unit solutions a+b=c (a<=b, coprime, a,b<=1.00e+15): 17 ; largest c = 128 (bound 2*1.0e+15) ; elapsed 0.0 s
+arguments |x|<1 (x in {a/c,b/c,-a/b}, |x|=1 dropped, duplicates removed): 49
+most complex arguments: -1/80 1/81 80/81 -3/125 3/128 125/128
+L_m values computed (1000 digits), elapsed 0.1 s
+
+##### S={2,3,5}, m=3
+symbol space dim = 9, columns = 49, zeta(w)-constraint blocks = 0
+rank = 8, dim K_m = 41 (primes used for CRT: 1), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 8, in symbol kernel: 8
+numerics (1000 digits): kernel vectors with value = c*zeta(3), c != 0: 40 ; value 0: 1 ; NOT in Q*zeta(3) (exceptions): 0
+zeta-direction exists. simplest formula found has 1 L-terms (support of minimal-support search: 1 args)
+  +7*z3 -8*L3(1/2) = 0
+  verification at 2000 digits: log10|residual| = -2027.9 => PASS ; symbol of the L-part vanishes: yes
+RESULT S={2,3,5} m=3: dim K=41, zeta-directions = 1 (c != 0 on 40 of 41 basis vectors) => zeta(3) in Q-span of L_3(S-unit args): YES, 0 exceptions
+elapsed m=3: 4.0 s
+
+##### S={2,3,5}, m=5
+symbol space dim = 30, columns = 49, zeta(w)-constraint blocks = 1
+rank = 30, dim K_m = 19 (primes used for CRT: 1), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 8, in symbol kernel: 8
+numerics (1000 digits): kernel vectors with value = c*zeta(5), c != 0: 11 ; value 0: 8 ; NOT in Q*zeta(5) (exceptions): 0
+zeta-direction exists. simplest formula found has 3 L-terms (support of minimal-support search: 3 args)
+  +403*z5 +2016*L5(1/2) +2592*L5(-1/2) -16*L5(-1/8) = 0
+  verification at 2000 digits: log10|residual| = -2025.2 => PASS ; symbol of the L-part vanishes: yes
+RESULT S={2,3,5} m=5: dim K=19, zeta-directions = 1 (c != 0 on 11 of 19 basis vectors) => zeta(5) in Q-span of L_5(S-unit args): YES, 0 exceptions
+elapsed m=5: 0.1 s
+
+##### S={2,3,5}, m=7
+symbol space dim = 63, columns = 49, zeta(w)-constraint blocks = 2
+rank = 41, dim K_m = 8 (primes used for CRT: 1), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 8, in symbol kernel: 8
+numerics (1000 digits): kernel vectors with value = c*zeta(7), c != 0: 0 ; value 0: 8 ; NOT in Q*zeta(7) (exceptions): 0
+RESULT S={2,3,5} m=7: dim K=8, zeta-directions = 0 => zeta(7) in Q-span of L_7(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+##### S={2,3,5}, m=9
+symbol space dim = 108, columns = 49, zeta(w)-constraint blocks = 3
+rank = 41, dim K_m = 8 (primes used for CRT: 1), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 8, in symbol kernel: 8
+numerics (1000 digits): kernel vectors with value = c*zeta(9), c != 0: 0 ; value 0: 8 ; NOT in Q*zeta(9) (exceptions): 0
+RESULT S={2,3,5} m=9: dim K=8, zeta-directions = 0 => zeta(9) in Q-span of L_9(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+##### S={2,3,5}, m=11
+symbol space dim = 165, columns = 49, zeta(w)-constraint blocks = 4
+rank = 41, dim K_m = 8 (primes used for CRT: 1), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 8, in symbol kernel: 8
+numerics (1000 digits): kernel vectors with value = c*zeta(11), c != 0: 0 ; value 0: 8 ; NOT in Q*zeta(11) (exceptions): 0
+RESULT S={2,3,5} m=11: dim K=8, zeta-directions = 0 => zeta(11) in Q-span of L_11(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+##### S={2,3,5}, m=13
+symbol space dim = 234, columns = 49, zeta(w)-constraint blocks = 5
+rank = 41, dim K_m = 8 (primes used for CRT: 1), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 8, in symbol kernel: 8
+numerics (1000 digits): kernel vectors with value = c*zeta(13), c != 0: 0 ; value 0: 8 ; NOT in Q*zeta(13) (exceptions): 0
+RESULT S={2,3,5} m=13: dim K=8, zeta-directions = 0 => zeta(13) in Q-span of L_13(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+##### S={2,3,5}, m=15
+symbol space dim = 315, columns = 49, zeta(w)-constraint blocks = 6
+rank = 41, dim K_m = 8 (primes used for CRT: 1), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 8, in symbol kernel: 8
+numerics (1000 digits): kernel vectors with value = c*zeta(15), c != 0: 0 ; value 0: 8 ; NOT in Q*zeta(15) (exceptions): 0
+RESULT S={2,3,5} m=15: dim K=8, zeta-directions = 0 => zeta(15) in Q-span of L_15(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+elapsed S={2,3,5} total: 4.7 s (since start 4.8 s)
+
+################################################################
+S = {2,3,5,7}
+S-unit solutions a+b=c (a<=b, coprime, a,b<=1.00e+15): 63 ; largest c = 4375 (bound 2*1.0e+15) ; elapsed 0.0 s
+arguments |x|<1 (x in {a/c,b/c,-a/b}, |x|=1 dropped, duplicates removed): 187
+most complex arguments: -1/2400 1/2401 2400/2401 -1/4374 1/4375 4374/4375
+L_m values computed (1000 digits), elapsed 0.3 s
+
+##### S={2,3,5,7}, m=3
+symbol space dim = 24, columns = 187, zeta(w)-constraint blocks = 0
+rank = 20, dim K_m = 167 (primes used for CRT: 1), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 24, in symbol kernel: 24
+numerics (1000 digits): kernel vectors with value = c*zeta(3), c != 0: 162 ; value 0: 5 ; NOT in Q*zeta(3) (exceptions): 0
+zeta-direction exists. simplest formula found has 1 L-terms (support of minimal-support search: 1 args)
+  +7*z3 -8*L3(1/2) = 0
+  verification at 2000 digits: log10|residual| = -2027.9 => PASS ; symbol of the L-part vanishes: yes
+RESULT S={2,3,5,7} m=3: dim K=167, zeta-directions = 1 (c != 0 on 162 of 167 basis vectors) => zeta(3) in Q-span of L_3(S-unit args): YES, 0 exceptions
+elapsed m=3: 0.0 s
+
+##### S={2,3,5,7}, m=5
+symbol space dim = 120, columns = 187, zeta(w)-constraint blocks = 1
+rank = 94, dim K_m = 93 (primes used for CRT: 1), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 24, in symbol kernel: 24
+numerics (1000 digits): kernel vectors with value = c*zeta(5), c != 0: 72 ; value 0: 21 ; NOT in Q*zeta(5) (exceptions): 0
+zeta-direction exists. simplest formula found has 3 L-terms (support of minimal-support search: 3 args)
+  +403*z5 +2016*L5(1/2) +2592*L5(-1/2) -16*L5(-1/8) = 0
+  verification at 2000 digits: log10|residual| = -2025.2 => PASS ; symbol of the L-part vanishes: yes
+RESULT S={2,3,5,7} m=5: dim K=93, zeta-directions = 1 (c != 0 on 72 of 93 basis vectors) => zeta(5) in Q-span of L_5(S-unit args): YES, 0 exceptions
+elapsed m=5: 0.3 s
+
+##### S={2,3,5,7}, m=7
+symbol space dim = 336, columns = 187, zeta(w)-constraint blocks = 2
+rank = 162, dim K_m = 25 (primes used for CRT: 2), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 24, in symbol kernel: 24
+numerics (1000 digits): kernel vectors with value = c*zeta(7), c != 0: 1 ; value 0: 24 ; NOT in Q*zeta(7) (exceptions): 0
+zeta-direction exists. simplest formula found has 29 L-terms (support of minimal-support search: 29 args)
+  +1020149599795*z7 -14547877314816*L7(1/2) -13098846915072*L7(-1/2) -2410728294912*L7(1/3) -1106705976768*L7(2/3) -2636312099232*L7(-1/3) +269074044288*L7(3/4) -630077997024*L7(-2/3) -680615404800*L7(-1/4) -212150342880*L7(1/6) -72125194176*L7(-3/4) -211127353920*L7(-1/6) -27320170560*L7(1/8) -75390564480*L7(3/8) +15071533184*L7(-1/8) +45955848960*L7(2/9) -6351240000*L7(8/9) -16447704000*L7(-1/9) +1527630048*L7(-9/16) +3742813536*L7(-1/24) +2283467424*L7(2/27) +5527395552*L7(-1/27) +248195136*L7(27/32) -209225184*L7(-8/27) +1140856416*L7(-3/32) +816722928*L7(-1/48) +10690848*L7(32/81) +169527456*L7(3/128) -227737440*L7(-2/243) +4178304*L7(-1/4374) = 0
+  verification at 2000 digits: log10|residual| = -2015.6 => PASS ; symbol of the L-part vanishes: yes
+RESULT S={2,3,5,7} m=7: dim K=25, zeta-directions = 1 (c != 0 on 1 of 25 basis vectors) => zeta(7) in Q-span of L_7(S-unit args): YES, 0 exceptions
+elapsed m=7: 0.9 s
+
+##### S={2,3,5,7}, m=9
+symbol space dim = 720, columns = 187, zeta(w)-constraint blocks = 3
+rank = 163, dim K_m = 24 (primes used for CRT: 1), kernel elapsed 0.1 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 24, in symbol kernel: 24
+numerics (1000 digits): kernel vectors with value = c*zeta(9), c != 0: 0 ; value 0: 24 ; NOT in Q*zeta(9) (exceptions): 0
+RESULT S={2,3,5,7} m=9: dim K=24, zeta-directions = 0 => zeta(9) in Q-span of L_9(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+##### S={2,3,5,7}, m=11
+symbol space dim = 1320, columns = 187, zeta(w)-constraint blocks = 4
+rank = 163, dim K_m = 24 (primes used for CRT: 1), kernel elapsed 0.1 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 24, in symbol kernel: 24
+numerics (1000 digits): kernel vectors with value = c*zeta(11), c != 0: 0 ; value 0: 24 ; NOT in Q*zeta(11) (exceptions): 0
+RESULT S={2,3,5,7} m=11: dim K=24, zeta-directions = 0 => zeta(11) in Q-span of L_11(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+##### S={2,3,5,7}, m=13
+symbol space dim = 2184, columns = 187, zeta(w)-constraint blocks = 5
+rank = 163, dim K_m = 24 (primes used for CRT: 1), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 24, in symbol kernel: 24
+numerics (1000 digits): kernel vectors with value = c*zeta(13), c != 0: 0 ; value 0: 24 ; NOT in Q*zeta(13) (exceptions): 0
+RESULT S={2,3,5,7} m=13: dim K=24, zeta-directions = 0 => zeta(13) in Q-span of L_13(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+##### S={2,3,5,7}, m=15
+symbol space dim = 3360, columns = 187, zeta(w)-constraint blocks = 6
+rank = 163, dim K_m = 24 (primes used for CRT: 1), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 24, in symbol kernel: 24
+numerics (1000 digits): kernel vectors with value = c*zeta(15), c != 0: 0 ; value 0: 24 ; NOT in Q*zeta(15) (exceptions): 0
+RESULT S={2,3,5,7} m=15: dim K=24, zeta-directions = 0 => zeta(15) in Q-span of L_15(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+elapsed S={2,3,5,7} total: 2.4 s (since start 7.2 s)
+
+################################################################
+S = {2,3,5,7,11}
+S-unit solutions a+b=c (a<=b, coprime, a,b<=1.00e+15): 190 ; largest c = 18225 (bound 2*1.0e+15) ; elapsed 0.0 s
+arguments |x|<1 (x in {a/c,b/c,-a/b}, |x|=1 dropped, duplicates removed): 568
+most complex arguments: -49/16335 49/16384 16335/16384 -3584/14641 3584/18225 14641/18225
+L_m values computed (1000 digits), elapsed 0.8 s
+
+##### S={2,3,5,7,11}, m=3
+symbol space dim = 50, columns = 568, zeta(w)-constraint blocks = 0
+rank = 40, dim K_m = 528 (primes used for CRT: 1), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 54, in symbol kernel: 54
+numerics (1000 digits): kernel vectors with value = c*zeta(3), c != 0: 517 ; value 0: 11 ; NOT in Q*zeta(3) (exceptions): 0
+zeta-direction exists. simplest formula found has 1 L-terms (support of minimal-support search: 1 args)
+  +7*z3 -8*L3(1/2) = 0
+  verification at 2000 digits: log10|residual| = -2027.9 => PASS ; symbol of the L-part vanishes: yes
+RESULT S={2,3,5,7,11} m=3: dim K=528, zeta-directions = 1 (c != 0 on 517 of 528 basis vectors) => zeta(3) in Q-span of L_3(S-unit args): YES, 0 exceptions
+elapsed m=3: 0.0 s
+
+##### S={2,3,5,7,11}, m=5
+symbol space dim = 350, columns = 568, zeta(w)-constraint blocks = 1
+rank = 239, dim K_m = 329 (primes used for CRT: 3), kernel elapsed 0.1 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 54, in symbol kernel: 54
+numerics (1000 digits): kernel vectors with value = c*zeta(5), c != 0: 282 ; value 0: 47 ; NOT in Q*zeta(5) (exceptions): 0
+zeta-direction exists. simplest formula found has 3 L-terms (support of minimal-support search: 3 args)
+  +403*z5 +2016*L5(1/2) +2592*L5(-1/2) -16*L5(-1/8) = 0
+  verification at 2000 digits: log10|residual| = -2025.2 => PASS ; symbol of the L-part vanishes: yes
+RESULT S={2,3,5,7,11} m=5: dim K=329, zeta-directions = 1 (c != 0 on 282 of 329 basis vectors) => zeta(5) in Q-span of L_5(S-unit args): YES, 0 exceptions
+elapsed m=5: 0.2 s
+
+##### S={2,3,5,7,11}, m=7
+symbol space dim = 1260, columns = 568, zeta(w)-constraint blocks = 2
+rank = 509, dim K_m = 59 (primes used for CRT: 2), kernel elapsed 0.3 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 54, in symbol kernel: 54
+numerics (1000 digits): kernel vectors with value = c*zeta(7), c != 0: 5 ; value 0: 54 ; NOT in Q*zeta(7) (exceptions): 0
+zeta-direction exists. simplest formula found has 29 L-terms (support of minimal-support search: 29 args)
+  +1020149599795*z7 -14547877314816*L7(1/2) -13098846915072*L7(-1/2) -2410728294912*L7(1/3) -1106705976768*L7(2/3) -2636312099232*L7(-1/3) +269074044288*L7(3/4) -630077997024*L7(-2/3) -680615404800*L7(-1/4) -212150342880*L7(1/6) -72125194176*L7(-3/4) -211127353920*L7(-1/6) -27320170560*L7(1/8) -75390564480*L7(3/8) +15071533184*L7(-1/8) +45955848960*L7(2/9) -6351240000*L7(8/9) -16447704000*L7(-1/9) +1527630048*L7(-9/16) +3742813536*L7(-1/24) +2283467424*L7(2/27) +5527395552*L7(-1/27) +248195136*L7(27/32) -209225184*L7(-8/27) +1140856416*L7(-3/32) +816722928*L7(-1/48) +10690848*L7(32/81) +169527456*L7(3/128) -227737440*L7(-2/243) +4178304*L7(-1/4374) = 0
+  verification at 2000 digits: log10|residual| = -2015.6 => PASS ; symbol of the L-part vanishes: yes
+RESULT S={2,3,5,7,11} m=7: dim K=59, zeta-directions = 1 (c != 0 on 5 of 59 basis vectors) => zeta(7) in Q-span of L_7(S-unit args): YES, 0 exceptions
+elapsed m=7: 1.2 s
+
+##### S={2,3,5,7,11}, m=9
+symbol space dim = 3300, columns = 568, zeta(w)-constraint blocks = 3
+rank = 514, dim K_m = 54 (primes used for CRT: 1), kernel elapsed 0.4 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 54, in symbol kernel: 54
+numerics (1000 digits): kernel vectors with value = c*zeta(9), c != 0: 0 ; value 0: 54 ; NOT in Q*zeta(9) (exceptions): 0
+RESULT S={2,3,5,7,11} m=9: dim K=54, zeta-directions = 0 => zeta(9) in Q-span of L_9(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+##### S={2,3,5,7,11}, m=11
+symbol space dim = 7150, columns = 568, zeta(w)-constraint blocks = 4
+rank = 514, dim K_m = 54 (primes used for CRT: 1), kernel elapsed 0.5 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 54, in symbol kernel: 54
+numerics (1000 digits): kernel vectors with value = c*zeta(11), c != 0: 0 ; value 0: 54 ; NOT in Q*zeta(11) (exceptions): 0
+RESULT S={2,3,5,7,11} m=11: dim K=54, zeta-directions = 0 => zeta(11) in Q-span of L_11(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+##### S={2,3,5,7,11}, m=13
+symbol space dim = 13650, columns = 568, zeta(w)-constraint blocks = 5
+rank = 514, dim K_m = 54 (primes used for CRT: 1), kernel elapsed 0.7 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 54, in symbol kernel: 54
+numerics (1000 digits): kernel vectors with value = c*zeta(13), c != 0: 0 ; value 0: 54 ; NOT in Q*zeta(13) (exceptions): 0
+RESULT S={2,3,5,7,11} m=13: dim K=54, zeta-directions = 0 => zeta(13) in Q-span of L_13(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+##### S={2,3,5,7,11}, m=15
+symbol space dim = 23800, columns = 568, zeta(w)-constraint blocks = 6
+rank = 514, dim K_m = 54 (primes used for CRT: 1), kernel elapsed 0.8 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 54, in symbol kernel: 54
+numerics (1000 digits): kernel vectors with value = c*zeta(15), c != 0: 0 ; value 0: 54 ; NOT in Q*zeta(15) (exceptions): 0
+RESULT S={2,3,5,7,11} m=15: dim K=54, zeta-directions = 0 => zeta(15) in Q-span of L_15(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+elapsed S={2,3,5,7,11} total: 5.6 s (since start 12.8 s)
+
+################################################################
+S = {2,3,5,7,11,13}
+S-unit solutions a+b=c (a<=b, coprime, a,b<=1.00e+15): 545 ; largest c = 1771561 (bound 2*1.0e+15) ; elapsed 0.2 s
+arguments |x|<1 (x in {a/c,b/c,-a/b}, |x|=1 dropped, duplicates removed): 1633
+most complex arguments: -2197/583443 2197/585640 583443/585640 -91/1771470 91/1771561 1771470/1771561
+L_m values computed (1000 digits), elapsed 2.1 s
+
+##### S={2,3,5,7,11,13}, m=3
+symbol space dim = 90, columns = 1633, zeta(w)-constraint blocks = 0
+rank = 70, dim K_m = 1563 (primes used for CRT: 1), kernel elapsed 0.0 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 124, in symbol kernel: 124
+numerics (1000 digits): kernel vectors with value = c*zeta(3), c != 0: 1539 ; value 0: 24 ; NOT in Q*zeta(3) (exceptions): 0
+zeta-direction exists. simplest formula found has 1 L-terms (support of minimal-support search: 1 args)
+  +7*z3 -8*L3(1/2) = 0
+  verification at 2000 digits: log10|residual| = -2027.9 => PASS ; symbol of the L-part vanishes: yes
+RESULT S={2,3,5,7,11,13} m=3: dim K=1563, zeta-directions = 1 (c != 0 on 1539 of 1563 basis vectors) => zeta(3) in Q-span of L_3(S-unit args): YES, 0 exceptions
+elapsed m=3: 0.1 s
+
+##### S={2,3,5,7,11,13}, m=5
+symbol space dim = 840, columns = 1633, zeta(w)-constraint blocks = 1
+rank = 525, dim K_m = 1108 (primes used for CRT: 6), kernel elapsed 4.7 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 124, in symbol kernel: 124
+numerics (1000 digits): kernel vectors with value = c*zeta(5), c != 0: 1012 ; value 0: 96 ; NOT in Q*zeta(5) (exceptions): 0
+zeta-direction exists. simplest formula found has 3 L-terms (support of minimal-support search: 3 args)
+  +403*z5 +2016*L5(1/2) +2592*L5(-1/2) -16*L5(-1/8) = 0
+  verification at 2000 digits: log10|residual| = -2025.2 => PASS ; symbol of the L-part vanishes: yes
+RESULT S={2,3,5,7,11,13} m=5: dim K=1108, zeta-directions = 1 (c != 0 on 1012 of 1108 basis vectors) => zeta(5) in Q-span of L_5(S-unit args): YES, 0 exceptions
+elapsed m=5: 5.2 s
+
+##### S={2,3,5,7,11,13}, m=7
+symbol space dim = 3780, columns = 1633, zeta(w)-constraint blocks = 2
+rank = 1499, dim K_m = 134 (primes used for CRT: 6), kernel elapsed 20.8 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 124, in symbol kernel: 124
+numerics (1000 digits): kernel vectors with value = c*zeta(7), c != 0: 10 ; value 0: 124 ; NOT in Q*zeta(7) (exceptions): 0
+zeta-direction exists. simplest formula found has 29 L-terms (support of minimal-support search: 29 args)
+  +1020149599795*z7 -14547877314816*L7(1/2) -13098846915072*L7(-1/2) -2410728294912*L7(1/3) -1106705976768*L7(2/3) -2636312099232*L7(-1/3) +269074044288*L7(3/4) -630077997024*L7(-2/3) -680615404800*L7(-1/4) -212150342880*L7(1/6) -72125194176*L7(-3/4) -211127353920*L7(-1/6) -27320170560*L7(1/8) -75390564480*L7(3/8) +15071533184*L7(-1/8) +45955848960*L7(2/9) -6351240000*L7(8/9) -16447704000*L7(-1/9) +1527630048*L7(-9/16) +3742813536*L7(-1/24) +2283467424*L7(2/27) +5527395552*L7(-1/27) +248195136*L7(27/32) -209225184*L7(-8/27) +1140856416*L7(-3/32) +816722928*L7(-1/48) +10690848*L7(32/81) +169527456*L7(3/128) -227737440*L7(-2/243) +4178304*L7(-1/4374) = 0
+  verification at 2000 digits: log10|residual| = -2015.6 => PASS ; symbol of the L-part vanishes: yes
+RESULT S={2,3,5,7,11,13} m=7: dim K=134, zeta-directions = 1 (c != 0 on 10 of 134 basis vectors) => zeta(7) in Q-span of L_7(S-unit args): YES, 0 exceptions
+elapsed m=7: 22.0 s
+
+##### S={2,3,5,7,11,13}, m=9
+symbol space dim = 11880, columns = 1633, zeta(w)-constraint blocks = 3
+rank = 1509, dim K_m = 124 (primes used for CRT: 1), kernel elapsed 10.8 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 124, in symbol kernel: 124
+numerics (1000 digits): kernel vectors with value = c*zeta(9), c != 0: 0 ; value 0: 124 ; NOT in Q*zeta(9) (exceptions): 0
+RESULT S={2,3,5,7,11,13} m=9: dim K=124, zeta-directions = 0 => zeta(9) in Q-span of L_9(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+##### S={2,3,5,7,11,13}, m=11
+symbol space dim = 30030, columns = 1633, zeta(w)-constraint blocks = 4
+rank = 1509, dim K_m = 124 (primes used for CRT: 1), kernel elapsed 24.4 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 124, in symbol kernel: 124
+numerics (1000 digits): kernel vectors with value = c*zeta(11), c != 0: 0 ; value 0: 124 ; NOT in Q*zeta(11) (exceptions): 0
+RESULT S={2,3,5,7,11,13} m=11: dim K=124, zeta-directions = 0 => zeta(11) in Q-span of L_11(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+##### S={2,3,5,7,11,13}, m=13
+symbol space dim = 65520, columns = 1633, zeta(w)-constraint blocks = 5
+rank = 1509, dim K_m = 124 (primes used for CRT: 1), kernel elapsed 38.8 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 124, in symbol kernel: 124
+numerics (1000 digits): kernel vectors with value = c*zeta(13), c != 0: 0 ; value 0: 124 ; NOT in Q*zeta(13) (exceptions): 0
+RESULT S={2,3,5,7,11,13} m=13: dim K=124, zeta-directions = 0 => zeta(13) in Q-span of L_13(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+##### S={2,3,5,7,11,13}, m=15
+symbol space dim = 128520, columns = 1633, zeta(w)-constraint blocks = 6
+rank = 1509, dim K_m = 124 (primes used for CRT: 1), kernel elapsed 30.8 s
+doubling relations L(x)+L(-x)=2^(1-m)L(x^2) available: 124, in symbol kernel: 124
+numerics (1000 digits): kernel vectors with value = c*zeta(15), c != 0: 0 ; value 0: 124 ; NOT in Q*zeta(15) (exceptions): 0
+RESULT S={2,3,5,7,11,13} m=15: dim K=124, zeta-directions = 0 => zeta(15) in Q-span of L_15(S-unit args): NO (within symbol-kernel; 0 exceptions)
+
+elapsed S={2,3,5,7,11,13} total: 137.3 s (since start 150.1 s)
+
+TOTAL elapsed 150.1 s

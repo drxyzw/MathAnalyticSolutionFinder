@@ -10639,7 +10639,8 @@ void test_pslq_polylog_ladders(int digits, int maxM)
 				for (int it = 0; it < 200; ++it) { mpreal d = P(x) / dP(x); x -= d; if (it > 8 && mpfr::abs(d) < mpfr::pow(mpreal(2), -(long)mpreal::get_default_prec() + 10)) break; }
 				return which == 2 ? 1 / x : x;
 			};
-			for (int k = 1; k <= 24; ++k)
+			const int kmax = std::getenv("PLL_KMAX") ? std::atoi(std::getenv("PLL_KMAX")) : 24; // env PLL_KMAX (default 24): arguments base^k, k=1..kmax
+			for (int k = 1; k <= kmax; ++k)
 				F.args.push_back(Arg{ std::string(nm[which]) + "^" + std::to_string(k), [root, k]() { return mpfr::pow(root(), k); }, nullptr });
 		}
 		else if (c == 'd')
@@ -11310,6 +11311,1109 @@ void test_pslq_zeta3_linear_forms(int digitsArg)
 	std::vector<std::thread> th;
 	for (unsigned t = 0; t < nThreads; ++t) th.emplace_back(worker);
 	for (auto& t : th) t.join();
+	say("total elapsed " + fmt(elapsed()) + " s");
+	mpreal::set_default_prec(savedPrec);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Linear relations  c0*y + c1 + c2*e + c3*gamma + c4*pi + c5*G + sum_{p<100} c_p log p = 0  (n = 31, m2l PSLQ)
+// for y = f(zeta3*pi^k) (level 1), f(g(.)) (level 2), f(g(h(.))) (level 3), (level 4 optional).
+// Level-1 functions: the 12 composable "core" functions + 8 level-1-only functions (arccosh, artanh, arcsin(1/t), arccos(1/t), log(t-1), t^t, Gamma, exp(1/t)).
+// Level >=2: core functions only, same rules as test_pslq_zeta3_multilevel_composite (equal/inverse neighbours dropped; domain/range 1e-30..1e30 dropped),
+// but WITHOUT the "algebraic outermost pair" pruning (cos(arcsin t)=sqrt(1-t^2) is a genuinely new target for linear forms), and with dedup on |y| (not 1/y).
+// Also dropped: saturation (| |y|-1 | < 1e-20) and precision loss (150 vs 300 digit evaluation disagree beyond 60 digits).
+// env: ZETA3_FLB_LEVELS (default 1,2,3), ZETA3_FLB_THREADS (10), ZETA3_FLB_STRIDE, ZETA3_FLB_MAXJOBS, ZETA3_FLB_TAG (output file suffix), ZETA3_FLB_NOVAL
+// output: results/zeta3_func_linear_basis_<digits>digits[_tag].txt
+// ---------------------------------------------------------------------------------------------
+void test_pslq_zeta3_func_linear_basis(int digits)
+{
+	namespace fs = std::filesystem;
+	const auto t00 = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t00).count(); };
+	auto envs = [](const char* k, const std::string& d) { const char* v = std::getenv(k); return v ? std::string(v) : d; };
+	auto fmt = [](double d) { char b[64]; snprintf(b, sizeof b, "%.1f", d); return std::string(b); };
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	const int savedPrec = (int)mpreal::get_default_prec();
+	unsigned nThreads = (unsigned)std::stoi(envs("ZETA3_FLB_THREADS", "10"));
+	if (nThreads < 1) nThreads = 1;
+	const size_t stride = (size_t)std::max(1, std::stoi(envs("ZETA3_FLB_STRIDE", "1")));
+	const size_t maxJobs = (size_t)std::stoll(envs("ZETA3_FLB_MAXJOBS", "0"));
+	const std::string tag = envs("ZETA3_FLB_TAG", "");
+	const bool noVal = std::getenv("ZETA3_FLB_NOVAL") != nullptr;
+	std::set<int> levels;
+	{
+		std::stringstream ss(envs("ZETA3_FLB_LEVELS", "1,2,3"));
+		std::string tok;
+		while (std::getline(ss, tok, ',')) if (!tok.empty()) levels.insert(std::stoi(tok));
+	}
+	const int maxLevel = levels.empty() ? 1 : *levels.rbegin();
+	fs::create_directories("results");
+	std::ofstream fout("results/zeta3_func_linear_basis_" + std::to_string(digits) + "digits" + (tag.empty() ? "" : "_" + tag) + ".txt");
+	std::mutex mu;
+	auto say = [&](const std::string& s) { std::lock_guard<std::mutex> lk(mu); std::cout << s << std::endl; fout << s << std::endl; };
+	{
+		std::string ls; for (int l : levels) ls += std::to_string(l) + " ";
+		say("=== zeta3 func linear basis: digits=" + std::to_string(digits) + " levels=" + ls + "threads=" + std::to_string(nThreads) + " stride=" + std::to_string(stride)
+			+ " (m2l PSLQ, n=31: y,1,e,gamma,pi,G,log p (p<100))");
+	}
+
+	// ---- functions ----
+	struct Fn { std::string pat; std::function<mpreal(const mpreal&)> f; int dom; }; // dom: 0 none, 1 x>0, 2 |x|<=1, 3 tan pole
+	const std::vector<Fn> fns = {
+		{ "exp(%)", [](const mpreal& t) { return mpfr::exp(t); }, 0 },
+		{ "log(%)", [](const mpreal& t) { return mpfr::log(t); }, 1 },
+		{ "sin(%)", [](const mpreal& t) { return mpfr::sin(t); }, 0 },
+		{ "cos(%)", [](const mpreal& t) { return mpfr::cos(t); }, 0 },
+		{ "tan(%)", [](const mpreal& t) { return mpfr::tan(t); }, 3 },
+		{ "sinh(%)", [](const mpreal& t) { return mpfr::sinh(t); }, 0 },
+		{ "cosh(%)", [](const mpreal& t) { return mpfr::cosh(t); }, 0 },
+		{ "tanh(%)", [](const mpreal& t) { return mpfr::tanh(t); }, 0 },
+		{ "arctan(%)", [](const mpreal& t) { return mpfr::atan(t); }, 0 },
+		{ "arcsinh(%)", [](const mpreal& t) { return mpfr::asinh(t); }, 0 },
+		{ "arcsin(%)", [](const mpreal& t) { return mpfr::asin(t); }, 2 },
+		{ "arccos(%)", [](const mpreal& t) { return mpfr::acos(t); }, 2 },
+		// level-1-only
+		{ "arccosh(%)", [](const mpreal& t) { return mpfr::acosh(t); }, 0 },
+		{ "artanh(%)", [](const mpreal& t) { return mpfr::atanh(t); }, 0 },
+		{ "arcsin(1/%)", [](const mpreal& t) { return mpfr::asin(1 / t); }, 0 },
+		{ "arccos(1/%)", [](const mpreal& t) { return mpfr::acos(1 / t); }, 0 },
+		{ "log(%-1)", [](const mpreal& t) { return mpfr::log(t - 1); }, 0 },
+		{ "(%)^(%)", [](const mpreal& t) { return mpfr::pow(t, t); }, 0 },
+		{ "Gamma(%)", [](const mpreal& t) { return mpfr::gamma(t); }, 0 },
+		{ "exp(1/%)", [](const mpreal& t) { return mpfr::exp(1 / t); }, 0 },
+	};
+	const int NCORE = 12, NF = (int)fns.size();
+	auto idx = [&](const std::string& p) { for (int i = 0; i < NF; ++i) if (fns[i].pat == p) return i; return -1; };
+	std::vector<std::vector<char>> forbidden(NCORE, std::vector<char>(NCORE, 0));
+	for (int i = 0; i < NCORE; ++i) forbidden[i][i] = 1;
+	{
+		const char* invs[][2] = { { "exp(%)", "log(%)" }, { "sin(%)", "arcsin(%)" }, { "cos(%)", "arccos(%)" }, { "tan(%)", "arctan(%)" }, { "sinh(%)", "arcsinh(%)" } };
+		for (auto& p : invs) { forbidden[idx(p[0])][idx(p[1])] = 1; forbidden[idx(p[1])][idx(p[0])] = 1; }
+	}
+	const mpreal big("1e30"), small("1e-30"), poleEps("1e-10"), satEps("1e-20");
+	// returns 0 ok, 1 domain, 2 range
+	auto apply = [&](int i, const mpreal& x, mpreal& out) -> int
+	{
+		const Fn& fn = fns[i];
+		if (fn.dom == 1 && !(x > 0)) return 1;
+		if (fn.dom == 2 && mpfr::abs(x) > 1) return 1;
+		if (fn.dom == 3 && mpfr::abs(mpfr::cos(x)) < poleEps) return 1;
+		out = fn.f(x);
+		if (mpfr::isnan(out) || mpfr::isinf(out)) return 1;
+		const mpreal a = mpfr::abs(out);
+		if (a > big || a < small) return 2;
+		return 0;
+	};
+	auto tOf = [](int k)
+	{
+		thread_local mp_prec_t cachedPrec = 0;
+		thread_local mpreal z3, piV;
+		const mp_prec_t p = mpreal::get_default_prec();
+		if (cachedPrec != p) { z3 = mpfr::zeta(mpreal(3)); piV = mpfr::const_pi(); cachedPrec = p; }
+		return z3 * mpfr::pow(piV, mpreal(k));
+	};
+	// evaluate (no guards) at `bits`
+	auto evalSeq = [&](const std::vector<int>& app, int k, mpfr_prec_t bits)
+	{
+		mpreal::set_default_prec(bits);
+		mpreal x = tOf(k);
+		for (int i : app) x = fns[i].f(x);
+		return x;
+	};
+	auto guardedEval = [&](const std::vector<int>& app, int k, mpfr_prec_t bits, mpreal& out) -> bool
+	{
+		mpreal::set_default_prec(bits);
+		mpreal x = tOf(k);
+		for (int i : app) { mpreal y; if (apply(i, x, y)) return false; x = y; }
+		out = x;
+		return true;
+	};
+	auto seqName = [&](const std::vector<int>& app, int k)
+	{
+		std::string s = "zeta3*pi^" + std::to_string(k);
+		for (int i : app)
+		{
+			std::string r, p = fns[i].pat;
+			for (char c : p) { if (c == '%') r += s; else r += c; }
+			s = r;
+		}
+		return s;
+	};
+
+	// ---- enumerate ----
+	struct Entry { std::vector<int> app; int k; int level; mpreal v; int fate; }; // fate 0 keep, 1 saturated, 2 dup, 3 precision loss
+	std::vector<Entry> all;
+	const std::vector<int> ks = { -3, -2, -1, 0 };
+	std::vector<double> dropDomain(maxLevel + 1, 0), dropRange(maxLevel + 1, 0), nSat(maxLevel + 1, 0), nDup(maxLevel + 1, 0), nLoss(maxLevel + 1, 0), nFinal(maxLevel + 1, 0);
+	mpreal::set_default_prec(mpfr::digits2bits(60));
+	for (int k : ks)
+	{
+		const mpreal t = tOf(k);
+		std::vector<int> app;
+		std::function<void(const mpreal&)> dfs = [&](const mpreal& x)
+		{
+			const int depth = (int)app.size();
+			if (depth >= maxLevel) return;
+			const int lim = depth == 0 ? NF : NCORE;
+			for (int i = 0; i < lim; ++i)
+			{
+				if (depth > 0 && forbidden[app.back()][i]) continue;
+				mpreal y;
+				const int r = apply(i, x, y);
+				if (r) { (r == 1 ? dropDomain : dropRange)[depth + 1] += 1; continue; } // (counts only the pruned node itself)
+				app.push_back(i);
+				all.push_back({ app, k, depth + 1, y, 0 });
+				if (i < NCORE) dfs(y);
+				app.pop_back();
+			}
+		};
+		dfs(t);
+	}
+	// order: level, outer-first sequence, k
+	std::vector<size_t> ord(all.size());
+	std::iota(ord.begin(), ord.end(), 0);
+	auto outerFirst = [&](const Entry& e) { return std::vector<int>(e.app.rbegin(), e.app.rend()); };
+	std::stable_sort(ord.begin(), ord.end(), [&](size_t a, size_t b)
+		{
+			if (all[a].level != all[b].level) return all[a].level < all[b].level;
+			const auto sa = outerFirst(all[a]), sb = outerFirst(all[b]);
+			if (sa != sb) return sa < sb;
+			return all[a].k < all[b].k;
+		});
+	std::vector<size_t> rank(all.size());
+	for (size_t r = 0; r < ord.size(); ++r) rank[ord[r]] = r;
+	// saturation
+	for (auto& e : all)
+	{
+		const mpreal a = mpfr::abs(e.v);
+		if (mpfr::abs(a - 1) < satEps) { e.fate = 1; nSat[e.level] += 1; }
+	}
+	// dedup on |y| (per k; includes reference t itself)
+	{
+		const mpreal tol("1e-40");
+		for (int k : ks)
+		{
+			std::vector<size_t> ids;
+			for (size_t i = 0; i < all.size(); ++i) if (all[i].k == k && all[i].fate == 0) ids.push_back(i);
+			std::sort(ids.begin(), ids.end(), [&](size_t a, size_t b) { return mpfr::abs(all[a].v) < mpfr::abs(all[b].v); });
+			const mpreal tv = mpfr::abs(tOf(k));
+			for (size_t s = 0; s < ids.size();)
+			{
+				size_t e = s + 1;
+				while (e < ids.size() && mpfr::abs(all[ids[e]].v) - mpfr::abs(all[ids[e - 1]].v) <= tol * mpfr::abs(all[ids[e]].v)) ++e;
+				size_t best = ids[s];
+				for (size_t j = s; j < e; ++j) if (rank[ids[j]] < rank[best]) best = ids[j];
+				// also a duplicate of t itself (level 0) is dropped
+				const bool eqT = mpfr::abs(mpfr::abs(all[best].v) - tv) <= tol * tv;
+				for (size_t j = s; j < e; ++j)
+					if (ids[j] != best || eqT) { all[ids[j]].fate = 2; nDup[all[ids[j]].level] += 1; }
+				s = e;
+			}
+		}
+	}
+	// precision-loss guard: 150 vs 300 digit agreement >= 60 digits
+	{
+		std::vector<size_t> todo;
+		for (size_t i = 0; i < all.size(); ++i) if (all[i].fate == 0) todo.push_back(i);
+		std::atomic<size_t> nxt{ 0 };
+		std::vector<std::thread> pool;
+		for (unsigned th = 0; th < nThreads; ++th)
+			pool.emplace_back([&]()
+				{
+					for (size_t q; (q = nxt++) < todo.size();)
+					{
+						Entry& en = all[todo[q]];
+						mpreal a, b;
+						bool ok = guardedEval(en.app, en.k, mpfr::digits2bits(150), a) && guardedEval(en.app, en.k, mpfr::digits2bits(300), b);
+						if (ok) { mpreal::set_default_prec(mpfr::digits2bits(300)); ok = mpfr::abs(a - b) < mpfr::abs(b) * mpfr::pow(mpreal(10), -60); }
+						if (!ok) en.fate = 3;
+					}
+				});
+		for (auto& th : pool) th.join();
+		for (size_t i : todo) if (all[i].fate == 3) nLoss[all[i].level] += 1;
+	}
+	for (auto& e : all) if (e.fate == 0) nFinal[e.level] += 1;
+	for (int L = 1; L <= maxLevel; ++L)
+		say("LEVEL " + std::to_string(L) + ": domain-dropped nodes " + fmt(dropDomain[L]) + ", range-dropped nodes " + fmt(dropRange[L]) + ", saturated(|y|~1) " + fmt(nSat[L])
+			+ ", duplicates(|y|) " + fmt(nDup[L]) + ", precision loss " + fmt(nLoss[L]) + ", FINAL targets " + fmt(nFinal[L]));
+
+	// ---- jobs ----
+	const std::vector<int> primes = { 2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97 };
+	std::vector<std::string> labels = { "y", "1", "e", "gamma", "pi", "G" };
+	for (int p : primes) labels.push_back("log" + std::to_string(p));
+	const int n = (int)labels.size(); // 31
+	struct Job
+	{
+		std::string name;
+		int level; // -1 validation, 0 basis alone, >=1 level
+		std::function<mpreal(mpfr::mpreal)> dummy; // unused
+		std::vector<int> app; int k = 0; bool isFn = false;
+		std::function<mpreal()> planted; // value of y (evaluated at current default precision)
+		std::vector<long> expected;      // expected relation (up to sign) for validation
+		bool basisOnly = false;
+	};
+	std::vector<Job> jobs;
+	if (!noVal)
+	{
+		{ Job j; j.name = "[VALIDATION basis alone, 30 constants]"; j.level = 0; j.basisOnly = true; jobs.push_back(j); }
+		{
+			Job j; j.name = "[VALIDATION V1 planted y=(3-2e+5gamma-pi+4G+log7-2log97)/11]"; j.level = -1;
+			j.planted = []() { return (3 - 2 * mpfr::exp(mpreal(1)) + 5 * mpfr::const_euler() - mpfr::const_pi() + 4 * mpfr::const_catalan() + mpfr::log(mpreal(7)) - 2 * mpfr::log(mpreal(97))) / 11; };
+			j.expected.assign(n, 0); j.expected[0] = 11; j.expected[1] = -3; j.expected[2] = 2; j.expected[3] = -5; j.expected[4] = 1; j.expected[5] = -4;
+			j.expected[6 + 3] = -1; j.expected[6 + 24] = 2; // log7 is primes[3], log97 is primes[24]
+			jobs.push_back(j);
+		}
+		{
+			Job j; j.name = "[VALIDATION V2a y=log6]"; j.level = -1; j.planted = []() { return mpfr::log(mpreal(6)); };
+			j.expected.assign(n, 0); j.expected[0] = 1; j.expected[6] = -1; j.expected[7] = -1; jobs.push_back(j);
+		}
+		{
+			Job j; j.name = "[VALIDATION V2b y=1+log30]"; j.level = -1; j.planted = []() { return 1 + mpfr::log(mpreal(30)); };
+			j.expected.assign(n, 0); j.expected[0] = 1; j.expected[1] = -1; j.expected[6] = -1; j.expected[7] = -1; j.expected[8] = -1; jobs.push_back(j);
+		}
+		{
+			Job j; j.name = "[VALIDATION V3 negative control y=zeta(3)]"; j.level = -1; j.planted = []() { return mpfr::zeta(mpreal(3)); }; jobs.push_back(j);
+		}
+	}
+	const size_t nVal = jobs.size();
+	{
+		size_t cnt = 0;
+		for (size_t r = 0; r < ord.size(); ++r)
+		{
+			const Entry& en = all[ord[r]];
+			if (en.fate || !levels.count(en.level)) continue;
+			if (cnt++ % stride) continue;
+			Job j; j.name = seqName(en.app, en.k); j.level = en.level; j.app = en.app; j.k = en.k; j.isFn = true;
+			jobs.push_back(j);
+			if (maxJobs && jobs.size() - nVal >= maxJobs) break;
+		}
+	}
+	say("jobs: " + std::to_string(jobs.size()) + " (validation " + std::to_string(nVal) + ")");
+
+	// ---- basis ----
+	auto basisAt = [&](int D)
+	{
+		mpreal::set_default_prec(mpfr::digits2bits(D));
+		std::vector<mpreal> v = { mpreal(1), mpfr::exp(mpreal(1)), mpfr::const_euler(), mpfr::const_pi(), mpfr::const_catalan() };
+		for (int p : primes) v.push_back(mpfr::log(mpreal(p)));
+		return v;
+	};
+	std::map<int, std::vector<mpreal>> basisCache; // digits -> basis (read-only after precompute)
+	basisCache[digits] = basisAt(digits);
+	auto makeVec = [&](const Job& j, int D, const std::vector<mpreal>& b) // entire vector at D digits (default prec must be D)
+	{
+		std::vector<mpreal> v;
+		if (!j.basisOnly)
+		{
+			mpreal y;
+			if (j.isFn)
+			{
+				const mpreal w = evalSeq(j.app, j.k, mpfr::digits2bits(D + 200));
+				mpreal::set_default_prec(mpfr::digits2bits(D));
+				y = mpreal(0, mpfr::digits2bits(D));
+				mpfr_set(y.mpfr_ptr(), w.mpfr_srcptr(), MPFR_RNDN);
+			}
+			else y = j.planted();
+			v.push_back(y);
+		}
+		for (auto& c : b) v.push_back(c);
+		return v;
+	};
+	struct Res { int level; std::string status; double lognb; bool found; bool verified; bool involvesY; double sec; };
+	std::vector<Res> results(jobs.size());
+	std::atomic<size_t> nextJob{ 0 };
+	auto worker = [&]()
+	{
+		for (;;)
+		{
+			const size_t ji = nextJob.fetch_add(1);
+			if (ji >= jobs.size()) break;
+			const Job& j = jobs[ji];
+			const auto t0 = std::chrono::steady_clock::now();
+			mpreal::set_default_prec(mpfr::digits2bits(digits));
+			// copy basis into this thread's precision (same precision; plain copy)
+			const std::vector<mpreal> v = makeVec(j, digits, basisCache.at(digits));
+			const PslqResult r = pslq(v);
+			const char* st[] = { "Found", "NormBoundReached", "PrecisionExhausted", "MaxIterReached" };
+			const double lnb = r.normBound == 0 ? 0 : mpfr::log10(r.normBound).toDouble();
+			std::ostringstream os;
+			Res rs{ j.level, st[(int)r.status], lnb, false, false, false, 0 };
+			os << "[L" << j.level << "] " << j.name << " | n=" << v.size() << " status=" << st[(int)r.status] << " log10(normBound)=" << fmt(lnb);
+			if (r.status == PslqResult::Status::Found)
+			{
+				rs.found = true;
+				std::string s;
+				std::vector<std::string> labs = j.basisOnly ? std::vector<std::string>(labels.begin() + 1, labels.end()) : labels;
+				for (size_t i = 0; i < r.relation.size(); ++i)
+				{
+					if (r.relation[i] == 0) continue;
+					const std::string vv = r.relation[i].toString("%.0Rf");
+					s += (vv[0] == '-' ? " " : " +") + vv + "*" + labs[i];
+				}
+				rs.involvesY = !j.basisOnly && r.relation[0] != 0;
+				os << "\n    RELATION:" << s << "\n    " << (rs.involvesY ? "involves y" : "does NOT involve y (dependency among basis constants only)");
+				// verify at 2D digits
+				const int D2 = 2 * digits;
+				mpreal::set_default_prec(mpfr::digits2bits(D2));
+				const std::vector<mpreal> b2 = basisAt(D2);
+				const std::vector<mpreal> v2 = makeVec(j, D2, b2);
+				mpreal::set_default_prec(mpfr::digits2bits(D2));
+				mpreal sum = 0;
+				for (size_t i = 0; i < r.relation.size(); ++i) sum += r.relation[i] * v2[i];
+				const double lr = sum == 0 ? -99999 : mpfr::log10(mpfr::abs(sum)).toDouble();
+				rs.verified = lr < -0.9 * D2;
+				os << "\n    verification at " << D2 << " digits: log10|residual| = " << fmt(lr) << (rs.verified ? "  VERIFIED" : "  SPURIOUS");
+				if (!j.expected.empty())
+				{
+					bool pos = true, neg = true;
+					for (int i = 0; i < n; ++i)
+					{
+						if (r.relation[i] != mpreal((double)j.expected[i])) pos = false;
+						if (r.relation[i] != mpreal((double)-j.expected[i])) neg = false;
+					}
+					os << "\n    expected coefficients " << ((pos || neg) ? "MATCH: PASS" : "DIFFER: FAIL");
+				}
+			}
+			else if (!j.expected.empty()) os << "\n    expected relation NOT found: FAIL";
+			rs.sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+			os << "  (" << fmt(rs.sec) << " s)";
+			results[ji] = rs;
+			say(os.str());
+		}
+	};
+	std::vector<std::thread> th;
+	for (unsigned t = 0; t < nThreads; ++t) th.emplace_back(worker);
+	for (auto& t : th) t.join();
+
+	// ---- summary ----
+	say("\n===== SUMMARY (" + std::to_string(digits) + " digits, n=" + std::to_string(n) + ", detection limit ~ 10^" + fmt(0.8 * digits / n) + ") =====");
+	for (int L = 0; L <= maxLevel; ++L)
+	{
+		int cnt = 0, nf = 0, nv = 0;
+		double mn = 1e300;
+		for (size_t i = 0; i < jobs.size(); ++i)
+		{
+			if (jobs[i].level != L) continue;
+			++cnt;
+			if (results[i].found) { ++nf; if (results[i].verified) ++nv; }
+			else mn = std::min(mn, results[i].lognb);
+		}
+		if (!cnt) continue;
+		say(std::string(L == 0 ? "basis alone (validation)" : "level " + std::to_string(L)) + ": jobs " + std::to_string(cnt) + ", Found " + std::to_string(nf) + " (verified " + std::to_string(nv)
+			+ "), min log10(normBound) over non-Found " + (mn > 1e299 ? "n/a" : fmt(mn)));
+	}
+	for (size_t i = 0; i < jobs.size(); ++i)
+		if (jobs[i].level >= 1 && results[i].found)
+			say("HIT: " + jobs[i].name + (results[i].verified ? " VERIFIED" : " SPURIOUS") + (results[i].involvesY ? " (involves y)" : " (basis-only)"));
+	say("total elapsed " + fmt(elapsed()) + " s");
+	mpreal::set_default_prec(savedPrec);
+}
+
+// ======================================================================================================
+// E4: auxiliary independence checks (level 2 alternating MZV, level 4 Gaussian/Catalan, exponential periods).
+// env: E4_PARTS (default "123"), E4_THREADS (10), E4_D1/E4_D2/E4_D3 (digits per part, default = digits arg),
+//      E4_WMAX1 (P1 max weight, default 10), E4_WMAX2 (P2 max weight, 6), E4_TAG, E4_MAXJOBS, E4_COUNT_ONLY.
+// Output: results/e4_independence_<digits>digits[_tag].txt
+// ======================================================================================================
+namespace e4
+{
+	typedef std::map<std::string, mpreal> ConstMap;
+
+	// zeta'(s) for integer s != 1 by Euler-Maclaurin at the current default precision.
+	mpreal zetaPrime(int sInt)
+	{
+		const long P = (long)mpreal::get_default_prec();
+		const mpreal eps = mpfr::pow(mpreal(2), -P - 20);
+		const mpreal s = sInt;
+		const long N = (long)(0.25 * P) + 20; // large N => few Bernoulli terms
+		mpreal sum = 0;
+		for (long n = 2; n < N; ++n) sum -= mpfr::log(mpreal(n)) * mpfr::pow(mpreal(n), -s);
+		const mpreal Nr = N, lN = mpfr::log(Nr);
+		const mpreal NpS = mpfr::pow(Nr, -s); // N^{-s}
+		// d/ds [ N^{1-s}/(s-1) + N^{-s}/2 ]
+		sum += -lN * Nr * NpS / (s - 1) - Nr * NpS / ((s - 1) * (s - 1));
+		sum += -lN * NpS / 2;
+		const mpreal twoPi = 2 * mpfr::const_pi();
+		mpreal Pj = s, dPj = 1; // P_1 = s
+		mpreal Npow = NpS / Nr;  // N^{-s-2j+1}, j=1: N^{-s-1}
+		const mpreal invN2 = 1 / (Nr * Nr);
+		std::vector<mpreal> bk = { mpreal(1) }, iv = { mpreal(1), mpreal(1) }; // bk[k]=B_k/k!, iv[i]=1/i!
+		for (long j = 1; j < 100000; ++j)
+		{
+			if (j > 1)
+			{
+				const mpreal a = s + 2 * j - 3;
+				const mpreal q = a * (a + 1), dq = 2 * a + 1;
+				dPj = dPj * q + Pj * dq; Pj = Pj * q;
+				Npow *= invN2;
+			}
+			// B_{2j}/(2j)! from the recurrence sum_{k=0}^{m} b_k/(m+1-k)! = 0 (b_1 = -1/2), extended on demand
+			while ((long)bk.size() <= 2 * j)
+			{
+				const long m = (long)bk.size();
+				while ((long)iv.size() <= m + 1) iv.push_back(iv.back() / (long)iv.size());
+				mpreal acc = 0;
+				for (long k = 0; k < m; ++k) acc += bk[k] * iv[m + 1 - k];
+				bk.push_back(-acc);
+			}
+			const mpreal bOver = bk[2 * j];
+			const double lg2term = (std::lgamma(2.0 * j + std::abs((double)sInt) + 1) - (2.0 * j + sInt - 1) * std::log((double)N) - 2.0 * j * std::log(6.283185307179586)) / std::log(2.0);
+			const mpreal term = bOver * Npow * (dPj - lN * Pj);
+			sum += term;
+			if (lg2term < -P - 30 && j > 3) break;
+		}
+		return sum;
+	}
+
+	// Cohen-Villegas-Zagier: sum_{k>=0} (-1)^k a_k, a_k = 1/(2k+1)^p
+	mpreal cvzAltOdd(int p)
+	{
+		const long P = (long)mpreal::get_default_prec();
+		const long n = (long)(P * 0.3935) + 10;
+		mpreal d = mpfr::exp(mpreal(n) * mpfr::log(3 + mpfr::sqrt(mpreal(8))));
+		d = (d + 1 / d) / 2;
+		mpreal b = -1, c = -d, sum = 0;
+		for (long k = 0; k < n; ++k)
+		{
+			c = b - c;
+			sum += c * mpfr::pow(mpreal(2 * k + 1), -p);
+			b = (mpreal(k + n) * mpreal(k - n)) * b / ((mpreal(k) + mpreal(1) / 2) * mpreal(k + 1));
+		}
+		return sum / d;
+	}
+
+	ConstMap computeAll(int digits)
+	{
+		mpreal::set_default_prec(mpfr::digits2bits(digits + 20));
+		ConstMap c;
+		auto tp = std::chrono::steady_clock::now();
+		auto prof = [&](const char* w) { if (std::getenv("E4_PROF")) std::cerr << "  prof " << w << " " << std::chrono::duration<double>(std::chrono::steady_clock::now() - tp).count() << " s" << std::endl; tp = std::chrono::steady_clock::now(); };
+		const mpreal pi = mpfr::const_pi(), l2 = mpfr::log(mpreal(2)), gam = mpfr::const_euler();
+		c["one"] = 1; c["pi"] = pi; c["pi2"] = pi * pi; c["l2"] = l2; c["gam"] = gam; c["e"] = mpfr::exp(mpreal(1));
+		c["lpi"] = mpfr::log(pi);
+		c["z3"] = mpfr::zeta(mpreal(3)); c["z5"] = mpfr::zeta(mpreal(5)); c["z7"] = mpfr::zeta(mpreal(7));
+		c["G"] = cvzAltOdd(2); c["b4"] = cvzAltOdd(4);
+		{
+			auto Li = pll::liSeries(mpreal(1) / 2, 7);
+			c["Li3h"] = Li[3]; c["Li4"] = Li[4]; c["Li5"] = Li[5]; c["Li6"] = Li[6]; c["Li7"] = Li[7];
+		}
+		{ // z = (1+i)/2
+			const mpreal eps = mpfr::pow(mpreal(2), -(long)mpreal::get_default_prec() - 30);
+			mpreal xr = 1, xi = 0; mpreal R[5] = {}, I[5] = {};
+			const mpreal h = mpreal(1) / 2;
+			for (long n = 1;; ++n)
+			{
+				const mpreal nr = (xr - xi) * h, ni = (xr + xi) * h; xr = nr; xi = ni;
+				mpreal tr = xr / n, ti = xi / n;
+				for (int j = 2; j <= 4; ++j) { tr /= n; ti /= n; R[j] += tr; I[j] += ti; }
+				if (mpfr::abs(xr) + mpfr::abs(xi) < eps) break;
+			}
+			c["ReLi2q"] = R[2]; c["ImLi2q"] = I[2]; c["ReLi3q"] = R[3]; c["ImLi3q"] = I[3]; c["ReLi4q"] = R[4]; c["ImLi4q"] = I[4];
+		}
+		prof("cvz+li+complex");
+		{ // Euler-Maclaurin zeta'
+			const mpreal zm1 = zetaPrime(-1);
+			c["zp2"] = zetaPrime(2); c["zp3"] = zetaPrime(3);
+			c["logA"] = mpreal(1) / 12 - zm1;
+		}
+		prof("zetaPrime x3");
+		{ // Bessel / Ei series at x=1
+			const mpreal eps = mpfr::pow(mpreal(2), -(long)mpreal::get_default_prec() - 30);
+			mpreal ei = 0, i0 = 0, i1 = 0, k0s = 0, k1s = 0;
+			mpreal fact = 1, fact1 = 1, q4 = 1, H = 0; // k!, (k+1)!, 4^-k, H_k
+			for (long k = 0;; ++k)
+			{
+				if (k > 0) { fact *= k; q4 /= 4; H += mpreal(1) / k; ei += mpreal(1) / (mpreal(k) * fact); }
+				fact1 = fact * (k + 1);
+				const mpreal t0 = q4 / (fact * fact), t1 = q4 / (fact * fact1);
+				i0 += t0; i1 += t1 / 2; k0s += H * t0;
+				k1s += ((H - gam) + (H + mpreal(1) / (k + 1) - gam)) * t1;
+				if (t0 < eps && k > 3) break;
+			}
+			c["Ei1"] = gam + ei; c["I0"] = i0; c["I1"] = i1;
+			c["K0"] = -(-l2 + gam) * i0 + k0s;
+			c["K1"] = 1 + i1 * (-l2) - k1s / 4;
+		}
+		prof("bessel");
+		c["lg14"] = mpfr::lngamma(mpreal(1) / 4);
+		return c;
+	}
+
+	struct Mono { std::vector<std::pair<std::string, int>> f; std::string label; };
+	struct Job { std::string part, name; std::vector<Mono> m; int digits; bool expect; };
+
+	std::string monoLabel(const std::vector<std::pair<std::string, int>>& f)
+	{
+		if (f.empty()) return "1";
+		std::string s;
+		for (auto& p : f) { if (!s.empty()) s += "*"; s += p.first; if (p.second != 1) s += "^" + std::to_string(p.second); }
+		return s;
+	}
+	Mono mk(std::vector<std::pair<std::string, int>> f) { Mono m; m.f = f; m.label = monoLabel(f); return m; }
+
+	// all monomials in gens of total weight exactly w (weights wt)
+	void enumMonos(const std::vector<std::string>& g, const std::vector<int>& wt, size_t i, int rem,
+		std::vector<std::pair<std::string, int>>& cur, std::vector<Mono>& out)
+	{
+		if (i == g.size()) { if (rem == 0) out.push_back(mk(cur)); return; }
+		for (int e = 0; e * wt[i] <= rem; ++e)
+		{
+			if (e > 0) cur.push_back({ g[i], e });
+			enumMonos(g, wt, i + 1, rem - e * wt[i], cur, out);
+			if (e > 0) cur.pop_back();
+		}
+	}
+	std::vector<Mono> monosOfWeight(const std::vector<std::string>& g, const std::vector<int>& wt, int w)
+	{
+		std::vector<Mono> out; std::vector<std::pair<std::string, int>> cur;
+		enumMonos(g, wt, 0, w, cur, out);
+		return out;
+	}
+	mpreal evalMono(const ConstMap& c, const Mono& m)
+	{
+		mpreal v = 1;
+		for (auto& p : m.f)
+		{
+			const mpreal& b = c.at(p.first);
+			for (int k = 0; k < p.second; ++k) v *= b;
+		}
+		return v;
+	}
+}
+
+void test_pslq_e4_independence(int digits)
+{
+	using namespace e4;
+	const auto t00 = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t00).count(); };
+	auto envs = [](const char* k, const std::string& d) { const char* v = std::getenv(k); return v ? std::string(v) : d; };
+	auto fmt = [](double d) { char b[64]; snprintf(b, sizeof b, "%.1f", d); return std::string(b); };
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	const std::string parts = envs("E4_PARTS", "123");
+	unsigned nThreads = (unsigned)std::stoi(envs("E4_THREADS", "10")); if (nThreads < 1) nThreads = 1;
+	const int d1 = std::stoi(envs("E4_D1", std::to_string(digits))), d2 = std::stoi(envs("E4_D2", std::to_string(digits))), d3 = std::stoi(envs("E4_D3", std::to_string(digits)));
+	const int wmax1 = std::stoi(envs("E4_WMAX1", "10")), wmax2 = std::stoi(envs("E4_WMAX2", "6"));
+	const std::string tag = envs("E4_TAG", "");
+	const size_t maxJobs = (size_t)std::stoll(envs("E4_MAXJOBS", "0"));
+	const bool countOnly = std::getenv("E4_COUNT_ONLY") != nullptr;
+	std::filesystem::create_directories("results");
+	std::ofstream fout("results/e4_independence_" + std::to_string(digits) + "digits" + (tag.empty() ? "" : "_" + tag) + ".txt");
+	std::mutex mu;
+	auto say = [&](const std::string& s) { std::lock_guard<std::mutex> lk(mu); std::cout << s << std::endl; fout << s << std::endl; };
+	say("=== E4 independence checks: digits=" + std::to_string(digits) + " parts=" + parts + " D1/D2/D3=" + std::to_string(d1) + "/" + std::to_string(d2) + "/" + std::to_string(d3)
+		+ " threads=" + std::to_string(nThreads) + " (m2l PSLQ)");
+
+	std::vector<Job> jobs;
+	auto addJob = [&](const std::string& part, const std::string& name, std::vector<Mono> m, int dg, bool expect) { jobs.push_back({ part, name, std::move(m), dg, expect }); };
+	auto one = [&]() { return mk({}); };
+
+	// ---------------- P1: level 2 ----------------
+	if (parts.find('1') != std::string::npos)
+	{
+		const std::vector<std::string> g = { "pi2", "l2", "z3", "Li4", "z5", "Li5", "Li6", "z7", "Li7" };
+		const std::vector<int> wt = { 2, 1, 3, 4, 5, 5, 6, 7, 7 };
+		for (int w = 1; w <= wmax1; ++w)
+			addJob("P1", "L2 homogeneous w=" + std::to_string(w), monosOfWeight(g, wt, w), d1, false);
+		std::vector<Mono> nh = { one() };
+		for (int w = 1; w <= 6; ++w) { auto v = monosOfWeight(g, wt, w); nh.insert(nh.end(), v.begin(), v.end()); }
+		addJob("P1", "L2 nonhomogeneous w<=6", nh, d1, false);
+		// validation: Li3(1/2) = 7/8 z3 - pi^2/12 l2 + l2^3/6 (generator Li3h added at w=3)
+		{
+			auto v = monosOfWeight(g, wt, 3); v.push_back(mk({ { "Li3h", 1 } }));
+			addJob("P1", "VALIDATION L2 w=3 + Li3(1/2)", v, d1, true);
+		}
+		// validation at w=4: Li4(1/2) is independent, but l2*Li3(1/2) = l2*(known): planted dependence
+		{
+			auto v = monosOfWeight(g, wt, 4); v.push_back(mk({ { "Li3h", 1 }, { "l2", 1 } }));
+			addJob("P1", "VALIDATION L2 w=4 + l2*Li3(1/2)", v, d1, true);
+		}
+	}
+	// ---------------- P2: level 4 ----------------
+	if (parts.find('2') != std::string::npos)
+	{
+		const std::vector<std::string> g = { "pi", "l2", "G", "z3", "ImLi3q", "b4", "Li4", "ImLi4q", "z5" };
+		const std::vector<int> wt = { 1, 1, 2, 3, 3, 4, 4, 4, 5 };
+		const std::set<std::string> odd = { "pi", "G", "ImLi3q", "b4", "ImLi4q" };
+		for (int w = 1; w <= wmax2; ++w)
+		{
+			auto all = monosOfWeight(g, wt, w);
+			std::vector<Mono> ev, od;
+			for (auto& m : all) { int c = 0; for (auto& p : m.f) if (odd.count(p.first)) c += p.second; (c % 2 ? od : ev).push_back(m); }
+			if (all.size() <= 40) addJob("P2", "L4 homogeneous w=" + std::to_string(w) + " (all)", all, d2, false);
+			else
+			{
+				if (!ev.empty()) addJob("P2", "L4 homogeneous w=" + std::to_string(w) + " (even #odd-gens)", ev, d2, false);
+				if (!od.empty()) addJob("P2", "L4 homogeneous w=" + std::to_string(w) + " (odd #odd-gens)", od, d2, false);
+			}
+		}
+		{ // w=2: Im Li2((1+i)/2) = G - pi l2/8
+			auto v = monosOfWeight(g, wt, 2); v.push_back(mk({ { "ImLi2q", 1 } }));
+			addJob("P2", "VALIDATION L4 w=2 + Im Li2((1+i)/2)", v, d2, true);
+		}
+		{ // w=3: Re Li3((1+i)/2) = 35/64 z3 - 5/192 pi^2 l2 + l2^3/48
+			auto v = monosOfWeight(g, wt, 3); v.push_back(mk({ { "ReLi3q", 1 } }));
+			addJob("P2", "VALIDATION L4 w=3 + Re Li3((1+i)/2)", v, d2, true);
+		}
+		{ // w=2: Re Li2((1+i)/2) = 5 pi^2/96 - l2^2/8
+			auto v = monosOfWeight(g, wt, 2); v.push_back(mk({ { "ReLi2q", 1 } }));
+			addJob("P2", "VALIDATION L4 w=2 + Re Li2((1+i)/2)", v, d2, true);
+		}
+	}
+	// ---------------- P3: exponential periods ----------------
+	if (parts.find('3') != std::string::npos)
+	{
+		const std::vector<std::string> lin = { "one", "e", "gam", "pi", "l2", "lpi", "logA", "zp2", "zp3", "z3", "Ei1", "I0", "K0", "I1", "lg14", "G" };
+		{ std::vector<Mono> v; for (auto& s : lin) v.push_back(s == "one" ? one() : mk({ { s, 1 } })); addJob("P3", "(a) linear, 16 constants", v, d3, false); }
+		{ // (b) quadratic on a sensible subset
+			const std::vector<std::string> sub = { "e", "gam", "pi", "l2", "lpi", "logA", "z3", "Ei1" };
+			std::vector<Mono> v = { one() };
+			for (size_t i = 0; i < sub.size(); ++i) v.push_back(mk({ { sub[i], 1 } }));
+			for (size_t i = 0; i < sub.size(); ++i) for (size_t j = i; j < sub.size(); ++j)
+				v.push_back(i == j ? mk({ { sub[i], 2 } }) : mk({ { sub[i], 1 }, { sub[j], 1 } }));
+			addJob("P3", "(b1) quadratic in {1,e,gam,pi,l2,lpi,logA,z3,Ei1}", v, d3, false);
+		}
+		{ // (b2) quadratic in the Bessel constants {I0,K0,I1,Ei1,gam,e}
+			const std::vector<std::string> sub = { "I0", "K0", "I1", "Ei1", "gam", "e" };
+			std::vector<Mono> v = { one() };
+			for (size_t i = 0; i < sub.size(); ++i) v.push_back(mk({ { sub[i], 1 } }));
+			for (size_t i = 0; i < sub.size(); ++i) for (size_t j = i; j < sub.size(); ++j)
+				v.push_back(i == j ? mk({ { sub[i], 2 } }) : mk({ { sub[i], 1 }, { sub[j], 1 } }));
+			addJob("P3", "(b2) quadratic in {1,I0,K0,I1,Ei1,gam,e}", v, d3, false);
+		}
+		{ // (b3) quadratic in {1, pi, l2, lpi, logA, lg14, G, zp2, zp3, z3}: pi/log-type constants
+			const std::vector<std::string> sub = { "pi", "l2", "lpi", "logA", "lg14", "G", "zp3" };
+			std::vector<Mono> v = { one() };
+			for (size_t i = 0; i < sub.size(); ++i) v.push_back(mk({ { sub[i], 1 } }));
+			for (size_t i = 0; i < sub.size(); ++i) for (size_t j = i; j < sub.size(); ++j)
+				v.push_back(i == j ? mk({ { sub[i], 2 } }) : mk({ { sub[i], 1 }, { sub[j], 1 } }));
+			addJob("P3", "(b3) quadratic in {1,pi,l2,lpi,logA,lg14,G,zp3}", v, d3, false);
+		}
+		{ // validation: Bessel Wronskian I0 K1 + I1 K0 = 1
+			const std::vector<std::string> sub = { "I0", "I1", "K0", "K1" };
+			std::vector<Mono> v = { one() };
+			for (size_t i = 0; i < sub.size(); ++i) v.push_back(mk({ { sub[i], 1 } }));
+			for (size_t i = 0; i < sub.size(); ++i) for (size_t j = i; j < sub.size(); ++j)
+				v.push_back(i == j ? mk({ { sub[i], 2 } }) : mk({ { sub[i], 1 }, { sub[j], 1 } }));
+			addJob("P3", "VALIDATION quadratic Bessel Wronskian I0K1+I1K0=1", v, d3, true);
+		}
+		{ // (c) weight-like with zeta'(2)
+			std::vector<Mono> v = { mk({ { "zp2", 1 } }) };
+			for (auto s : { "one", "gam", "l2", "lpi", "logA" }) v.push_back(s == std::string("one") ? mk({ { "pi2", 1 } }) : mk({ { "pi2", 1 }, { s, 1 } }));
+			addJob("P3", "VALIDATION (c1) zeta'(2) vs pi^2*{1,gam,l2,lpi,logA}", v, d3, true);
+			for (auto s : { "one", "gam", "l2", "lpi", "logA" }) v.push_back(s == std::string("one") ? mk({ { "z3", 1 } }) : mk({ { "z3", 1 }, { s, 1 } }));
+			v.push_back(mk({ { "gam", 2 } })); v.push_back(mk({ { "zp3", 1 } })); v.push_back(mk({ { "G", 1 }, { "pi", 1 } }));
+			addJob("P3", "VALIDATION (c2) zeta'(2) vs pi^2*{..}, z3*{..}, gam^2, zeta'(3), G*pi", v, d3, true);
+		}
+		{ // negative control: no relation among these (includes a perturbed constant)
+			std::vector<Mono> v = { one(), mk({ { "e", 1 } }), mk({ { "pi", 1 } }), mk({ { "gam", 1 } }), mk({ { "l2", 1 } }), mk({ { "zp2", 1 } }), mk({ { "pi2", 1 }, { "gam", 1 } }), mk({ { "pi2", 1 }, { "l2", 1 } }), mk({ { "pi2", 1 }, { "lpi", 1 } }) };
+			addJob("P3", "CONTROL (no relation expected) {1,e,pi,gam,l2,zp2,pi2*gam,pi2*l2,pi2*lpi}", v, d3, false);
+		}
+	}
+
+	// sort big first (by n*digits cost), keep validations present
+	std::stable_sort(jobs.begin(), jobs.end(), [](const Job& a, const Job& b) { return (double)a.m.size() * a.digits > (double)b.m.size() * b.digits; });
+	jobs.erase(std::remove_if(jobs.begin(), jobs.end(), [](const Job& j) { return j.m.size() < 2; }), jobs.end());
+	if (maxJobs && jobs.size() > maxJobs) jobs.resize(maxJobs);
+	say("jobs: " + std::to_string(jobs.size()));
+	for (auto& j : jobs)
+	{
+		const double lim = 0.8 * j.digits / (double)j.m.size();
+		say("  [" + j.part + "] n=" + std::to_string(j.m.size()) + " D=" + std::to_string(j.digits) + " limit=10^" + fmt(lim) + (lim < 30 ? " (<1e30)" : "") + "  " + j.name);
+	}
+	if (countOnly) return;
+
+	// constant cache
+	std::map<int, ConstMap> cache; std::mutex cmu;
+	auto getC = [&](int dg) -> const ConstMap&
+	{
+		std::lock_guard<std::mutex> lk(cmu);
+		auto it = cache.find(dg);
+		if (it == cache.end())
+		{
+			const auto t0 = std::chrono::steady_clock::now();
+			ConstMap c = computeAll(dg);
+			say("(constants at " + std::to_string(dg) + " digits computed in " + fmt(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()) + " s)");
+			it = cache.emplace(dg, std::move(c)).first;
+		}
+		return it->second;
+	};
+	// constant sanity checks
+	{
+		std::set<int> ds; for (auto& j : jobs) ds.insert(j.digits);
+		for (int dg : ds)
+		{
+			const ConstMap& c = getC(dg);
+			mpreal::set_default_prec(mpfr::digits2bits(dg + 20));
+			auto lg = [&](const mpreal& r) { return r == 0 ? -1e9 : mpfr::log10(mpfr::abs(r)).toDouble(); };
+			say("constant checks D=" + std::to_string(dg) + ": zeta'(2)=" + c.at("zp2").toString(20) + " (known -0.93754825431584375370), logA=" + c.at("logA").toString(20) + " (known 0.24875447703...),"
+				" Wronskian I0K1+I1K0-1 residual 10^" + fmt(lg(c.at("I0") * c.at("K1") + c.at("I1") * c.at("K0") - 1))
+				+ ", beta(4)=" + c.at("b4").toString(15) + " (known 0.98894455174), Ei(1)=" + c.at("Ei1").toString(15) + " (known 1.89511781635594)");
+		}
+	}
+
+	std::atomic<size_t> next(0);
+	std::atomic<int> nExpectOk(0), nExpectFail(0);
+	auto worker = [&]()
+	{
+		for (;;)
+		{
+			const size_t ji = next.fetch_add(1);
+			if (ji >= jobs.size()) break;
+			const Job& job = jobs[ji];
+			const auto t0 = std::chrono::steady_clock::now();
+			const ConstMap& c = getC(job.digits);
+			mpreal::set_default_prec(mpfr::digits2bits(job.digits + 20));
+			std::vector<mpreal> x;
+			for (auto& m : job.m) x.push_back(evalMono(c, m));
+			// pslq precision: the default precision is digits+20 bits-worth; PSLQ trusts 80% of it
+			PslqResult r;
+			try { r = pslq(x); }
+			catch (const std::exception& ex) { say("[" + job.part + "] " + job.name + ": ERROR " + ex.what() + " (n=" + std::to_string(x.size()) + ")"); if (job.expect) ++nExpectFail; continue; }
+			std::string out = "[" + job.part + "] " + job.name + ": n=" + std::to_string(job.m.size()) + " D=" + std::to_string(job.digits)
+				+ " status=" + toString(r.status) + " normBound=" + r.normBound.toString(4) + " limit=10^" + fmt(0.8 * job.digits / job.m.size())
+				+ " iters=" + std::to_string(r.iterations) + " time=" + fmt(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()) + "s";
+			bool found = (r.status == PslqResult::Status::Found);
+			if (found)
+			{
+				std::string rs; int nz = 0; mpreal mx = 0;
+				for (size_t i = 0; i < r.relation.size(); ++i)
+				{
+					if (r.relation[i] == 0) continue;
+					++nz; if (mpfr::abs(r.relation[i]) > mx) mx = mpfr::abs(r.relation[i]);
+					rs += (r.relation[i] > 0 ? " +" : " ") + r.relation[i].toString("%.0Rf") + "*" + job.m[i].label;
+				}
+				out += "\n   RELATION (" + std::to_string(nz) + " terms, max|coef|=" + mx.toString("%.0Rf") + "):" + rs;
+				// re-verify at 2x digits
+				const ConstMap& c2 = getC(2 * job.digits);
+				mpreal::set_default_prec(mpfr::digits2bits(2 * job.digits + 20));
+				mpreal s = 0;
+				for (size_t i = 0; i < job.m.size(); ++i) if (r.relation[i] != 0) s += r.relation[i] * evalMono(c2, job.m[i]);
+				const double lr = (s == 0) ? -1e9 : mpfr::log10(mpfr::abs(s)).toDouble();
+				const bool ok = lr < -1.5 * job.digits;
+				out += "\n   verify at " + std::to_string(2 * job.digits) + " digits: residual 10^" + fmt(lr) + (ok ? "  VERIFIED" : "  NOT VERIFIED (spurious)");
+				if (!ok) found = false;
+			}
+			if (job.expect) { if (found) ++nExpectOk; else ++nExpectFail; out += found ? "\n   VALIDATION PASS" : "\n   VALIDATION FAIL"; }
+			say(out);
+		}
+	};
+	std::vector<std::thread> th;
+	for (unsigned t = 0; t < nThreads; ++t) th.emplace_back(worker);
+	for (auto& t : th) t.join();
+	say("=== validation: pass=" + std::to_string(nExpectOk.load()) + " fail=" + std::to_string(nExpectFail.load()) + "  elapsed " + fmt(elapsed()) + " s");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Form A: y = f(b*g(zeta3*alpha) + beta), f,g in the 12 core functions; same linear basis (n=31) as test_pslq_zeta3_func_linear_basis.
+// alpha in {1, pi, 1/pi, pi^-2, pi^-3, e, gamma, 2, 1/2}; b in {1,-1,2,1/2,pi,1/pi}; beta in {0,+-1,+-2,+-1/2,pi,pi/2,-pi,e,gamma,log2,G} (14 values).
+// Skipped as already covered by the earlier run: b=1, beta=0, alpha in {pi^k, k=-3..0}. Inverse/equal-neighbour (f,g) are dropped only when b=1 and beta=0
+// (equal pairs are kept otherwise... equal pairs are NOT dropped: only inverse pairs). Guards/dedup as before; dedup on |y| (40 digits) over the whole set
+// and against the level-1/2 targets f(zeta3 pi^k), f(g(zeta3 pi^k)) of the earlier run.
+// env: ZETA3_FLBC_THREADS (10), STRIDE, MAXJOBS, TAG, NOVAL, COUNTONLY. output: results/zeta3_func_linear_basis_coef_<digits>digits[_tag].txt
+// Validation (machinery with zeta3 replaced by log 3): f=log,g=exp,alpha=1,b=2,beta=0 -> log 6; alpha=2,b=1/2 -> 2log3-log2; plus planted V1, negative control zeta3.
+// ---------------------------------------------------------------------------------------------
+void test_pslq_zeta3_func_linear_basis_coef(int digits)
+{
+	namespace fs = std::filesystem;
+	const auto t00 = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t00).count(); };
+	auto envs = [](const char* k, const std::string& d) { const char* v = std::getenv(k); return v ? std::string(v) : d; };
+	auto fmt = [](double d) { char b[64]; snprintf(b, sizeof b, "%.1f", d); return std::string(b); };
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	const int savedPrec = (int)mpreal::get_default_prec();
+	unsigned nThreads = (unsigned)std::max(1, std::stoi(envs("ZETA3_FLBC_THREADS", "10")));
+	const size_t stride = (size_t)std::max(1, std::stoi(envs("ZETA3_FLBC_STRIDE", "1")));
+	const size_t maxJobs = (size_t)std::stoll(envs("ZETA3_FLBC_MAXJOBS", "0"));
+	const std::string tag = envs("ZETA3_FLBC_TAG", "");
+	const bool noVal = std::getenv("ZETA3_FLBC_NOVAL") != nullptr, countOnly = std::getenv("ZETA3_FLBC_COUNTONLY") != nullptr;
+	fs::create_directories("results");
+	std::ofstream fout("results/zeta3_func_linear_basis_coef_" + std::to_string(digits) + "digits" + (tag.empty() ? "" : "_" + tag) + ".txt");
+	std::mutex mu;
+	auto say = [&](const std::string& s) { std::lock_guard<std::mutex> lk(mu); std::cout << s << std::endl; fout << s << std::endl; };
+	say("=== zeta3 func linear basis, form A y=f(b*g(zeta3*alpha)+beta): digits=" + std::to_string(digits) + " threads=" + std::to_string(nThreads) + " stride=" + std::to_string(stride) + " (m2l PSLQ, n=31)");
+
+	struct Fn { std::string pat; std::function<mpreal(const mpreal&)> f; int dom; };
+	const std::vector<Fn> fns = {
+		{ "exp(%)", [](const mpreal& t) { return mpfr::exp(t); }, 0 }, { "log(%)", [](const mpreal& t) { return mpfr::log(t); }, 1 },
+		{ "sin(%)", [](const mpreal& t) { return mpfr::sin(t); }, 0 }, { "cos(%)", [](const mpreal& t) { return mpfr::cos(t); }, 0 },
+		{ "tan(%)", [](const mpreal& t) { return mpfr::tan(t); }, 3 }, { "sinh(%)", [](const mpreal& t) { return mpfr::sinh(t); }, 0 },
+		{ "cosh(%)", [](const mpreal& t) { return mpfr::cosh(t); }, 0 }, { "tanh(%)", [](const mpreal& t) { return mpfr::tanh(t); }, 0 },
+		{ "arctan(%)", [](const mpreal& t) { return mpfr::atan(t); }, 0 }, { "arcsinh(%)", [](const mpreal& t) { return mpfr::asinh(t); }, 0 },
+		{ "arcsin(%)", [](const mpreal& t) { return mpfr::asin(t); }, 2 }, { "arccos(%)", [](const mpreal& t) { return mpfr::acos(t); }, 2 },
+	};
+	const int NF = (int)fns.size();
+	auto inverse = [&](int a, int b)
+	{
+		static const int p[5][2] = { { 0, 1 }, { 2, 10 }, { 3, 11 }, { 4, 8 }, { 5, 9 } };
+		for (auto& q : p) if ((a == q[0] && b == q[1]) || (a == q[1] && b == q[0])) return true;
+		return false;
+	};
+	const mpreal big("1e30"), small("1e-30"), poleEps("1e-10"), satEps("1e-20");
+	auto apply = [&](int i, const mpreal& x, mpreal& out) -> int
+	{
+		const Fn& fn = fns[i];
+		if (fn.dom == 1 && !(x > 0)) return 1;
+		if (fn.dom == 2 && mpfr::abs(x) > 1) return 1;
+		if (fn.dom == 3 && mpfr::abs(mpfr::cos(x)) < poleEps) return 1;
+		out = fn.f(x);
+		if (mpfr::isnan(out) || mpfr::isinf(out)) return 1;
+		const mpreal a = mpfr::abs(out);
+		if (a > big || a < small) return 2;
+		return 0;
+	};
+	const std::vector<std::string> aN = { "1", "pi", "1/pi", "pi^-2", "pi^-3", "e", "gamma", "2", "1/2" };
+	const std::vector<std::string> bN = { "1", "-1", "2", "1/2", "pi", "1/pi" };
+	const std::vector<std::string> cN = { "0", "1", "-1", "2", "-2", "1/2", "-1/2", "pi", "pi/2", "-pi", "e", "gamma", "log2", "G" };
+	// thread-local constant cache keyed by working precision (Catalan/zeta are slow)
+	struct Consts { mp_prec_t prec = 0; mpreal pi, e, g, l2, G, z3, l3; };
+	auto C = []() -> Consts&
+	{
+		thread_local std::map<mp_prec_t, Consts> cm;
+		const mp_prec_t p = mpreal::get_default_prec();
+		Consts& c = cm[p];
+		if (c.prec != p) { c.pi = mpfr::const_pi(); c.e = mpfr::exp(mpreal(1)); c.g = mpfr::const_euler(); c.l2 = mpfr::log(mpreal(2)); c.G = mpfr::const_catalan(); c.z3 = mpfr::zeta(mpreal(3)); c.l3 = mpfr::log(mpreal(3)); c.prec = p; }
+		return c;
+	};
+	auto alphaV = [&](int i) -> mpreal { const Consts& k = C(); const mpreal& pi = k.pi; switch (i) { case 0: return mpreal(1); case 1: return pi; case 2: return 1 / pi; case 3: return 1 / (pi * pi); case 4: return 1 / (pi * pi * pi);
+		case 5: return k.e; case 6: return k.g; case 7: return mpreal(2); default: return mpreal(1) / 2; } };
+	auto bV = [&](int i) -> mpreal { const mpreal& pi = C().pi; switch (i) { case 0: return mpreal(1); case 1: return mpreal(-1); case 2: return mpreal(2); case 3: return mpreal(1) / 2; case 4: return pi; default: return 1 / pi; } };
+	auto cV = [&](int i) -> mpreal { const Consts& k = C(); const mpreal& pi = k.pi; switch (i) { case 0: return mpreal(0); case 1: return mpreal(1); case 2: return mpreal(-1); case 3: return mpreal(2); case 4: return mpreal(-2);
+		case 5: return mpreal(1) / 2; case 6: return mpreal(-1) / 2; case 7: return pi; case 8: return pi / 2; case 9: return -pi; case 10: return k.e; case 11: return k.g;
+		case 12: return k.l2; default: return k.G; } };
+	auto baseV = [&](int kind) -> mpreal { return kind == 0 ? C().z3 : C().l3; };
+	auto nameOf = [&](int f, int g, int a, int b, int c, int kind)
+	{
+		std::string inner = (kind == 0 ? "zeta3" : "log3") + std::string("*") + aN[a];
+		std::string gi; for (char ch : fns[g].pat) { if (ch == '%') gi += inner; else gi += ch; }
+		std::string z = (bN[b] == "1" ? gi : bN[b] + "*" + gi);
+		if (cN[c] != "0") z += (cN[c][0] == '-' ? cN[c] : "+" + cN[c]);
+		std::string r; for (char ch : fns[f].pat) { if (ch == '%') r += z; else r += ch; }
+		return r;
+	};
+	// guarded evaluation (returns false if any guard fires)
+	auto evalForm = [&](int f, int g, int a, int b, int c, int kind, mpfr_prec_t bits, mpreal& out) -> bool
+	{
+		mpreal::set_default_prec(bits);
+		mpreal x = baseV(kind) * alphaV(a), gx, z;
+		if (apply(g, x, gx)) return false;
+		z = bV(b) * gx + cV(c);
+		return apply(f, z, out) == 0;
+	};
+
+	struct Entry { int f, g, a, b, c; mpreal v; int fate; bool ref; };
+	std::vector<Entry> all;
+	double nRaw = 0, nCovered = 0, nInvSkip = 0, nDomain = 0, nRange = 0, nSat = 0, nDup = 0, nLoss = 0;
+	mpreal::set_default_prec(mpfr::digits2bits(60));
+	{
+		// references: level 1 and 2 of the earlier run (core functions only)
+		const mpreal z3 = mpfr::zeta(mpreal(3)), pi = mpfr::const_pi();
+		for (int k = -3; k <= 0; ++k)
+		{
+			const mpreal t = z3 * mpfr::pow(pi, mpreal(k));
+			all.push_back({ -1, -1, -1, -1, -1, t, 0, true });
+			for (int g = 0; g < NF; ++g)
+			{
+				mpreal gx; if (apply(g, t, gx)) continue;
+				all.push_back({ -1, -1, -1, -1, -1, gx, 0, true });
+				for (int f = 0; f < NF; ++f) { mpreal y; if (apply(f, gx, y) == 0) all.push_back({ -1, -1, -1, -1, -1, y, 0, true }); }
+			}
+		}
+		const size_t nref = all.size();
+		(void)nref;
+		for (int a = 0; a < 9; ++a)
+		{
+			const mpreal t = z3 * alphaV(a);
+			for (int g = 0; g < NF; ++g)
+			{
+				mpreal gx;
+				const int rg = apply(g, t, gx);
+				for (int b = 0; b < 6; ++b)
+					for (int c = 0; c < 14; ++c)
+						for (int f = 0; f < NF; ++f)
+						{
+							nRaw += 1;
+							if (b == 0 && c == 0 && a <= 4 && a != 1) { nCovered += 1; continue; }
+							if (b == 0 && c == 0 && inverse(f, g)) { nInvSkip += 1; continue; }
+							if (rg) { (rg == 1 ? nDomain : nRange) += 1; continue; }
+							const mpreal z = bV(b) * gx + cV(c);
+							mpreal y;
+							const int r = apply(f, z, y);
+							if (r) { (r == 1 ? nDomain : nRange) += 1; continue; }
+							all.push_back({ f, g, a, b, c, y, 0, false });
+						}
+			}
+		}
+	}
+	say("raw forms " + fmt(nRaw) + "; covered by earlier run (b=1,beta=0,alpha=pi^k k<=0) " + fmt(nCovered) + "; inverse pairs with b=1,beta=0 " + fmt(nInvSkip) + "; domain " + fmt(nDomain) + "; range " + fmt(nRange) + "; kept for guards " + std::to_string(all.size()));
+	for (auto& e : all) if (!e.ref && mpfr::abs(mpfr::abs(e.v) - 1) < satEps) { e.fate = 1; nSat += 1; }
+	{
+		const mpreal tol("1e-40");
+		std::vector<size_t> ids;
+		for (size_t i = 0; i < all.size(); ++i) if (all[i].fate == 0) ids.push_back(i);
+		std::sort(ids.begin(), ids.end(), [&](size_t x, size_t y) { return mpfr::abs(all[x].v) < mpfr::abs(all[y].v); });
+		for (size_t s = 0; s < ids.size();)
+		{
+			size_t e = s + 1;
+			while (e < ids.size() && mpfr::abs(all[ids[e]].v) - mpfr::abs(all[ids[e - 1]].v) <= tol * mpfr::abs(all[ids[e]].v)) ++e;
+			bool hasRef = false; size_t best = ids[s]; bool bs = false;
+			for (size_t j = s; j < e; ++j) { if (all[ids[j]].ref) hasRef = true; else if (!bs) { best = ids[j]; bs = true; } }
+			for (size_t j = s; j < e; ++j)
+				if (!all[ids[j]].ref && (hasRef || ids[j] != best)) { all[ids[j]].fate = 2; nDup += 1; }
+			s = e;
+		}
+	}
+	{
+		std::vector<size_t> todo;
+		for (size_t i = 0; i < all.size(); ++i) if (all[i].fate == 0 && !all[i].ref) todo.push_back(i);
+		std::atomic<size_t> nxt{ 0 };
+		std::vector<std::thread> pool;
+		for (unsigned th = 0; th < nThreads; ++th)
+			pool.emplace_back([&]()
+				{
+					for (size_t q; (q = nxt++) < todo.size();)
+					{
+						Entry& en = all[todo[q]];
+						mpreal a, b;
+						bool ok = evalForm(en.f, en.g, en.a, en.b, en.c, 0, mpfr::digits2bits(150), a) && evalForm(en.f, en.g, en.a, en.b, en.c, 0, mpfr::digits2bits(300), b);
+						if (ok) { mpreal::set_default_prec(mpfr::digits2bits(300)); ok = mpfr::abs(a - b) < mpfr::abs(b) * mpfr::pow(mpreal(10), -60); }
+						if (!ok) en.fate = 3;
+					}
+				});
+		for (auto& th : pool) th.join();
+		for (size_t i : todo) if (all[i].fate == 3) nLoss += 1;
+	}
+	double nFinal = 0;
+	for (auto& e : all) if (!e.ref && e.fate == 0) nFinal += 1;
+	say("saturated " + fmt(nSat) + "; duplicates(|y|, incl. vs level 1/2 refs) " + fmt(nDup) + "; precision loss " + fmt(nLoss) + "; FINAL targets " + fmt(nFinal));
+	if (countOnly) { say("total elapsed " + fmt(elapsed()) + " s"); mpreal::set_default_prec(savedPrec); return; }
+
+	const std::vector<int> primes = { 2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97 };
+	std::vector<std::string> labels = { "y", "1", "e", "gamma", "pi", "G" };
+	for (int p : primes) labels.push_back("log" + std::to_string(p));
+	const int n = (int)labels.size();
+	struct Job { std::string name; int cls; /* -1 validation, 0 basis, 1 target */ int f = 0, g = 0, a = 0, b = 0, c = 0, kind = 0; bool isForm = false; std::function<mpreal()> planted; std::vector<long> expected; bool basisOnly = false; };
+	std::vector<Job> jobs;
+	if (!noVal)
+	{
+		{ Job j; j.name = "[VALIDATION basis alone, 30 constants]"; j.cls = 0; j.basisOnly = true; jobs.push_back(j); }
+		{ Job j; j.name = "[VALIDATION V1 planted y=(3-2e+5gamma-pi+4G+log7-2log97)/11]"; j.cls = -1;
+		  j.planted = []() { return (3 - 2 * mpfr::exp(mpreal(1)) + 5 * mpfr::const_euler() - mpfr::const_pi() + 4 * mpfr::const_catalan() + mpfr::log(mpreal(7)) - 2 * mpfr::log(mpreal(97))) / 11; };
+		  j.expected.assign(n, 0); j.expected[0] = 11; j.expected[1] = -3; j.expected[2] = 2; j.expected[3] = -5; j.expected[4] = 1; j.expected[5] = -4; j.expected[9] = -1; j.expected[30] = 2; jobs.push_back(j); }
+		{ Job j; j.cls = -1; j.isForm = true; j.f = 1; j.g = 0; j.a = 0; j.b = 2; j.c = 0; j.kind = 1; j.name = "[VALIDATION V2a form A, base log3] " + nameOf(j.f, j.g, j.a, j.b, j.c, 1) + " = log6";
+		  j.expected.assign(n, 0); j.expected[0] = 1; j.expected[6] = -1; j.expected[7] = -1; jobs.push_back(j); }
+		{ Job j; j.cls = -1; j.isForm = true; j.f = 1; j.g = 0; j.a = 7; j.b = 3; j.c = 0; j.kind = 1; j.name = "[VALIDATION V2b form A, base log3] " + nameOf(j.f, j.g, j.a, j.b, j.c, 1) + " = 2log3-log2";
+		  j.expected.assign(n, 0); j.expected[0] = 1; j.expected[6] = 1; j.expected[7] = -2; jobs.push_back(j); }
+		{ Job j; j.cls = -1; j.isForm = true; j.f = 1; j.g = 0; j.a = 0; j.b = 2; j.c = 0; j.kind = 0; j.name = "[VALIDATION V3 negative control] " + nameOf(j.f, j.g, j.a, j.b, j.c, 0) + " [not in span]"; jobs.push_back(j); }
+		{ Job j; j.name = "[VALIDATION V3b negative control y=zeta(3)]"; j.cls = -1; j.planted = []() { return mpfr::zeta(mpreal(3)); }; jobs.push_back(j); }
+	}
+	const size_t nVal = jobs.size();
+	{
+		size_t cnt = 0;
+		for (auto& e : all)
+		{
+			if (e.ref || e.fate) continue;
+			if (cnt++ % stride) continue;
+			Job j; j.cls = 1; j.isForm = true; j.f = e.f; j.g = e.g; j.a = e.a; j.b = e.b; j.c = e.c; j.kind = 0; j.name = nameOf(e.f, e.g, e.a, e.b, e.c, 0);
+			jobs.push_back(j);
+			if (maxJobs && jobs.size() - nVal >= maxJobs) break;
+		}
+	}
+	say("jobs: " + std::to_string(jobs.size()) + " (validation " + std::to_string(nVal) + ")");
+	auto basisAt = [&](int D)
+	{
+		mpreal::set_default_prec(mpfr::digits2bits(D));
+		std::vector<mpreal> v = { mpreal(1), mpfr::exp(mpreal(1)), mpfr::const_euler(), mpfr::const_pi(), mpfr::const_catalan() };
+		for (int p : primes) v.push_back(mpfr::log(mpreal(p)));
+		return v;
+	};
+	const std::vector<mpreal> basis0 = basisAt(digits);
+	auto makeVec = [&](const Job& j, int D, const std::vector<mpreal>& b)
+	{
+		std::vector<mpreal> v;
+		if (!j.basisOnly)
+		{
+			mpreal y;
+			if (j.isForm)
+			{
+				mpreal w;
+				evalForm(j.f, j.g, j.a, j.b, j.c, j.kind, mpfr::digits2bits(D + 200), w);
+				mpreal::set_default_prec(mpfr::digits2bits(D));
+				y = mpreal(0, mpfr::digits2bits(D));
+				mpfr_set(y.mpfr_ptr(), w.mpfr_srcptr(), MPFR_RNDN);
+			}
+			else y = j.planted();
+			v.push_back(y);
+		}
+		for (auto& c : b) v.push_back(c);
+		return v;
+	};
+	struct Res { int cls; bool found, verified; double lognb; };
+	std::vector<Res> results(jobs.size());
+	std::atomic<size_t> nextJob{ 0 };
+	auto worker = [&]()
+	{
+		for (;;)
+		{
+			const size_t ji = nextJob.fetch_add(1);
+			if (ji >= jobs.size()) break;
+			const Job& j = jobs[ji];
+			const auto t0 = std::chrono::steady_clock::now();
+			mpreal::set_default_prec(mpfr::digits2bits(digits));
+			const std::vector<mpreal> v = makeVec(j, digits, basis0);
+			const PslqResult r = pslq(v);
+			const char* st[] = { "Found", "NormBoundReached", "PrecisionExhausted", "MaxIterReached" };
+			const double lnb = r.normBound == 0 ? 0 : mpfr::log10(r.normBound).toDouble();
+			std::ostringstream os;
+			Res rs{ j.cls, false, false, lnb };
+			os << "[A" << j.cls << "] " << j.name << " | n=" << v.size() << " status=" << st[(int)r.status] << " log10(normBound)=" << fmt(lnb);
+			if (r.status == PslqResult::Status::Found)
+			{
+				rs.found = true;
+				std::string s;
+				for (size_t i = 0; i < r.relation.size(); ++i)
+				{
+					if (r.relation[i] == 0) continue;
+					const std::string vv = r.relation[i].toString("%.0Rf");
+					s += (vv[0] == '-' ? " " : " +") + vv + "*" + (j.basisOnly ? labels[i + 1] : labels[i]);
+				}
+				os << "\n    RELATION:" << s << "\n    " << ((!j.basisOnly && r.relation[0] != 0) ? "involves y" : "does NOT involve y");
+				const int D2 = 2 * digits;
+				mpreal::set_default_prec(mpfr::digits2bits(D2));
+				const std::vector<mpreal> b2 = basisAt(D2);
+				const std::vector<mpreal> v2 = makeVec(j, D2, b2);
+				mpreal::set_default_prec(mpfr::digits2bits(D2));
+				mpreal sum = 0;
+				for (size_t i = 0; i < r.relation.size(); ++i) sum += r.relation[i] * v2[i];
+				const double lr = sum == 0 ? -99999 : mpfr::log10(mpfr::abs(sum)).toDouble();
+				rs.verified = lr < -0.9 * D2;
+				os << "\n    verification at " << D2 << " digits: log10|residual| = " << fmt(lr) << (rs.verified ? "  VERIFIED" : "  SPURIOUS");
+				if (!j.expected.empty())
+				{
+					bool pos = true, neg = true;
+					for (int i = 0; i < n; ++i) { if (r.relation[i] != mpreal((double)j.expected[i])) pos = false; if (r.relation[i] != mpreal((double)-j.expected[i])) neg = false; }
+					os << "\n    expected coefficients " << ((pos || neg) ? "MATCH: PASS" : "DIFFER: FAIL");
+				}
+			}
+			else if (!j.expected.empty()) os << "\n    expected relation NOT found: FAIL";
+			os << "  (" << fmt(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()) << " s)";
+			results[ji] = rs;
+			say(os.str());
+		}
+	};
+	std::vector<std::thread> th;
+	for (unsigned t = 0; t < nThreads; ++t) th.emplace_back(worker);
+	for (auto& t : th) t.join();
+	say("\n===== SUMMARY (" + std::to_string(digits) + " digits, n=31, detection limit ~ 10^" + fmt(0.8 * digits / n) + ") =====");
+	int cnt = 0, nf = 0, nv = 0; double mn = 1e300;
+	for (size_t i = 0; i < jobs.size(); ++i)
+	{
+		if (jobs[i].cls != 1) continue;
+		++cnt;
+		if (results[i].found) { ++nf; if (results[i].verified) ++nv; } else mn = std::min(mn, results[i].lognb);
+	}
+	say("form A targets: jobs " + std::to_string(cnt) + ", Found " + std::to_string(nf) + " (verified " + std::to_string(nv) + "), min log10(normBound) over non-Found " + (mn > 1e299 ? "n/a" : fmt(mn)));
+	for (size_t i = 0; i < jobs.size(); ++i)
+		if (jobs[i].cls == 1 && results[i].found) say("HIT: " + jobs[i].name + (results[i].verified ? " VERIFIED" : " SPURIOUS"));
 	say("total elapsed " + fmt(elapsed()) + " s");
 	mpreal::set_default_prec(savedPrec);
 }

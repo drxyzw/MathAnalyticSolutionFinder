@@ -98,7 +98,13 @@ int main()
 	// stage B: PLL_FAMS=e PLL_NOZ=1 PLL_TAG=e ./main  and  PLL_FAMS=fgh PLL_NOZ=1 PLL_TAG=f ./main  (digits 3000, maxM 11)
 	//test_pslq_polylog_ladders(3000, 11);
 	//test_pslq_zeta3_linear_forms(5000); // E3 -> results/zeta3_linear_forms_5000digits.txt (smoke: 500 with Z3LF_DIGITS_C/D/DL=500)
-	test_pslq_lowdeg_highprec(100000, 6); // E2 chunk 2: LOWDEG_TARGETS=exp_z3,cos_z3,tan_z3,log_z3,phi_cbrt2 LOWDEG_CERT=1 -> results/lowdeg_highprec_100000digits_E2.txt
+	//test_pslq_lowdeg_highprec(100000, 6); // E2 chunk 2: LOWDEG_TARGETS=exp_z3,cos_z3,tan_z3,log_z3,phi_cbrt2 LOWDEG_CERT=1 -> results/lowdeg_highprec_100000digits_E2.txt
+
+	//test_pslq_zeta3_func_linear_basis(3000); // function-of-zeta3 linear basis (e,gamma,pi,G,log p): smoke ZETA3_FLB_STRIDE=.. ZETA3_FLB_TAG=smoke; production see report
+
+	test_pslq_e4_independence(4000); // E4 -> results/e4_independence_<digits>digits.txt (env E4_PARTS/E4_THREADS/E4_D1..3)
+
+	//test_pslq_zeta3_func_linear_basis_coef(1000); // form A y=f(b*g(zeta3*alpha)+beta); build to main_flbc; env ZETA3_FLBC_*
 
 	//test_mpreal();
 

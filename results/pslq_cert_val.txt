@@ -20,31 +20,38 @@
   [PASS] bound <= planted norm in every certified case, det A = +-1 always
   [PASS] certificates are obtained for most stopping points
 == V3: x=(1,t,..,t^d), t=zeta3/pi^3 (no relation expected), 400 digits; verification enclosure at 1x, 2x, 4x digits
-  d=2 status=PrecisionExhausted it=601 pslq normBound 10^111.81 (pslq 0.00s)
+  d=2 status=PrecisionExhausted it=601 pslq normBound 10^111.81 (pslq 0.01s)
       verify 1x: NONE (Cholesky pivot 0 not provably positive (interval lower end <= 0; relation may exist or precision too low)) log10max|A|=224
       verify 2x: certified 10^111.81 (diff 0.00 vs pslq) log10max|A|=224 det=1  0.000s
-      verify 4x: certified 10^111.81 (diff 0.00 vs pslq) log10max|A|=224 det=1  0.000s
+      verify 4x: certified 10^111.81 (diff 0.00 vs pslq) log10max|A|=224 det=1  0.001s
   d=3 status=PrecisionExhausted it=1048 pslq normBound 10^83.88 (pslq 0.03s)
       verify 1x: NONE (Cholesky pivot 0 not provably positive (interval lower end <= 0; relation may exist or precision too low)) log10max|A|=252
-      verify 2x: certified 10^83.88 (diff 0.00 vs pslq) log10max|A|=252 det=1  0.000s
-      verify 4x: certified 10^83.88 (diff 0.00 vs pslq) log10max|A|=252 det=1  0.000s
-  d=4 status=PrecisionExhausted it=1700 pslq normBound 10^67.06 (pslq 0.03s)
+      verify 2x: certified 10^83.88 (diff 0.00 vs pslq) log10max|A|=252 det=1  0.001s
+      verify 4x: certified 10^83.88 (diff 0.00 vs pslq) log10max|A|=252 det=1  0.001s
+  d=4 status=PrecisionExhausted it=1700 pslq normBound 10^67.06 (pslq 0.04s)
       verify 1x: NONE (Cholesky pivot 0 not provably positive (interval lower end <= 0; relation may exist or precision too low)) log10max|A|=269
       verify 2x: certified 10^67.06 (diff 0.00 vs pslq) log10max|A|=269 det=1  0.000s
       verify 4x: certified 10^67.06 (diff 0.00 vs pslq) log10max|A|=269 det=1  0.001s
-  d=6 status=PrecisionExhausted it=3074 pslq normBound 10^47.91 (pslq 0.07s)
+  d=6 status=PrecisionExhausted it=3074 pslq normBound 10^47.91 (pslq 0.09s)
       verify 1x: NONE (Cholesky pivot 0 not provably positive (interval lower end <= 0; relation may exist or precision too low)) log10max|A|=289
-      verify 2x: certified 10^47.91 (diff 0.00 vs pslq) log10max|A|=289 det=1  0.001s
-      verify 4x: certified 10^47.91 (diff 0.00 vs pslq) log10max|A|=289 det=1  0.002s
-  d=8 status=PrecisionExhausted it=4575 pslq normBound 10^37.26 (pslq 0.17s)
+      verify 2x: certified 10^47.91 (diff 0.00 vs pslq) log10max|A|=289 det=1  0.002s
+      verify 4x: certified 10^47.91 (diff 0.00 vs pslq) log10max|A|=289 det=1  0.005s
+  d=8 status=PrecisionExhausted it=4575 pslq normBound 10^37.26 (pslq 0.16s)
       verify 1x: NONE (Cholesky pivot 0 not provably positive (interval lower end <= 0; relation may exist or precision too low)) log10max|A|=300
-      verify 2x: certified 10^37.26 (diff 0.00 vs pslq) log10max|A|=300 det=1  0.001s
-      verify 4x: certified 10^37.26 (diff 0.00 vs pslq) log10max|A|=300 det=1  0.003s
+      verify 2x: certified 10^37.26 (diff 0.00 vs pslq) log10max|A|=300 det=1  0.003s
+      verify 4x: certified 10^37.26 (diff 0.00 vs pslq) log10max|A|=300 det=1  0.010s
   d=12 status=PrecisionExhausted it=7306 pslq normBound 10^25.85 (pslq 0.42s)
       verify 1x: NONE (Cholesky pivot 0 not provably positive (interval lower end <= 0; relation may exist or precision too low)) log10max|A|=314
-      verify 2x: certified 10^25.85 (diff 0.00 vs pslq) log10max|A|=314 det=1  0.010s
-      verify 4x: certified 10^25.85 (diff 0.00 vs pslq) log10max|A|=314 det=1  0.021s
+      verify 2x: certified 10^25.85 (diff 0.00 vs pslq) log10max|A|=314 det=1  0.003s
+      verify 4x: certified 10^25.85 (diff 0.00 vs pslq) log10max|A|=314 det=1  0.007s
   [PASS] certified bound within [10^-2, 10^0.3] x pslq normBound for every d (at some verification precision)
+== V6: planted linear specs (log(2 pi)=log2+log pi in the shape of lin:B; e*pi^2 in shape of lin:A; 3pi^3-5pi^2 log2+pi G in lin:D)
+  planted:A: relation found exactly yes, certificates 7/7, all <= planted norm 2.449: yes
+  [PASS] planted:A planted linear relation detected, bounds <= norm
+  planted:B: relation found exactly yes, certificates 7/7, all <= planted norm 1.732: yes
+  [PASS] planted:B planted linear relation detected, bounds <= norm
+  planted:D: relation found exactly yes, certificates 7/7, all <= planted norm 6.000: yes
+  [PASS] planted:D planted linear relation detected, bounds <= norm
 == V4: x = (1,a,..,a^6), a=(1+sqrt5)/2+2^(1/3): relation of degree 6 must be found / certified bound below its norm
   status=Found relation: -1e+01 2e+01 -6 -1 0 3 -1  (norm 24.678)
   [PASS] degree-6 relation detected
@@ -79,25 +86,32 @@
       verify 4x: certified 10^112.44 (diff 0.00 vs pslq) log10max|A|=225 det=1  0.001s
   d=3 status=PrecisionExhausted it=1137 pslq normBound 10^84.00 (pslq 0.00s)
       verify 1x: NONE (Cholesky pivot 0 not provably positive (interval lower end <= 0; relation may exist or precision too low)) log10max|A|=254
-      verify 2x: certified 10^84.00 (diff 0.00 vs pslq) log10max|A|=254 det=1  0.000s
-      verify 4x: certified 10^84.00 (diff 0.00 vs pslq) log10max|A|=254 det=1  0.002s
+      verify 2x: certified 10^84.00 (diff 0.00 vs pslq) log10max|A|=254 det=1  0.001s
+      verify 4x: certified 10^84.00 (diff 0.00 vs pslq) log10max|A|=254 det=1  0.001s
   d=4 status=PrecisionExhausted it=742 pslq normBound 10^67.25 (pslq 0.01s)
       verify 1x: NONE (Cholesky pivot 0 not provably positive (interval lower end <= 0; relation may exist or precision too low)) log10max|A|=270
       verify 2x: certified 10^67.25 (diff 0.00 vs pslq) log10max|A|=270 det=1  0.001s
       verify 4x: certified 10^67.25 (diff 0.00 vs pslq) log10max|A|=270 det=1  0.002s
   d=6 status=PrecisionExhausted it=1514 pslq normBound 10^48.26 (pslq 0.01s)
       verify 1x: NONE (Cholesky pivot 0 not provably positive (interval lower end <= 0; relation may exist or precision too low)) log10max|A|=290
-      verify 2x: certified 10^48.26 (diff 0.00 vs pslq) log10max|A|=290 det=1  0.001s
-      verify 4x: certified 10^48.26 (diff 0.00 vs pslq) log10max|A|=290 det=1  0.002s
-  d=8 status=PrecisionExhausted it=1502 pslq normBound 10^37.35 (pslq 0.01s)
+      verify 2x: certified 10^48.26 (diff 0.00 vs pslq) log10max|A|=290 det=1  0.002s
+      verify 4x: certified 10^48.26 (diff 0.00 vs pslq) log10max|A|=290 det=1  0.003s
+  d=8 status=PrecisionExhausted it=1502 pslq normBound 10^37.35 (pslq 0.02s)
       verify 1x: NONE (Cholesky pivot 0 not provably positive (interval lower end <= 0; relation may exist or precision too low)) log10max|A|=301
-      verify 2x: certified 10^37.35 (diff 0.00 vs pslq) log10max|A|=301 det=1  0.001s
-      verify 4x: certified 10^37.35 (diff 0.00 vs pslq) log10max|A|=301 det=1  0.006s
-  d=12 status=PrecisionExhausted it=1389 pslq normBound 10^26.00 (pslq 0.02s)
+      verify 2x: certified 10^37.35 (diff 0.00 vs pslq) log10max|A|=301 det=1  0.002s
+      verify 4x: certified 10^37.35 (diff 0.00 vs pslq) log10max|A|=301 det=1  0.009s
+  d=12 status=PrecisionExhausted it=1389 pslq normBound 10^26.00 (pslq 0.03s)
       verify 1x: NONE (Cholesky pivot 0 not provably positive (interval lower end <= 0; relation may exist or precision too low)) log10max|A|=317
-      verify 2x: certified 10^26.00 (diff 0.00 vs pslq) log10max|A|=317 det=1  0.006s
-      verify 4x: certified 10^26.00 (diff 0.00 vs pslq) log10max|A|=317 det=1  0.015s
+      verify 2x: certified 10^26.00 (diff 0.00 vs pslq) log10max|A|=317 det=1  0.009s
+      verify 4x: certified 10^26.00 (diff 0.00 vs pslq) log10max|A|=317 det=1  0.017s
   [PASS] certified bound within [10^-2, 10^0.3] x pslq normBound for every d (at some verification precision)
+== V6: planted linear specs (log(2 pi)=log2+log pi in the shape of lin:B; e*pi^2 in shape of lin:A; 3pi^3-5pi^2 log2+pi G in lin:D)
+  planted:A: relation found exactly yes, certificates 7/7, all <= planted norm 2.449: yes
+  [PASS] planted:A planted linear relation detected, bounds <= norm
+  planted:B: relation found exactly yes, certificates 7/7, all <= planted norm 1.732: yes
+  [PASS] planted:B planted linear relation detected, bounds <= norm
+  planted:D: relation found exactly yes, certificates 7/7, all <= planted norm 6.000: yes
+  [PASS] planted:D planted linear relation detected, bounds <= norm
 == V4: x = (1,a,..,a^6), a=(1+sqrt5)/2+2^(1/3): relation of degree 6 must be found / certified bound below its norm
   status=Found relation: -1e+01 2e+01 -6 -1 0 3 -1  (norm 24.678)
   [PASS] degree-6 relation detected

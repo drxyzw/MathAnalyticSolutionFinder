@@ -10207,7 +10207,7 @@ void test_pslq_zeta3_transcendental_exponent_wide_C1(int digits)
 // x=(1+sqrt5)/2+2^(1/3) (degree 6, must be Found for d>=6 and not for d<6).  Optional certificates (env LOWDEG_CERT=1): the final
 // integer matrix A is written to results/lowdeg_cert/<name>_deg<d>_<digits>digits.A, to be checked with
 //   ./pslq_cert verify poly:<name>:<d> <enclosure digits, use ~2.2*digits> <file>
-// env: LOWDEG_DIGITS (override), LOWDEG_THREADS (default 8), LOWDEG_CERT, LOWDEG_TARGETS (comma list of z3_pi3,z3,z5_pi5,z3z7_z5sq,phi_cbrt2), LOWDEG_DMIN (default 2)
+// env: LOWDEG_DIGITS (override), LOWDEG_THREADS (default 8), LOWDEG_CERT, LOWDEG_TARGETS (comma list of z3_pi3,z3,z5_pi5,z3z7_z5sq,phi_cbrt2,exp_z3,cos_z3,tan_z3,log_z3), LOWDEG_DMIN (default 2)
 // Output: results/lowdeg_highprec_<digits>digits.txt (redirect stdout).
 void test_pslq_lowdeg_highprec(int digits, int maxDeg)
 {
@@ -10242,6 +10242,10 @@ void test_pslq_lowdeg_highprec(int digits, int maxDeg)
 					else if (nm == "z3") v = z(3);
 					else if (nm == "z5_pi5") v = z(5) / mpfr::pow(mpfr::const_pi(), mpreal(5));
 					else if (nm == "z3z7_z5sq") { const mpreal z5 = z(5); v = z(3) * z(7) / (z5 * z5); }
+					else if (nm == "exp_z3") v = mpfr::exp(z(3));
+					else if (nm == "cos_z3") v = mpfr::cos(z(3));
+					else if (nm == "tan_z3") v = mpfr::tan(z(3));
+					else if (nm == "log_z3") v = mpfr::log(z(3));
 					else if (nm == "phi_cbrt2") v = (1 + mpfr::sqrt(mpreal(5))) / 2 + mpfr::cbrt(mpreal(2));
 					else { std::lock_guard<std::mutex> l(m); std::cout << "unknown target " << nm << std::endl; return; }
 					std::lock_guard<std::mutex> l(m);

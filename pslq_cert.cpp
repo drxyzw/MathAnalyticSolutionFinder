@@ -6,6 +6,9 @@
 //   ./pslq_cert verify <spec> <enclDigits> <fileA>     recompute x as an interval enclosure, check A, print certified bound
 //   ./pslq_cert run    <spec> <digits> [enclFactor=1] [fileA]   gen + verify (A written to fileA, default a scratch file); use enclFactor 2.2
 //   spec: poly:<scalar>:<deg>  -> x = (1, t, ..., t^deg), t a scalar target of rig_targets.h (z3_pi3, z3, z5_pi5, z3z7_z5sq, phi_cbrt2, ...)
+//         lin:A|B|C|D|E        -> fixed linear vectors: A=(log z3,1,log pi) B=(log z3,log pi,log2,log3,log5,log7) C=(log z3,1,log pi,log2,log3,log5,log7,log gamma)
+//                                 D=(z3,pi^3,pi^2 log2,pi log^2 2,log^3 2,pi G,G log2) E=(z3,1,e,gamma,pi,log2,G)
+//         planted:A|B|D        -> same shapes with a planted relation (A: (1,-1,-2), B: (1,-1,-1,0,0,0), D: (1,-3,5,0,0,-1,0))
 //         zodd:<smax>          -> x = (1, zeta(3), zeta(5), ..., zeta(smax))
 //
 // ---------------------------------------------------------------------------------------------------
@@ -179,6 +182,46 @@ static bool buildVector(const std::string& spec, std::vector<Ival>& X, std::stri
 		for (int k = 0; k <= deg; ++k) { X.push_back(p); p = p * t; }
 		return true;
 	}
+	if (spec.rfind("lin:", 0) == 0 || spec.rfind("planted:", 0) == 0)
+	{
+		const bool planted = spec[0] == 'p';
+		const std::string nm = spec.substr(spec.find(':') + 1);
+		auto L = [](int n) { return rig::logI(Ival::fromInt(n)); };
+		Ival lz3 = rig::logI(rig::zetaI(3, true)), lpi = rig::logI(rig::piI());
+		if (nm == "A")   // (log z3, 1, log pi): z3 = e^r pi^s
+		{
+			if (planted) X = { Ival::fromInt(1) + Ival::fromInt(2) * lpi, Ival::fromInt(1), lpi };   // relation (1,-1,-2)
+			else X = { lz3, Ival::fromInt(1), lpi };
+			return true;
+		}
+		if (nm == "B")   // (log z3, log pi, log2, log3, log5, log7): z3 = pi^s 2^a 3^b 5^c 7^d
+		{
+			if (planted) X = { rig::logI(Ival::fromInt(2) * rig::piI()), lpi, L(2), L(3), L(5), L(7) };   // relation (1,-1,-1,0,0,0)
+			else X = { lz3, lpi, L(2), L(3), L(5), L(7) };
+			return true;
+		}
+		if (nm == "C")   // (log z3, 1, log pi, log2, log3, log5, log7, log gamma)
+		{
+			X = { lz3, Ival::fromInt(1), lpi, L(2), L(3), L(5), L(7), rig::logI(rig::eulerI()) };
+			return true;
+		}
+		if (nm == "D")   // (z3, pi^3, pi^2 log2, pi log^2 2, log^3 2, pi G, G log2)
+		{
+			Ival pi = rig::piI(), l2 = rig::log2I(), G = rig::catalanI();
+			Ival z = rig::zetaI(3, true);
+			Ival p3 = pi * pi * pi, p2l = pi * pi * l2, pl2 = pi * l2 * l2, l3 = l2 * l2 * l2, piG = pi * G, Gl = G * l2;
+			if (planted) z = mulZ(p3, mpz_class(3).get_mpz_t()) - mulZ(p2l, mpz_class(5).get_mpz_t()) + piG;   // relation (1,-3,5,0,0,-1,0)
+			X = { z, p3, p2l, pl2, l3, piG, Gl };
+			return true;
+		}
+		if (nm == "E")   // (z3, 1, e, gamma, pi, log2, G)
+		{
+			X = { rig::zetaI(3, true), Ival::fromInt(1), rig::expHalfI(2), rig::eulerI(), rig::piI(), rig::log2I(), rig::catalanI() };
+			return true;
+		}
+		err = "unknown lin spec " + nm;
+		return false;
+	}
 	if (spec.rfind("zodd:", 0) == 0)
 	{
 		const int smax = atoi(spec.c_str() + 5);
@@ -258,7 +301,9 @@ static void check(bool ok, const std::string& what)
 
 static std::string tmpFile(const char* tag)
 {
-	return std::string("/tmp/claude-1000/-home-hirotoo20-Source-Repo-drxyzw-MathAnalyticSolutionFinder/74d81b9f-43a7-4ec8-ae64-1c8d283e9fba/scratchpad/cert_") + tag + ".A";
+	// scratch directory: env PSLQ_CERT_TMP, else the session scratchpad
+	const char* d = std::getenv("PSLQ_CERT_TMP");
+	return std::string(d ? d : "/tmp/claude-1000/s/473556438793/scratchpad") + "/cert_" + tag + ".A";
 }
 
 static double lg10(const mpfr_t b) { mpfr_t t; mpfr_init2(t, 64); mpfr_log10(t, b, MPFR_RNDN); double r = mpfr_get_d(t, MPFR_RNDN); mpfr_clear(t); return r; }
@@ -383,6 +428,40 @@ static int runVal()
 			}
 			check(allClose, "certified bound within [10^-2, 10^0.3] x pslq normBound for every d (at some verification precision)");
 		}
+		// ---- V6: planted linear specs: relation must be found, certified bounds <= planted norm at every stop
+		{
+			printf("== V6: planted linear specs (log(2 pi)=log2+log pi in the shape of lin:B; e*pi^2 in shape of lin:A; 3pi^3-5pi^2 log2+pi G in lin:D)\n");
+			struct PL { const char* spec; double norm; std::vector<long> rel; };
+			std::vector<PL> pls = { { "planted:A", std::sqrt(6.0), { 1, -1, -2 } }, { "planted:B", std::sqrt(3.0), { 1, -1, -1, 0, 0, 0 } }, { "planted:D", std::sqrt(36.0), { 1, -3, 5, 0, 0, -1, 0 } } };
+			for (auto& pl : pls)
+			{
+				const long digits = 300;
+				const mpfr_prec_t bits = (mpfr_prec_t)std::ceil(digits * LOG2_10) + 64;
+				Ival::prec = bits; mpreal::set_default_prec(bits);
+				std::vector<Ival> X; std::string err; buildVector(pl.spec, X, err);
+				std::vector<mpreal> x = toMpreal(X, bits);
+				bool below = true; bool foundOk = false; int nc = 0;
+				for (int maxIter : { 0, 1, 3, 6, 12, 30, 100000 })
+				{
+					const std::string f = tmpFile("v6");
+					PslqResult r = pslqCertificate(x, f, 0, maxIter);
+					ZMat A; readA(f, A);
+					Ival::prec = bits * 2;
+					std::vector<Ival> XV; buildVector(pl.spec, XV, err);
+					Ival::prec = bits;
+					CertOut c; certify(XV, A, c);
+					if (c.ok) { ++nc; if (std::pow(10.0, c.log10Bound) > pl.norm * (1 + 1e-9)) below = false; }
+					if (r.status == PslqResult::Status::Found)
+					{
+						bool same = true; bool neg = true;
+						for (size_t i = 0; i < pl.rel.size(); ++i) { same = same && (r.relation[i] == pl.rel[i]); neg = neg && (r.relation[i] == -pl.rel[i]); }
+						foundOk = same || neg;
+					}
+				}
+				printf("  %s: relation found exactly %s, certificates %d/7, all <= planted norm %.3f: %s\n", pl.spec, foundOk ? "yes" : "NO", nc, pl.norm, below ? "yes" : "NO");
+				check(foundOk && below && nc >= 4, std::string(pl.spec) + " planted linear relation detected, bounds <= norm");
+			}
+		}
 		// ---- V4: algebraic number of degree 6
 		{
 			printf("== V4: x = (1,a,..,a^6), a=(1+sqrt5)/2+2^(1/3): relation of degree 6 must be found / certified bound below its norm\n");
@@ -458,7 +537,9 @@ int main(int argc, char** argv)
 	{
 		const long digits = atol(argv[3]);
 		const double fac = argc >= 5 ? atof(argv[4]) : 1.0;
-		const std::string f = argc >= 6 ? argv[5] : tmpFile("run");
+		std::string tag = std::string("run_") + argv[2] + "_" + argv[3];
+		for (auto& ch : tag) if (ch == ':') ch = '_';
+		const std::string f = argc >= 6 ? argv[5] : tmpFile(tag.c_str());
 		int rc = doGen(argv[2], digits, f, 1000000);
 		if (rc) return rc;
 		return doVerify(argv[2], (long)(digits * fac), f);

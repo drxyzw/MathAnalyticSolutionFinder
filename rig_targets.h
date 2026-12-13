@@ -116,6 +116,65 @@ namespace rig
 		return r;
 	}
 
+
+	// ---------------- constants and monotone functions (E2) ----------------
+	inline Ival constI(int(*f)(mpfr_t, mpfr_rnd_t))
+	{
+		mpfr_t v; mpfr_init2(v, Ival::prec);
+		f(v, MPFR_RNDN);
+		Ival r = Ival::aroundUlp(v, 2);   // correctly rounded constants; +-2 ulp
+		mpfr_clear(v);
+		return r;
+	}
+	inline Ival eulerI() { return constI(mpfr_const_euler); }
+	inline Ival catalanI() { return constI(mpfr_const_catalan); }
+	inline Ival log2I() { return constI(mpfr_const_log2); }
+	// f applied to the endpoints of a monotone function on the interval, directed rounding, widened by 1 ulp.
+	// inc: true if increasing on the interval (the caller guarantees monotonicity there).
+	typedef int (*MpfrFn)(mpfr_t, const mpfr_t, mpfr_rnd_t);
+	inline Ival monoI(MpfrFn f, const Ival& x, bool inc)
+	{
+		Ival r;
+		f(r.lo, inc ? x.lo : x.hi, MPFR_RNDD);
+		f(r.hi, inc ? x.hi : x.lo, MPFR_RNDU);
+		mpfr_nextbelow(r.lo); mpfr_nextabove(r.hi);
+		return r;
+	}
+	// exp (increasing everywhere), log (increasing, x>0), cos (decreasing on [0,pi]), tan (increasing on [0,pi/2)).
+	inline Ival expI(const Ival& x) { return monoI(mpfr_exp, x, true); }
+	inline Ival logI(const Ival& x)
+	{
+		if (!x.positive()) throw std::runtime_error("logI: nonpositive");
+		return monoI(mpfr_log, x, true);
+	}
+	inline Ival cosI(const Ival& x)
+	{
+		if (mpfr_sgn(x.lo) < 0 || mpfr_cmp_ui(x.hi, 3) > 0) throw std::runtime_error("cosI: outside [0,3]");
+		return monoI(mpfr_cos, x, false);
+	}
+	inline Ival tanI(const Ival& x)
+	{
+		if (mpfr_sgn(x.lo) < 0 || mpfr_cmp_d(x.hi, 1.5) > 0) throw std::runtime_error("tanI: outside [0,1.5]");
+		return monoI(mpfr_tan, x, true);
+	}
+	// exponent via exp of an exact rational n/2 (n integer): e^(n/2)
+	inline Ival expHalfI(long n)
+	{
+		Ival r;
+		mpfr_t t; mpfr_init2(t, Ival::prec);
+		mpfr_set_si(t, n, MPFR_RNDN); mpfr_div_2ui(t, t, 1, MPFR_RNDN);   // exact
+		mpfr_exp(r.lo, t, MPFR_RNDD); mpfr_exp(r.hi, t, MPFR_RNDU);
+		mpfr_clear(t);
+		return r;
+	}
+	// base^k for integer k (negative k: reciprocal of the positive power)
+	inline Ival powSI(const Ival& x, int k)
+	{
+		if (k >= 0) return powI(x, k);
+		return Ival::fromInt(1) / powI(x, -k);
+	}
+	inline long parseSigned(const std::string& t) { return (t[0] == 'm') ? -atol(t.c_str() + 1) : atol(t.c_str()); }
+
 	// Named scalar targets (names contain no special characters).
 	//   z3 z5 z7 ; z3_pi3 z5_pi5 z7_pi7 z3_pi2 z5_pi4 ; z3z7_z5sq (zeta3 zeta7/zeta5^2) ; z3sq_piz5 (zeta3^2/(pi zeta5))
 	//   phi_cbrt2 = (1+sqrt5)/2 + 2^(1/3)   (algebraic of degree 6; validation)
@@ -131,6 +190,24 @@ namespace rig
 		if (name == "z5_pi4") { Ival p = piI(); out = zetaI(5) / powI(p, 4); return true; }
 		if (name == "z3z7_z5sq") { Ival z5 = zetaI(5); out = zetaI(3, bsZ3) * zetaI(7) / (z5 * z5); return true; }
 		if (name == "z3sq_piz5") { Ival z3 = zetaI(3, bsZ3); out = z3 * z3 / (piI() * zetaI(5)); return true; }
+		if (name == "exp_z3") { out = expI(zetaI(3, bsZ3)); return true; }
+		if (name == "cos_z3") { out = cosI(zetaI(3, bsZ3)); return true; }
+		if (name == "tan_z3") { out = tanI(zetaI(3, bsZ3)); return true; }
+		if (name == "log_z3") { out = logI(zetaI(3, bsZ3)); return true; }
+		if (name == "z3_gamma") { out = zetaI(3, bsZ3) / eulerI(); return true; }
+		if (name == "z3_e") { out = zetaI(3, bsZ3) / expHalfI(2); return true; }
+		if (name == "z3_log2") { out = zetaI(3, bsZ3) / log2I(); return true; }
+		if (name == "z3_G") { out = zetaI(3, bsZ3) / catalanI(); return true; }
+		if (name == "z3_piG") { out = zetaI(3, bsZ3) / (piI() * catalanI()); return true; }
+		if (name == "z3_pi2log2") { Ival p = piI(); out = zetaI(3, bsZ3) / (p * p * log2I()); return true; }
+		if (name.rfind("z3_er_pis_", 0) == 0)   // z3_er_pis_<r2>_<s2>: zeta3/(e^(r2/2) pi^(s2/2)), m = minus
+		{
+			const size_t u = name.rfind('_');
+			const long r2 = parseSigned(name.substr(10, u - 10)), s2 = parseSigned(name.substr(u + 1));
+			Ival sp = sqrtI(piI());
+			out = zetaI(3, bsZ3) / (expHalfI(r2) * powSI(sp, (int)s2));
+			return true;
+		}
 		if (name == "phi_cbrt2")
 		{
 			Ival five = Ival::fromInt(5), two = Ival::fromInt(2), one = Ival::fromInt(1);

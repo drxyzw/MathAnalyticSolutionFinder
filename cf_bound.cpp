@@ -2,6 +2,8 @@
 // Build: g++ -O2 -std=c++17 cf_bound.cpp -o cf_bound -lmpfr -lgmpxx -lgmp -pthread
 // Usage: ./cf_bound val                      validation suite
 //        ./cf_bound <target> <digits> [bs|mpfr]   targets: z3 z5 z7 z3_pi3 z5_pi5 z7_pi7 z3_pi2 z5_pi4 z3z7_z5sq z3sq_piz5
+//        ./cf_bound scan <digits> [maxAbs=3]  zeta3/(e^r pi^s), half-integer r,s, |r|,|s|<=maxAbs
+//        targets also: exp_z3 cos_z3 tan_z3 log_z3 z3_gamma z3_e z3_log2 z3_G z3_piG z3_pi2log2 z3_er_pis_<r2>_<s2>
 //        ./cf_bound zeta3cmp <digits>        compare zeta(3) binary splitting vs mpfr_zeta (and timings)
 //        ./cf_bound ztime <digits>           timing of mpfr_zeta_ui for s=3,5,7 at the given digits
 //
@@ -439,6 +441,35 @@ int main(int argc, char** argv)
 		mpfr_sub(d, a.lo, b.lo, MPFR_RNDN); mpfr_abs(d, d, MPFR_RNDN);
 		printf("enclosures overlap: %s ; |a.lo-b.lo| = %s\n", overlap ? "yes" : "NO", [&] { static char buf[64]; mpfr_snprintf(buf, 64, "%.3Re", d); return buf; }());
 		return overlap ? 0 : 1;
+	}
+	if (argc >= 3 && !strcmp(argv[1], "scan"))
+	{
+		// zeta3 / (e^r pi^s), r = r2/2, s = s2/2, |r2|,|s2| <= 2*maxAbs (default maxAbs=3 -> 13x13 = 169 targets)
+		const long digits = atol(argv[2]);
+		const int maxAbs = argc >= 4 ? atoi(argv[3]) : 3;
+		const int M = 2 * maxAbs;
+		Ival::prec = (mpfr_prec_t)std::ceil(digits * 3.3219280948873623) + 64;
+		auto t0 = Clock::now();
+		Ival z3 = rig::zetaI(3, true), sp = sqrtI(rig::piI()), eh = rig::expHalfI(1);
+		std::vector<Ival> pe(2 * M + 1), ps(2 * M + 1);
+		for (int k = -M; k <= M; ++k) { pe[k + M] = rig::powSI(eh, k); ps[k + M] = rig::powSI(sp, k); }
+		printf("scan zeta3/(e^r pi^s), r,s half-integers |.|<=%d, %ld digits; base enclosures %.1f s\n", maxAbs, digits, since(t0));
+		int nOk = 0, nTot = 0; double minB = 1e300, maxB = -1e300;
+		for (int r2 = -M; r2 <= M; ++r2)
+			for (int s2 = -M; s2 <= M; ++s2)
+			{
+				auto t1 = Clock::now();
+				Ival x = z3 / (pe[r2 + M] * ps[s2 + M]);
+				Frac lo, hi; ivalToFracs(x, lo, hi);
+				CfResult R = analyze(lo, hi, 2);
+				const bool ok = R.kUsed >= 0 && R.claimOk && R.dminOk;
+				const double lb = ok ? log10Z(R.bound) : -1;
+				++nTot; if (ok) { ++nOk; minB = std::min(minB, lb); maxB = std::max(maxB, lb); }
+				printf("r=%+.1f s=%+.1f: N=%ld k=%ld backoff=%s claim=%s log10q>=%.2f log10dmin=%.2f (%.1fs)\n", r2 / 2.0, s2 / 2.0, R.N, R.kUsed, R.convInside ? "yes" : "no", ok ? "PASS" : "FAIL", lb, log10Z(R.dmin), since(t1));
+				fflush(stdout);
+			}
+		printf("SUMMARY: %d of %d targets certified; log10 q bound in [%.2f, %.2f] (digits %ld); total %.1f s\n", nOk, nTot, minB, maxB, digits, since(t0));
+		return nOk == nTot ? 0 : 1;
 	}
 	if (argc >= 3)
 	{

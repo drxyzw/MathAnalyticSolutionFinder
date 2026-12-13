@@ -1,0 +1,5 @@
+[gen] enclosure of 51 numbers computed in 0.0 s
+[gen] pslq status=PrecisionExhausted iterations=44028 normBound=1.55259e+154 time 2592.0 s
+[verify] enclosure computed in 0.1 s (max log10 width -21555.9)
+[verify] n=51 log10 max|A_ij| ~ 7768.4, det A = +-1: yes (exact), time 16.9 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 1.552590e+154 (log10 = 154.191)

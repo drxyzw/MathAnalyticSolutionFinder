@@ -413,3 +413,7 @@ results/zeta3_transc_exponent_wide_C3_600digits_deg12.txt
 results/pslq_cert_z3_pi3_deg50_9800digits.A
 results/pslq_cert_zodd99_9000digits.A
 results/lowdeg_cert/
+results/pslq_cert_exp_z3_deg50_9800digits.A
+results/pslq_cert_cos_z3_deg50_9800digits.A
+results/pslq_cert_tan_z3_deg50_9800digits.A
+results/pslq_cert_log_z3_deg50_9800digits.A

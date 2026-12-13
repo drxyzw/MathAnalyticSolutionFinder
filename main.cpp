@@ -97,7 +97,8 @@ int main()
 	//test_pslq_polylog_sparse(3000); // zeta5 sparse ladders (done) -> results/polylog_ladders_zeta5_sparse_3000digits.txt
 	// stage B: PLL_FAMS=e PLL_NOZ=1 PLL_TAG=e ./main  and  PLL_FAMS=fgh PLL_NOZ=1 PLL_TAG=f ./main  (digits 3000, maxM 11)
 	//test_pslq_polylog_ladders(3000, 11);
-	test_pslq_zeta3_linear_forms(5000); // E3 -> results/zeta3_linear_forms_5000digits.txt (smoke: 500 with Z3LF_DIGITS_C/D/DL=500)
+	//test_pslq_zeta3_linear_forms(5000); // E3 -> results/zeta3_linear_forms_5000digits.txt (smoke: 500 with Z3LF_DIGITS_C/D/DL=500)
+	test_pslq_lowdeg_highprec(100000, 6); // E2 chunk 2: LOWDEG_TARGETS=exp_z3,cos_z3,tan_z3,log_z3,phi_cbrt2 LOWDEG_CERT=1 -> results/lowdeg_highprec_100000digits_E2.txt
 
 	//test_mpreal();
 

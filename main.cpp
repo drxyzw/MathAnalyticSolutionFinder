@@ -93,7 +93,10 @@ int main()
 
 	//test_pslq_lowdeg_highprec(100000, 6); // (C-ii) production 100000 digits -> results/lowdeg_highprec_100000digits.txt (env LOWDEG_*)
 
-	test_pslq_polylog_ladders(3000, 11); // E1 production: PLL_FAMS=abc at 2000 digits (main_pll2000), PLL_FAMS=d at 3000 digits -> results/polylog_ladders_3000digits_d.txt
+	//test_pslq_polylog_ladders(300, 5); // E1 smoke
+	//test_pslq_polylog_sparse(3000); // zeta5 sparse ladders (done) -> results/polylog_ladders_zeta5_sparse_3000digits.txt
+	// stage B: PLL_FAMS=e PLL_NOZ=1 PLL_TAG=e ./main  and  PLL_FAMS=fgh PLL_NOZ=1 PLL_TAG=f ./main  (digits 3000, maxM 11)
+	test_pslq_polylog_ladders(3000, 11);
 
 	//test_mpreal();
 

@@ -1,3 +1,4 @@
+#include <random>
 #include <filesystem>
 #include <string>
 #include <numeric>
@@ -10355,6 +10356,23 @@ namespace pll
 		}
 		return Li;
 	}
+	// Re Li_1..Li_M of complex z=(a+bi), |z|<1
+	std::vector<mpreal> liSeriesComplexRe(const mpreal& a, const mpreal& b, int M)
+	{
+		std::vector<mpreal> Li(M + 1, mpreal(0));
+		const mpreal eps = mpfr::pow(mpreal(2), -(long)mpreal::get_default_prec() - 30);
+		mpreal xr = 1, xi = 0;
+		for (long n = 1;; ++n)
+		{
+			const mpreal nr = xr * a - xi * b, ni = xr * b + xi * a;
+			xr = nr; xi = ni;
+			mpreal t = xr / n;
+			Li[1] += t;
+			if (mpfr::abs(xr) + mpfr::abs(xi) < eps * n) break;
+			for (int j = 2; j <= M; ++j) { t /= n; Li[j] += t; }
+		}
+		return Li;
+	}
 	// L_m(x) given Li_1..Li_m of |x| (|x|<1, x != 0).
 	mpreal zagier(int m, const mpreal& x, const std::vector<mpreal>& Li)
 	{
@@ -10379,7 +10397,7 @@ namespace pll
 		mpz_class n = q.get_num(), d = q.get_den();
 		return mpreal(n.get_mpz_t(), prec) / mpreal(d.get_mpz_t(), prec);
 	}
-	struct Arg { std::string label; std::function<mpreal()> val; };
+	struct Arg { std::string label; std::function<mpreal()> val; std::function<std::pair<mpreal, mpreal>()> cval; };
 	struct Family
 	{
 		std::string name;
@@ -10449,6 +10467,14 @@ namespace pll
 		std::vector<std::function<void()>> tasks;
 		for (size_t i = 0; i < r; ++i)
 			tasks.push_back([&F, i, maxM]() {
+				if (F.args[i].cval)
+				{
+					const auto z = F.args[i].cval();
+					const auto Li = liSeriesComplexRe(z.first, z.second, maxM);
+					const mpreal ax = mpfr::sqrt(z.first * z.first + z.second * z.second);
+					for (int m = 3; m <= maxM; m += 2) F.Lv[m][i] = zagier(m, ax, Li);
+					return;
+				}
 				mpreal x = F.args[i].val();
 				if (mpfr::abs(x) > 1) x = 1 / x;
 				const auto Li = liSeries(x, maxM);
@@ -10557,6 +10583,17 @@ void test_pslq_polylog_ladders(int digits, int maxM)
 			PslqResult r2 = pslqRun(vec2);
 			say(std::string("V7b PSLQ on (z3, L3(rho), sqrt5 L(3,chi5)): ") + toString(r2.status) + (r2.status == PslqResult::Status::Found ? ":" + relString({ "z3", "L3(rho)", "sqrt5*L(3,chi5)" }, r2.relation) : ""));
 		}
+		if (famsStr.find('e') != std::string::npos)
+		{
+			// complex doubling check: L_m(z) + L_m(-z) = 2^(1-m) L_m(z^2), z = e^{i pi/4}/sqrt2 (z^2 = i/2)
+			auto Lc = [&](int m, const mpreal& a, const mpreal& b) { return zagier(m, mpfr::sqrt(a * a + b * b), liSeriesComplexRe(a, b, m)); };
+			const mpreal h = 1 / mpfr::sqrt(mpreal(2)), c = mpfr::cos(mpfr::const_pi() / 4) * h, sn = mpfr::sin(mpfr::const_pi() / 4) * h;
+			for (int m : { 3, 5, 7 })
+			{
+				const mpreal res = Lc(m, c, sn) + Lc(m, -c, -sn) - mpfr::pow(mpreal(2), 1 - m) * Lc(m, mpreal(0), mpreal(1) / 2);
+				say("complex doubling check m=" + std::to_string(m) + " L(z)+L(-z)-2^(1-m)L(z^2): residual 10^" + fmt(lg(res)) + (lg(res) < -0.9 * digits ? "  PASS" : "  FAIL"));
+			}
+		}
 		say("validation done, elapsed " + fmt(elapsed()) + " s");
 	}
 
@@ -10577,6 +10614,30 @@ void test_pslq_polylog_ladders(int digits, int maxM)
 			for (int k : { 1, 2, 3, 4, 6, 8, 10, 12, 20, 24 })
 				F.args.push_back(Arg{ "rho^" + std::to_string(k), [k]() { return mpfr::pow((mpfr::sqrt(mpreal(5)) - 1) / 2, k); } });
 		}
+		else if (c == 'e')
+		{
+			// complex Broadhurst arguments z = zeta8^j 2^(-p/2), p in {1,3,5}, j = 0..4
+			for (int p : { 1, 3, 5 })
+				for (int j = 0; j <= 4; ++j)
+					F.args.push_back(Arg{ "z8^" + std::to_string(j) + "*2^(-" + std::to_string(p) + "/2)", nullptr, [p, j]() {
+						const mpreal r = mpfr::pow(mpreal(2), -mpreal(p) / 2), ang = mpfr::const_pi() * j / 4;
+						return std::make_pair(r * mpfr::cos(ang), r * mpfr::sin(ang)); } });
+		}
+		else if (c == 'f' || c == 'g' || c == 'h')
+		{
+			// algebraic real bases: f: omega (x^3+x^2-1), g: psi (x^4+x^3-1), h: 1/sigma (sigma: x^4-x^3-x^2-x+1, root>1)
+			const int which = c == 'f' ? 0 : (c == 'g' ? 1 : 2);
+			const char* nm[] = { "omega", "psi", "sigma^-1" };
+			auto root = [which]() {
+				auto P = [which](const mpreal& x) { return which == 0 ? x * x * x + x * x - 1 : (which == 1 ? x * x * x * x + x * x * x - 1 : x * x * x * x - x * x * x - x * x - x + 1); };
+				auto dP = [which](const mpreal& x) { return which == 0 ? 3 * x * x + 2 * x : (which == 1 ? 4 * x * x * x + 3 * x * x : 4 * x * x * x - 3 * x * x - 2 * x - 1); };
+				mpreal x = which == 0 ? 0.7549 : (which == 1 ? 0.8192 : 1.7221);
+				for (int it = 0; it < 200; ++it) { mpreal d = P(x) / dP(x); x -= d; if (it > 8 && mpfr::abs(d) < mpfr::pow(mpreal(2), -(long)mpreal::get_default_prec() + 10)) break; }
+				return which == 2 ? 1 / x : x;
+			};
+			for (int k = 1; k <= 24; ++k)
+				F.args.push_back(Arg{ std::string(nm[which]) + "^" + std::to_string(k), [root, k]() { return mpfr::pow(root(), k); }, nullptr });
+		}
 		else if (c == 'd')
 		{
 			const auto xs = enumerateSUnits235(12);
@@ -10595,7 +10656,7 @@ void test_pslq_polylog_ladders(int digits, int maxM)
 	}
 
 	// jobs: (family, m, withExtra)
-	struct Job { size_t fam; int m; bool extra; std::string out; double sec = 0; std::vector<Found> found; };
+	struct Job { size_t fam; int m; bool extra; std::string out; double sec = 0; std::vector<Found> found; bool noZ = false; };
 	std::vector<Job> jobs;
 	for (size_t f = 0; f < fams.size(); ++f)
 		for (int m : ms)
@@ -10603,6 +10664,11 @@ void test_pslq_polylog_ladders(int digits, int maxM)
 			if (m > maxM) continue;
 			jobs.push_back({ f, m, false, "", 0, {} });
 			if (fams[f].hasChi) jobs.push_back({ f, m, true, "", 0, {} });
+			if (std::getenv("PLL_NOZ"))
+			{
+				Job j0{ f, m, false, "", 0, {} }; j0.noZ = true; jobs.push_back(j0);
+				if (fams[f].hasChi) { Job j1{ f, m, true, "", 0, {} }; j1.noZ = true; jobs.push_back(j1); }
+			}
 		}
 	std::atomic<size_t> next{ 0 };
 	std::vector<std::thread> th;
@@ -10615,14 +10681,14 @@ void test_pslq_polylog_ladders(int digits, int maxM)
 				Job& J = jobs[k]; Family& F = fams[J.fam];
 				const auto t0 = std::chrono::steady_clock::now();
 				std::vector<int> cols;  // 0 = zeta, 1..r = args, r+1 = extra
-				for (size_t i = 0; i <= F.args.size(); ++i) cols.push_back((int)i);
+				for (size_t i = J.noZ ? 1 : 0; i <= F.args.size(); ++i) cols.push_back((int)i);
 				if (J.extra) cols.push_back((int)F.args.size() + 1);
 				auto valueOf = [&](int c) -> mpreal { if (c == 0) return F.zeta[J.m]; if (c <= (int)F.args.size()) return F.Lv[J.m][c - 1]; return F.extra[J.m]; };
 				auto labelOf = [&](int c) -> std::string {
 					if (c == 0) return "z" + std::to_string(J.m);
 					if (c <= (int)F.args.size()) return "L" + std::to_string(J.m) + "(" + F.args[c - 1].label + ")";
 					return "sqrt5*L(" + std::to_string(J.m) + ",chi5)"; };
-				std::string out = "--- family " + F.name + ", m=" + std::to_string(J.m) + (J.extra ? " +sqrt5*L(m,chi5)" : "") + "\n";
+				std::string out = "--- family " + F.name + ", m=" + std::to_string(J.m) + (J.extra ? " +sqrt5*L(m,chi5)" : "") + (J.noZ ? " WITHOUT zeta(m)" : "") + "\n";
 				int nrel = 0; PslqResult last;
 				for (;;)
 				{
@@ -10693,7 +10759,244 @@ void test_pslq_polylog_ladders(int digits, int maxM)
 	}
 	// summary
 	say("--- summary: relation counts");
-	for (auto& J : jobs) say("family " + fams[J.fam].name + " m=" + std::to_string(J.m) + (J.extra ? " +chi5" : "") + ": " + std::to_string(J.found.size()) + " relations, " + fmt(J.sec) + " s");
+	for (auto& J : jobs) say("family " + fams[J.fam].name + " m=" + std::to_string(J.m) + (J.extra ? " +chi5" : "") + (J.noZ ? " noZeta" : "") + ": " + std::to_string(J.found.size()) + " relations, " + fmt(J.sec) + " s");
+	if (std::getenv("PLL_NOZ"))
+	{
+		say("--- relations that need zeta(m) (rank with zeta - rank without zeta; 1 = zeta(m) is in the span of the L_m values)");
+		for (auto& J : jobs)
+		{
+			if (J.noZ) continue;
+			size_t r0 = 0; bool have = false;
+			for (auto& K : jobs) if (K.noZ && K.fam == J.fam && K.m == J.m && K.extra == J.extra) { r0 = K.found.size(); have = true; }
+			if (have) say("family " + fams[J.fam].name + " m=" + std::to_string(J.m) + (J.extra ? " +chi5" : "") + ": rank(with zeta)=" + std::to_string(J.found.size()) + " rank(without)=" + std::to_string(r0) + " => zeta-involving " + std::to_string((long)J.found.size() - (long)r0));
+		}
+	}
+	say("total elapsed " + fmt(elapsed()) + " s");
+	mpreal::set_default_prec(savedPrec);
+}
+
+// ======================================================================================================
+// E1 follow-up: sparsest zeta(5) ladders among the {2,3,5}-unit arguments (family d), by prime set S.
+// Relations: peeled PSLQ (m2l) at `digits`; greedy minimal support by exact rational linear algebra on the peeled
+// relation basis (no PSLQ in the greedy loop); the final relation is verified at 2*digits. Output:
+// results/polylog_ladders_zeta5_sparse_<digits>digits.txt. env: PLL_THREADS (<=8), PLL_RANDORDERS (default 20)
+// ======================================================================================================
+namespace pll
+{
+	// rows over columns (0 = zeta, 1..n = args). keep[i] (i=0..n-1) says arg i+1 is allowed. Returns true if a relation with nonzero
+	// zeta coefficient exists whose support is inside {zeta} + kept args; fills rel (primitive integer vector) and dim = dimension of the space of such relations.
+	bool sparseZetaRelation(const std::vector<std::vector<mpz_class>>& rels, int ncols, const std::vector<char>& keep, std::vector<mpz_class>* rel, int* dim)
+	{
+		std::vector<std::vector<mpq_class>> M;
+		for (auto& r : rels) { std::vector<mpq_class> row(ncols); for (int j = 0; j < ncols; ++j) row[j] = r[j]; M.push_back(row); }
+		std::vector<char> used(M.size(), 0);
+		for (int j = 1; j < ncols; ++j)
+		{
+			if (keep[j - 1]) continue;
+			int piv = -1;
+			for (size_t i = 0; i < M.size(); ++i) if (!used[i] && M[i][j] != 0) { piv = (int)i; break; }
+			if (piv < 0) continue;
+			used[piv] = 1;
+			for (size_t i = 0; i < M.size(); ++i)
+				if ((int)i != piv && M[i][j] != 0)
+				{
+					const mpq_class f = M[i][j] / M[piv][j];
+					for (int c = 0; c < ncols; ++c) M[i][c] -= f * M[piv][c];
+				}
+		}
+		int d = 0, best = -1, bestNnz = 1 << 30;
+		for (size_t i = 0; i < M.size(); ++i)
+		{
+			if (used[i]) continue;
+			bool zero = true; for (int c = 0; c < ncols; ++c) if (M[i][c] != 0) zero = false;
+			if (zero) continue;
+			++d;
+			if (M[i][0] != 0) { int nnz = 0; for (int c = 0; c < ncols; ++c) if (M[i][c] != 0) ++nnz; if (nnz < bestNnz) { bestNnz = nnz; best = (int)i; } }
+		}
+		if (dim) *dim = d;
+		if (best < 0) return false;
+		if (rel)
+		{
+			mpz_class L = 1; for (int c = 0; c < ncols; ++c) mpz_lcm(L.get_mpz_t(), L.get_mpz_t(), M[best][c].get_den().get_mpz_t());
+			std::vector<mpz_class> v(ncols); mpz_class g = 0;
+			for (int c = 0; c < ncols; ++c) { mpq_class t = M[best][c] * L; v[c] = t.get_num(); mpz_gcd(g.get_mpz_t(), g.get_mpz_t(), v[c].get_mpz_t()); }
+			if (g != 0) for (auto& x : v) x /= g;
+			if (v[0] < 0) for (auto& x : v) x = -x;
+			*rel = v;
+		}
+		return true;
+	}
+	// peel PSLQ relations on (zeta?, vals...). Returns rank; rels are over (zeta + args) columns of length vals.size()+1 (zeta column 0 always present, zero if !withZeta).
+	int peelAll(const mpreal& zeta, const std::vector<mpreal>& vals, bool withZeta, std::vector<std::vector<mpz_class>>* rels, PslqResult* last)
+	{
+		const int r = (int)vals.size();
+		std::vector<int> cols; if (withZeta) cols.push_back(0);
+		for (int i = 1; i <= r; ++i) cols.push_back(i);
+		int nrel = 0;
+		for (;;)
+		{
+			std::vector<mpreal> v; for (int c : cols) v.push_back(c == 0 ? zeta : vals[c - 1]);
+			if (v.size() < 2) break;
+			PslqResult res = pslq(v);
+			if (last) *last = res;
+			if (res.status != PslqResult::Status::Found) break;
+			++nrel;
+			std::vector<mpz_class> row(r + 1, 0);
+			int drop = -1;
+			for (size_t i = 0; i < cols.size(); ++i)
+			{
+				if (res.relation[i] == 0) continue;
+				mpz_class z(res.relation[i].toString("%.0Rf"));
+				row[cols[i]] = z;
+				if (cols[i] >= 1) drop = (int)i;
+			}
+			if (rels) rels->push_back(row);
+			if (drop < 0) break;
+			cols.erase(cols.begin() + drop);
+		}
+		return nrel;
+	}
+	std::string relStr(const std::vector<mpz_class>& rel, const std::vector<std::string>& labels)
+	{
+		std::string s;
+		for (size_t i = 0; i < rel.size(); ++i)
+		{
+			if (rel[i] == 0) continue;
+			const std::string v = rel[i].get_str();
+			s += (v[0] == '-' ? " " : " +") + v + "*" + labels[i];
+		}
+		return s;
+	}
+}
+
+void test_pslq_polylog_sparse(int digits)
+{
+	using namespace pll;
+	const auto t00 = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t00).count(); };
+	const int savedPrec = (int)mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	auto envs = [](const char* k, const std::string& d) { const char* v = std::getenv(k); return v ? std::string(v) : d; };
+	unsigned nThreads = (unsigned)std::stoi(envs("PLL_THREADS", "8")); if (nThreads > 8) nThreads = 8; if (nThreads < 1) nThreads = 1;
+	const int nRand = std::stoi(envs("PLL_RANDORDERS", "20"));
+	std::filesystem::create_directories("results");
+	std::ofstream fout("results/polylog_ladders_zeta5_sparse_" + std::to_string(digits) + "digits.txt");
+	std::mutex mu;
+	auto say = [&](const std::string& s) { std::lock_guard<std::mutex> lk(mu); std::cout << s << std::endl; fout << s << std::endl; };
+	auto fmt = [](double d) { char b[64]; snprintf(b, sizeof b, "%.1f", d); return std::string(b); };
+	mpreal::set_default_prec(mpfr::digits2bits(digits));
+
+	const auto xs = enumerateSUnits235(12);
+	Family F; F.name = "d";
+	std::vector<int> mask, height;
+	for (auto& q : xs)
+	{
+		F.args.push_back(Arg{ qstr(q), [q]() { return ratToReal(q); }, nullptr });
+		int mk = 0;
+		mpq_class y = 1 - q; y.canonicalize();
+		const mpq_class qc = q; for (const mpz_class* z : { &qc.get_num(), &qc.get_den(), (const mpz_class*)&y.get_num(), (const mpz_class*)&y.get_den() })
+		{
+			mpz_class t = abs(*z);
+			for (int k = 0; k < 3; ++k) { const int p = k == 0 ? 2 : (k == 1 ? 3 : 5); if (mpz_divisible_ui_p(t.get_mpz_t(), p)) mk |= 1 << k; }
+		}
+		mask.push_back(mk);
+		mpz_class h = std::max(abs(q.get_num()), abs(q.get_den()));
+		height.push_back((int)h.get_si());
+	}
+	say("=== zeta(5) sparse ladders: digits=" + std::to_string(digits) + ", " + std::to_string(xs.size()) + " family-d arguments (x and 1-x S-units, |x|<1)");
+	computeFamily(F, digits, 5, nThreads);
+	say("values computed, elapsed " + fmt(elapsed()) + " s");
+
+	struct SetDef { std::string name; int bits; };
+	const std::vector<SetDef> sets = { {"{2}", 1}, {"{2,3}", 3}, {"{2,5}", 5}, {"{3,5}", 6}, {"{2,3,5}", 7} };
+	struct Res { std::vector<int> idx; std::vector<std::vector<mpz_class>> rels1; int r0 = 0; PslqResult last1, last0; double sec = 0; };
+	std::vector<Res> res(sets.size());
+	for (size_t s = 0; s < sets.size(); ++s)
+		for (size_t i = 0; i < xs.size(); ++i)
+			if ((mask[i] & ~sets[s].bits) == 0) res[s].idx.push_back((int)i);
+	// peeling jobs: (set, withZeta) -- biggest sets first
+	struct PJ { size_t s; bool withZ; };
+	std::vector<PJ> pj;
+	for (size_t s = sets.size(); s-- > 0;) { pj.push_back({ s, true }); pj.push_back({ s, false }); }
+	std::atomic<size_t> next{ 0 };
+	std::vector<std::thread> th;
+	for (unsigned t = 0; t < nThreads; ++t)
+		th.emplace_back([&]() {
+			mpreal::set_default_prec(mpfr::digits2bits(digits));
+			setPslqAlgorithm(PslqAlgo::Multipair2L);
+			for (size_t k; (k = next++) < pj.size();)
+			{
+				Res& R = res[pj[k].s];
+				std::vector<mpreal> vals; for (int i : R.idx) vals.push_back(F.Lv[5][i]);
+				const auto t0 = std::chrono::steady_clock::now();
+				if (vals.empty()) continue;
+				if (pj[k].withZ) peelAll(F.zeta[5], vals, true, &R.rels1, &R.last1);
+				else R.r0 = peelAll(F.zeta[5], vals, false, nullptr, &R.last0);
+				const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+				say("peeling S=" + sets[pj[k].s].name + (pj[k].withZ ? " with zeta5" : " without zeta5") + " done in " + fmt(sec) + " s");
+			}
+		});
+	for (auto& x : th) x.join();
+	say("peeling done, elapsed " + fmt(elapsed()) + " s");
+
+	std::mt19937 rng(12345);
+	for (size_t s = 0; s < sets.size(); ++s)
+	{
+		Res& R = res[s];
+		const int n = (int)R.idx.size();
+		say("");
+		say("##### S = " + sets[s].name + ": " + std::to_string(n) + " arguments");
+		std::string al; for (int i : R.idx) al += " " + qstr(xs[i]);
+		say("arguments:" + al);
+		const int r1 = (int)R.rels1.size();
+		say("rank(relations among (zeta5, L5's)) = " + std::to_string(r1) + ", rank(relations among L5's only) = " + std::to_string(R.r0) + " => zeta5 in span of L5's: " + (r1 - R.r0 > 0 ? "YES" : "NO"));
+		if (R.last1.normBound > 0) say("final normBound (with zeta) 10^" + fmt(mpfr::log10(R.last1.normBound).toDouble()) + ", detection limit 10^" + fmt(0.8 * digits / (n + 1 - r1)) + " at the final n=" + std::to_string(n + 1 - r1));
+		std::vector<std::string> labels{ "z5" }; for (int i : R.idx) labels.push_back("L5(" + qstr(xs[i]) + ")");
+		for (size_t k = 0; k < R.rels1.size(); ++k)
+		{
+			int nnz = 0; for (auto& c : R.rels1[k]) if (c != 0) ++nnz;
+			say("  peeled relation #" + std::to_string(k + 1) + " (" + std::to_string(nnz) + " terms):" + relStr(R.rels1[k], labels));
+		}
+		if (r1 - R.r0 <= 0) continue;
+		// greedy minimal support (exact linear algebra on the peeled basis)
+		const int ncols = n + 1;
+		std::vector<std::vector<int>> orders;
+		std::vector<int> o(n); for (int i = 0; i < n; ++i) o[i] = i;
+		std::vector<std::string> oname;
+		auto byAbs = o; std::stable_sort(byAbs.begin(), byAbs.end(), [&](int a, int b) { return abs(xs[R.idx[a]]) > abs(xs[R.idx[b]]); });
+		orders.push_back(byAbs); oname.push_back("decreasing |x|");
+		auto byH = o; std::stable_sort(byH.begin(), byH.end(), [&](int a, int b) { return height[R.idx[a]] > height[R.idx[b]]; });
+		orders.push_back(byH); oname.push_back("decreasing height");
+		for (int t = 0; t < nRand; ++t) { auto rr = o; std::shuffle(rr.begin(), rr.end(), rng); orders.push_back(rr); oname.push_back("random #" + std::to_string(t + 1)); }
+		size_t bestSize = 1 << 30; std::vector<char> bestKeep; std::vector<mpz_class> bestRel; int bestDim = 0;
+		for (size_t t = 0; t < orders.size(); ++t)
+		{
+			std::vector<char> keep(n, 1);
+			for (int a : orders[t])
+			{
+				keep[a] = 0;
+				if (!sparseZetaRelation(R.rels1, ncols, keep, nullptr, nullptr)) keep[a] = 1;
+			}
+			std::vector<mpz_class> rel; int dim = 0;
+			sparseZetaRelation(R.rels1, ncols, keep, &rel, &dim);
+			size_t sz = 0; for (char c : keep) sz += c;
+			say("  greedy (" + oname[t] + "): minimal support has " + std::to_string(sz) + " arguments (relation space dim " + std::to_string(dim) + ")");
+			if (sz < bestSize) { bestSize = sz; bestKeep = keep; bestRel = rel; bestDim = dim; }
+		}
+		say("  BEST minimal support: " + std::to_string(bestSize) + " arguments (relation space dim " + std::to_string(bestDim) + ")");
+		say("  relation:" + relStr(bestRel, labels));
+		// verify at 2x precision on the kept arguments only
+		Family G; G.name = "v";
+		std::vector<int> kidx; std::vector<mpz_class> krel{ bestRel[0] };
+		for (int i = 0; i < n; ++i) if (bestKeep[i]) { G.args.push_back(F.args[R.idx[i]]); kidx.push_back(i); krel.push_back(bestRel[i + 1]); }
+		mpreal::set_default_prec(mpfr::digits2bits(2 * digits));
+		computeFamily(G, 2 * digits, 5, nThreads);
+		mpreal sum = mpreal(krel[0].get_str().c_str()) * G.zeta[5];
+		for (size_t j = 0; j < kidx.size(); ++j) sum += mpreal(krel[j + 1].get_str().c_str()) * G.Lv[5][j];
+		const double lr = sum == 0 ? -9999.0 : mpfr::log10(mpfr::abs(sum)).toDouble();
+		mpreal::set_default_prec(mpfr::digits2bits(digits));
+		say("  verification at " + std::to_string(2 * digits) + " digits: log10|residual| = " + fmt(lr) + (lr < -0.9 * 2 * digits ? "  VERIFIED" : "  NOT VERIFIED"));
+	}
 	say("total elapsed " + fmt(elapsed()) + " s");
 	mpreal::set_default_prec(savedPrec);
 }

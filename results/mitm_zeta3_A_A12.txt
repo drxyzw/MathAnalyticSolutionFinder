@@ -1,0 +1,21 @@
+config: form=A tag=A12 target=zeta3 threads=10 K=3 tol=1.0e-12 tol2=1.0e-60 sample=1 slice=0/1
+sets: |a|=23310 |b|=1 |a'|=2548 |b'|=2549 |N|=2549 ; LEFT upper bound 3.030e+05 (0.0 GB)
+LEFT entries dropped by sensitivity filter (minsens=1e-08): 5172 of 255847
+LEFT built: 250675 entries in 0.0s
+progress 25.74%  elapsed 600s  ETA 1732s  n1=0 S2=0
+progress 28.01%  elapsed 1200s  ETA 3084s  n1=0 S2=0
+progress 33.80%  elapsed 1800s  ETA 3526s  n1=0 S2=0
+progress 34.91%  elapsed 2400s  ETA 4475s  n1=0 S2=0
+progress 36.09%  elapsed 3001s  ETA 5314s  n1=0 S2=0
+progress 39.80%  elapsed 3601s  ETA 5445s  n1=0 S2=0
+progress 41.85%  elapsed 4201s  ETA 5838s  n1=0 S2=0
+progress 43.88%  elapsed 4801s  ETA 6141s  n1=0 S2=0
+progress 45.93%  elapsed 5401s  ETA 6358s  n1=0 S2=0
+progress 61.31%  elapsed 6001s  ETA 3788s  n1=0 S2=0
+progress 81.69%  elapsed 6601s  ETA 1480s  n1=0 S2=0
+RIGHT done: 7066.7s, lookups 4.5953e+11, nominal combos 2.1522e+11, lookups/combo 2.135, thread-us/lookup 0.154
+effective search size (#LEFT x #RIGHT lookups) = 2.5068e+05 x 4.5953e+11 = 1.1519e+17   (sampled fraction 1)
+stage1 (double, tol=1.0e-12) hits: 14733  (mean 3.206e-08 per lookup)
+stage1.5 (long double, tol=1.0e-15) survivors: 36
+expected chance stage2 (tol2=1.0e-60) ~ n1*tol2/tol = 1.473e-44 ; measured float128 survivors: 0
+expected chance MPFR-300 (1e-290) ~ 1.473e-274 ; measured: 0 ; VERIFIED (1e-990): 0

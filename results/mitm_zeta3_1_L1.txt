@@ -1,0 +1,10 @@
+config: form=1 tag=L1 target=zeta3 threads=10 K=3 tol=1.0e-12 tol2=1.0e-60 sample=1 slice=0/1
+sets: |a|=10710 |b|=309 |a'|=1 |b'|=1 |N|=41119 ; LEFT upper bound 4.302e+07 (0.7 GB)
+LEFT entries dropped by sensitivity filter (minsens=1e-08): 755929 of 36375789
+LEFT built: 35619860 entries in 1.6s
+RIGHT done: 0.2s, lookups 4.1119e+04, nominal combos 4.1119e+04, lookups/combo 1.000, thread-us/lookup 48.813
+effective search size (#LEFT x #RIGHT lookups) = 3.5620e+07 x 4.1119e+04 = 1.4647e+12   (sampled fraction 1)
+stage1 (double, tol=1.0e-12) hits: 0  (mean 0.000e+00 per lookup)
+stage1.5 (long double, tol=1.0e-15) survivors: 0
+expected chance stage2 (tol2=1.0e-60) ~ n1*tol2/tol = 0.000e+00 ; measured float128 survivors: 0
+expected chance MPFR-300 (1e-290) ~ 0.000e+00 ; measured: 0 ; VERIFIED (1e-990): 0

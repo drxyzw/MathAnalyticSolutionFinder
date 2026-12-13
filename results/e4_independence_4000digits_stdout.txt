@@ -1,0 +1,90 @@
+=== E4 independence checks: digits=4000 parts=123 D1/D2/D3=4000/4000/4000 threads=10 (m2l PSLQ)
+jobs: 30
+  [P1] n=49 D=4000 limit=10^65.3  L2 homogeneous w=10
+  [P3] n=45 D=4000 limit=10^71.1  (b1) quadratic in {1,e,gam,pi,l2,lpi,logA,z3,Ei1}
+  [P3] n=36 D=4000 limit=10^88.9  (b3) quadratic in {1,pi,l2,lpi,logA,lg14,G,zp3}
+  [P1] n=35 D=4000 limit=10^91.4  L2 homogeneous w=9
+  [P1] n=32 D=4000 limit=10^100.0  L2 nonhomogeneous w<=6
+  [P3] n=28 D=4000 limit=10^114.3  (b2) quadratic in {1,I0,K0,I1,Ei1,gam,e}
+  [P2] n=27 D=4000 limit=10^118.5  L4 homogeneous w=5 (all)
+  [P1] n=25 D=4000 limit=10^128.0  L2 homogeneous w=8
+  [P2] n=23 D=4000 limit=10^139.1  L4 homogeneous w=6 (even #odd-gens)
+  [P2] n=22 D=4000 limit=10^145.5  L4 homogeneous w=6 (odd #odd-gens)
+  [P1] n=18 D=4000 limit=10^177.8  L2 homogeneous w=7
+  [P2] n=16 D=4000 limit=10^200.0  L4 homogeneous w=4 (all)
+  [P3] n=16 D=4000 limit=10^200.0  (a) linear, 16 constants
+  [P3] n=15 D=4000 limit=10^213.3  VALIDATION quadratic Bessel Wronskian I0K1+I1K0=1
+  [P3] n=14 D=4000 limit=10^228.6  VALIDATION (c2) zeta'(2) vs pi^2*{..}, z3*{..}, gam^2, zeta'(3), G*pi
+  [P1] n=12 D=4000 limit=10^266.7  L2 homogeneous w=6
+  [P2] n=9 D=4000 limit=10^355.6  VALIDATION L4 w=3 + Re Li3((1+i)/2)
+  [P3] n=9 D=4000 limit=10^355.6  CONTROL (no relation expected) {1,e,pi,gam,l2,zp2,pi2*gam,pi2*l2,pi2*lpi}
+  [P1] n=8 D=4000 limit=10^400.0  L2 homogeneous w=5
+  [P2] n=8 D=4000 limit=10^400.0  L4 homogeneous w=3 (all)
+  [P1] n=6 D=4000 limit=10^533.3  VALIDATION L2 w=4 + l2*Li3(1/2)
+  [P3] n=6 D=4000 limit=10^533.3  VALIDATION (c1) zeta'(2) vs pi^2*{1,gam,l2,lpi,logA}
+  [P1] n=5 D=4000 limit=10^640.0  L2 homogeneous w=4
+  [P2] n=5 D=4000 limit=10^640.0  VALIDATION L4 w=2 + Im Li2((1+i)/2)
+  [P2] n=5 D=4000 limit=10^640.0  VALIDATION L4 w=2 + Re Li2((1+i)/2)
+  [P1] n=4 D=4000 limit=10^800.0  VALIDATION L2 w=3 + Li3(1/2)
+  [P2] n=4 D=4000 limit=10^800.0  L4 homogeneous w=2 (all)
+  [P1] n=3 D=4000 limit=10^1066.7  L2 homogeneous w=3
+  [P1] n=2 D=4000 limit=10^1600.0  L2 homogeneous w=2
+  [P2] n=2 D=4000 limit=10^1600.0  L4 homogeneous w=1 (all)
+(constants at 4000 digits computed in 133.4 s)
+constant checks D=4000: zeta'(2)=-0.9375482543158437537 (known -0.93754825431584375370), logA=0.24875447703378426255 (known 0.24875447703...), Wronskian I0K1+I1K0-1 residual 10^-4018.9, beta(4)=0.988944551741105 (known 0.98894455174), Ei(1)=1.89511781635594 (known 1.89511781635594)
+[P2] L4 homogeneous w=6 (odd #odd-gens): n=22 D=4000 status=PrecisionExhausted normBound=2.812e+146 limit=10^145.5 iters=17236 time=31.4s
+[P2] L4 homogeneous w=6 (even #odd-gens): n=23 D=4000 status=PrecisionExhausted normBound=1.358e+140 limit=10^139.1 iters=16576 time=38.2s
+[P1] L2 homogeneous w=8: n=25 D=4000 status=PrecisionExhausted normBound=6.527e+128 limit=10^128.0 iters=16274 time=39.5s
+[P2] L4 homogeneous w=5 (all): n=27 D=4000 status=PrecisionExhausted normBound=2.284e+119 limit=10^118.5 iters=17589 time=43.0s
+[P3] (b2) quadratic in {1,I0,K0,I1,Ei1,gam,e}: n=28 D=4000 status=PrecisionExhausted normBound=7.455e+114 limit=10^114.3 iters=16902 time=45.4s
+[P1] L2 homogeneous w=7: n=18 D=4000 status=PrecisionExhausted normBound=9.309e+178 limit=10^177.8 iters=15548 time=14.6s
+[P2] L4 homogeneous w=4 (all): n=16 D=4000 status=PrecisionExhausted normBound=1.632e+201 limit=10^200.0 iters=15728 time=10.7s
+[P3] (a) linear, 16 constants: n=16 D=4000 status=PrecisionExhausted normBound=1.78e+201 limit=10^200.0 iters=15794 time=10.1s
+[P1] L2 nonhomogeneous w<=6: n=32 D=4000 status=PrecisionExhausted normBound=3.522e+100 limit=10^100.0 iters=17747 time=79.9s
+[P1] L2 homogeneous w=9: n=35 D=4000 status=PrecisionExhausted normBound=1.162e+92 limit=10^91.4 iters=17306 time=94.7s
+[P3] (b3) quadratic in {1,pi,l2,lpi,logA,lg14,G,zp3}: n=36 D=4000 status=PrecisionExhausted normBound=2.489e+89 limit=10^88.9 iters=17590 time=98.5s
+[P3] (b1) quadratic in {1,e,gam,pi,l2,lpi,logA,z3,Ei1}: n=45 D=4000 status=PrecisionExhausted normBound=5.706e+71 limit=10^71.1 iters=17803 time=187.4s
+[P1] L2 homogeneous w=10: n=49 D=4000 status=PrecisionExhausted normBound=8.521e+65 limit=10^65.3 iters=18255 time=232.3s
+(constants at 8000 digits computed in 1465.9 s)
+[P3] VALIDATION quadratic Bessel Wronskian I0K1+I1K0=1: n=15 D=4000 status=Found normBound=1.034 limit=10^213.3 iters=13 time=0.0s
+   RELATION (3 terms, max|coef|=1): +1*1 -1*I0*K1 -1*I1*K0
+   verify at 8000 digits: residual 10^-8018.9  VERIFIED
+   VALIDATION PASS
+[P3] VALIDATION (c1) zeta'(2) vs pi^2*{1,gam,l2,lpi,logA}: n=6 D=4000 status=Found normBound=10.74 limit=10^533.3 iters=28 time=1321.6s
+   RELATION (5 terms, max|coef|=12): -6*zp2 +1*pi2*gam +1*pi2*l2 +1*pi2*lpi -12*pi2*logA
+   verify at 8000 digits: residual 10^-8008.9  VERIFIED
+   VALIDATION PASS
+[P1] VALIDATION L2 w=4 + l2*Li3(1/2): n=6 D=4000 status=Found normBound=26.18 limit=10^533.3 iters=25 time=1410.5s
+   RELATION (4 terms, max|coef|=24): -21*l2*z3 -4*l2^4 +2*pi2*l2^2 +24*Li3h*l2
+   verify at 8000 digits: residual 10^-8017.8  VERIFIED
+   VALIDATION PASS
+[P2] VALIDATION L4 w=2 + Im Li2((1+i)/2): n=5 D=4000 status=Found normBound=7.157 limit=10^640.0 iters=13 time=0.0s
+   RELATION (3 terms, max|coef|=8): -8*G +1*pi*l2 +8*ImLi2q
+   verify at 8000 digits: residual 10^-8017.6  VERIFIED
+   VALIDATION PASS
+[P2] VALIDATION L4 w=3 + Re Li3((1+i)/2): n=9 D=4000 status=Found normBound=98.67 limit=10^355.6 iters=90 time=1460.1s
+   RELATION (4 terms, max|coef|=192): +105*z3 +4*l2^3 -5*pi^2*l2 -192*ReLi3q
+   verify at 8000 digits: residual 10^-8016.1  VERIFIED
+   VALIDATION PASS
+[P1] VALIDATION L2 w=3 + Li3(1/2): n=4 D=4000 status=Found normBound=32.2 limit=10^800.0 iters=16 time=0.0s
+   RELATION (4 terms, max|coef|=24): -21*z3 -4*l2^3 +2*pi2*l2 +24*Li3h
+   verify at 8000 digits: residual 10^-8017.7  VERIFIED
+   VALIDATION PASS
+[P2] VALIDATION L4 w=2 + Re Li2((1+i)/2): n=5 D=4000 status=Found normBound=96.88 limit=10^640.0 iters=23 time=0.0s
+   RELATION (3 terms, max|coef|=96): -12*l2^2 +5*pi^2 -96*ReLi2q
+   verify at 8000 digits: residual 10^-8016.5  VERIFIED
+   VALIDATION PASS
+[P3] VALIDATION (c2) zeta'(2) vs pi^2*{..}, z3*{..}, gam^2, zeta'(3), G*pi: n=14 D=4000 status=Found normBound=8.784 limit=10^228.6 iters=75 time=1463.6s
+   RELATION (5 terms, max|coef|=12): +6*zp2 -1*pi2*gam -1*pi2*l2 -1*pi2*lpi +12*pi2*logA
+   verify at 8000 digits: residual 10^-8008.9  VERIFIED
+   VALIDATION PASS
+[P1] L2 homogeneous w=2: n=2 D=4000 status=PrecisionExhausted normBound=2.812e+1608 limit=10^1600.0 iters=7403 time=0.1s
+[P2] L4 homogeneous w=1 (all): n=2 D=4000 status=PrecisionExhausted normBound=1.466e+1609 limit=10^1600.0 iters=7457 time=0.1s
+[P1] L2 homogeneous w=3: n=3 D=4000 status=PrecisionExhausted normBound=2.166e+1072 limit=10^1066.7 iters=10086 time=0.1s
+[P2] L4 homogeneous w=2 (all): n=4 D=4000 status=PrecisionExhausted normBound=1.458e+804 limit=10^800.0 iters=12191 time=0.2s
+[P1] L2 homogeneous w=4: n=5 D=4000 status=PrecisionExhausted normBound=2.968e+643 limit=10^640.0 iters=7138 time=1277.0s
+[P1] L2 homogeneous w=5: n=8 D=4000 status=PrecisionExhausted normBound=3.028e+402 limit=10^400.0 iters=11322 time=1430.2s
+[P2] L4 homogeneous w=3 (all): n=8 D=4000 status=PrecisionExhausted normBound=2.808e+402 limit=10^400.0 iters=11400 time=1415.4s
+[P3] CONTROL (no relation expected) {1,e,pi,gam,l2,zp2,pi2*gam,pi2*l2,pi2*lpi}: n=9 D=4000 status=PrecisionExhausted normBound=5.26e+357 limit=10^355.6 iters=14452 time=1460.8s
+[P1] L2 homogeneous w=6: n=12 D=4000 status=PrecisionExhausted normBound=2.193e+268 limit=10^266.7 iters=16017 time=1466.5s
+=== validation: pass=8 fail=0  elapsed 1645.8 s

@@ -11000,3 +11000,312 @@ void test_pslq_polylog_sparse(int digits)
 	say("total elapsed " + fmt(elapsed()) + " s");
 	mpreal::set_default_prec(savedPrec);
 }
+
+// ============================================================================
+// E3: Baker-type linear forms for zeta(3)*pi^k
+//  (a)/(a') exp(Z_k) over S-units (+ units of real quadratic fields): PSLQ (Z, 1, log p, [log eps_d])
+//  (b) exp(i Z_k) over imaginary quadratic fields: PSLQ (Z, pi, arg pi_p)
+//  (c) algebraic-irrational powers: PSLQ (log zeta3, {1,sqrt d} x {1,pi,log pi,log 2,3,5,7,log gamma,log G})
+//  (d) Lambert W(Z_k), super-root y^y=Z_0: polynomial degree<=24, and linear form (log W, 1, log p<30)
+// Every shape has a planted job.  Relations are re-verified at 2x precision.
+// env: Z3LF_DIGITS (overrides digits arg), Z3LF_PARTS (default "abcd", 'A' = a' only handled by 'a'), Z3LF_THREADS (<=8), Z3LF_TAG,
+//      Z3LF_DIGITS_C, Z3LF_DIGITS_D (poly), Z3LF_DIGITS_DL (linear), Z3LF_NOVAL (skip planted)
+// output: results/zeta3_linear_forms_<digits>digits[_tag].txt
+// ============================================================================
+namespace z3lf
+{
+	mpreal lambertW(const mpreal& x) // x > 0
+	{
+		const double xd = x.toDouble();
+		double w = std::log(1 + xd) * 0.8;
+		for (int i = 0; i < 60; ++i) { const double e = std::exp(w); w -= (w * e - xd) / (e * (w + 1)); }
+		mpreal W = w;
+		const mpreal tol = mpfr::ldexp(mpreal(1), -(int)mpreal::get_default_prec() + 8);
+		for (int i = 0; i < 200; ++i)
+		{
+			const mpreal e = mpfr::exp(W);
+			const mpreal dw = (W * e - x) / (e * (W + 1));
+			W -= dw;
+			if (mpfr::abs(dw) <= tol * mpfr::abs(W)) { const mpreal e2 = mpfr::exp(W); W -= (W * e2 - x) / (e2 * (W + 1)); break; }
+		}
+		return W;
+	}
+	struct Job
+	{
+		std::string part, name;
+		std::vector<std::string> labels;
+		int D = 0;
+		int polyDeg = 0;   // >0: findIntegerPolynomial on make(D)[0]
+		int zCol = 0;      // column that makes a relation "about the target"
+		bool planted = false;
+		std::function<std::vector<mpreal>(int)> make;
+	};
+	bool repr(int field, int p, int& A, int& B)
+	{
+		for (int b = 1; b <= p; ++b)
+			for (int a = (field == 3 ? 0 : 1); a <= p; ++a)
+			{
+				long n = 0;
+				if (field == 0) { if (!(a > b)) continue; n = (long)a * a + (long)b * b; }
+				else if (field == 1) { if (!(a > b)) continue; n = (long)a * a - (long)a * b + (long)b * b; }
+				else if (field == 2) n = (long)a * a + 2L * b * b;
+				else n = (long)a * a + (long)a * b + 2L * b * b;
+				if (n == p) { A = a; B = b; return true; }
+			}
+		return false;
+	}
+	mpreal argOf(int field, int a, int b)
+	{
+		const mpreal A = a, B = b;
+		if (field == 0) return mpfr::atan2(B, A);
+		if (field == 1) return mpfr::atan2(B * mpfr::sqrt(mpreal(3)) / 2, A - B / 2);
+		if (field == 2) return mpfr::atan2(B * mpfr::sqrt(mpreal(2)), A);
+		return mpfr::atan2(B * mpfr::sqrt(mpreal(7)) / 2, A + B / 2);
+	}
+	mpreal Zk(int k) { return mpfr::zeta(mpreal(3)) * mpfr::pow(mpfr::const_pi(), mpreal(k)); }
+	mpreal epsLog(int d)
+	{
+		const mpreal s = mpfr::sqrt(mpreal(d));
+		switch (d)
+		{
+		case 2: return mpfr::log(1 + s);
+		case 3: return mpfr::log(2 + s);
+		case 5: return mpfr::log((1 + s) / 2);
+		case 6: return mpfr::log(5 + 2 * s);
+		case 7: return mpfr::log(8 + 3 * s);
+		case 10: return mpfr::log(3 + s);
+		case 11: return mpfr::log(10 + 3 * s);
+		default: return mpfr::log((3 + s) / 2); // 13
+		}
+	}
+}
+
+void test_pslq_zeta3_linear_forms(int digitsArg)
+{
+	using namespace z3lf;
+	const int digits = std::getenv("Z3LF_DIGITS") ? std::stoi(std::getenv("Z3LF_DIGITS")) : digitsArg;
+	const auto t00 = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t00).count(); };
+	const int savedPrec = (int)mpreal::get_default_prec();
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	auto envs = [](const char* k, const std::string& d) { const char* v = std::getenv(k); return v ? std::string(v) : d; };
+	const std::string parts = envs("Z3LF_PARTS", "abcd");
+	unsigned nThreads = (unsigned)std::stoi(envs("Z3LF_THREADS", "8")); if (nThreads > 8) nThreads = 8; if (nThreads < 1) nThreads = 1;
+	const int digC = std::stoi(envs("Z3LF_DIGITS_C", std::to_string(digits * 3 / 5)));
+	const int digD = std::stoi(envs("Z3LF_DIGITS_D", std::to_string(digits * 2 / 5)));
+	const int digDL = std::stoi(envs("Z3LF_DIGITS_DL", std::to_string(digits * 3 / 5)));
+	const bool noVal = std::getenv("Z3LF_NOVAL") != nullptr;
+	const std::string tag = envs("Z3LF_TAG", "");
+	std::filesystem::create_directories("results");
+	std::ofstream fout("results/zeta3_linear_forms_" + std::to_string(digits) + "digits" + (tag.empty() ? "" : "_" + tag) + ".txt");
+	std::mutex mu;
+	auto say = [&](const std::string& s) { std::lock_guard<std::mutex> lk(mu); std::cout << s << std::endl; fout << s << std::endl; };
+	auto fmt = [](double d) { char b[64]; snprintf(b, sizeof b, "%.1f", d); return std::string(b); };
+	say("=== zeta3 linear forms (E3): digits(a,b)=" + std::to_string(digits) + " c=" + std::to_string(digC) + " dpoly=" + std::to_string(digD) + " dlin=" + std::to_string(digDL)
+		+ " parts=" + parts + " threads=" + std::to_string(nThreads) + " (m2l PSLQ)");
+	mpreal::set_default_prec(mpfr::digits2bits(digits));
+
+	const std::vector<int> primes100 = { 2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97 };
+	const std::vector<int> primes30 = { 2,3,5,7,11,13,17,19,23,29 };
+	std::vector<Job> jobs;
+	auto zlabel = [](int k) { return "zeta3*pi^" + std::to_string(k); };
+
+	// ---------------- (a), (a') ----------------
+	if (parts.find('a') != std::string::npos)
+	{
+		for (int unitsOn = 0; unitsOn < 2; ++unitsOn)
+		{
+			const std::vector<int> ds = { 2,3,5,6,7,10,11,13 };
+			std::vector<std::string> labs = { "Z", "1" };
+			for (int p : primes100) labs.push_back("log" + std::to_string(p));
+			if (unitsOn) for (int d : ds) labs.push_back("log_eps" + std::to_string(d));
+			auto mk = [=](std::function<mpreal()> target) {
+				return [=](int D) {
+					mpreal::set_default_prec(mpfr::digits2bits(D));
+					std::vector<mpreal> v = { target(), mpreal(1) };
+					for (int p : primes100) v.push_back(mpfr::log(mpreal(p)));
+					if (unitsOn) for (int d : ds) v.push_back(epsLog(d));
+					return v; }; };
+			const std::string sh = unitsOn ? "a'" : "a";
+			for (int k : { 0, -1, -2, -3 })
+			{
+				Job j; j.part = sh; j.name = std::string("(") + sh + ") real: exp(" + zlabel(k) + ") over S-units" + (unitsOn ? "+units" : "");
+				j.labels = labs; j.D = digits; j.make = mk([=]() { return Zk(k); }); jobs.push_back(j);
+			}
+			if (!noVal)
+			{
+				Job j; j.part = sh; j.planted = true;
+				j.name = std::string("(") + sh + ") PLANTED Z=(1/97)log2+(5/101)log3" + (unitsOn ? "+(2/7)log eps5" : "");
+				j.labels = labs; j.D = digits;
+				j.make = mk([=]() { mpreal t = mpfr::log(mpreal(2)) / 97 + 5 * mpfr::log(mpreal(3)) / 101; if (unitsOn) t += 2 * epsLog(5) / 7; return t; });
+				jobs.push_back(j);
+			}
+		}
+	}
+	// ---------------- (b) ----------------
+	if (parts.find('b') != std::string::npos)
+	{
+		const char* fname[4] = { "Q(i)", "Q(sqrt-3)", "Q(sqrt-2)", "Q(sqrt-7)" };
+		struct Col { int f, p, a, b; };
+		std::vector<std::vector<Col>> cols(4);
+		for (int f = 0; f < 4; ++f)
+			for (int p : primes100) { int a, b; if (f == 1 && p == 3) continue; /* ramified: arg = pi/6 multiple */ if (repr(f, p, a, b)) cols[f].push_back({ f, p, a, b }); }
+		// 2 is dropped in Q(i) and Q(sqrt-2) automatically (a>0 / a>b constraints); sanity: report counts
+		for (int f = 0; f < 5; ++f)
+		{
+			std::vector<Col> cs;
+			std::string fn;
+			if (f < 4) { cs = cols[f]; fn = fname[f]; }
+			else { fn = "combined"; for (int g = 0; g < 4; ++g) cs.insert(cs.end(), cols[g].begin(), cols[g].end()); }
+			std::vector<std::string> labs = { "Z", "pi" };
+			for (auto& c : cs) labs.push_back("arg[" + std::string(fname[c.f]) + " p=" + std::to_string(c.p) + ":" + std::to_string(c.a) + "," + std::to_string(c.b) + "]");
+			auto mk = [=](std::function<mpreal()> target) {
+				return [=](int D) {
+					mpreal::set_default_prec(mpfr::digits2bits(D));
+					std::vector<mpreal> v = { target(), mpfr::const_pi() };
+					for (auto& c : cs) v.push_back(argOf(c.f, c.a, c.b));
+					return v; }; };
+			for (int k : { 0, -1, -2, -3 })
+			{
+				Job j; j.part = "b"; j.name = "(b) exp(i*" + zlabel(k) + ") over " + fn;
+				j.labels = labs; j.D = digits; j.make = mk([=]() { return Zk(k); }); jobs.push_back(j);
+			}
+			if (!noVal)
+			{
+				Job j; j.part = "b"; j.planted = true; j.name = "(b) PLANTED (3/7)arg1-(2/5)arg3+pi/9 over " + fn;
+				j.labels = labs; j.D = digits;
+				const Col c0 = (f < 4 ? cs[0] : cols[0][0]), c2 = (f < 4 ? cs[2] : cols[0][2]);
+				j.make = mk([=]() { return 3 * argOf(c0.f, c0.a, c0.b) / 7 - 2 * argOf(c2.f, c2.a, c2.b) / 5 + mpfr::const_pi() / 9; });
+				jobs.push_back(j);
+			}
+		}
+	}
+	// ---------------- (c) ----------------
+	if (parts.find('c') != std::string::npos)
+	{
+		const std::vector<std::string> bl = { "1", "pi", "logpi", "log2", "log3", "log5", "log7", "loggamma", "logG" };
+		for (int d : { 2, 3, 5, 6, 7, 10 })
+		{
+			std::vector<std::string> labs = { "logTarget" };
+			for (auto& b : bl) labs.push_back(b);
+			for (auto& b : bl) labs.push_back("sqrt" + std::to_string(d) + "*" + b);
+			auto mk = [=](std::function<mpreal()> target) {
+				return [=](int D) {
+					mpreal::set_default_prec(mpfr::digits2bits(D));
+					const mpreal pi = mpfr::const_pi(), sd = mpfr::sqrt(mpreal(d));
+					std::vector<mpreal> base = { mpreal(1), pi, mpfr::log(pi), mpfr::log(mpreal(2)), mpfr::log(mpreal(3)), mpfr::log(mpreal(5)), mpfr::log(mpreal(7)),
+						mpfr::log(mpfr::const_euler()), mpfr::log(mpfr::const_catalan()) };
+					std::vector<mpreal> v = { target() };
+					for (auto& b : base) v.push_back(b);
+					for (auto& b : base) v.push_back(sd * b);
+					return v; }; };
+			Job j; j.part = "c"; j.name = "(c) log zeta3, d=" + std::to_string(d); j.labels = labs; j.D = digC;
+			j.make = mk([]() { return mpfr::log(mpfr::zeta(mpreal(3))); }); jobs.push_back(j);
+			if (!noVal)
+			{
+				Job p; p.part = "c"; p.planted = true; p.name = "(c) PLANTED sqrt(d)log2+(1/3)logpi, d=" + std::to_string(d); p.labels = labs; p.D = digC;
+				p.make = mk([=]() { return mpfr::sqrt(mpreal(d)) * mpfr::log(mpreal(2)) + mpfr::log(mpfr::const_pi()) / 3; }); jobs.push_back(p);
+			}
+		}
+	}
+	// ---------------- (d) ----------------
+	if (parts.find('d') != std::string::npos)
+	{
+		say("(d) note: no Lambert W / super-root in the existing composite target lists (grep of test.cpp: only Lambert *series*); implemented z3lf::lambertW here.");
+		const int deg = 24;
+		std::vector<std::string> pl; for (int i = 0; i <= deg; ++i) pl.push_back("x^" + std::to_string(i));
+		auto addPoly = [&](const std::string& nm, bool planted, int dg, std::function<mpreal()> f) {
+			Job j; j.part = "d"; j.planted = planted; j.name = nm; j.D = digD; j.polyDeg = dg;
+			for (int i = 0; i <= dg; ++i) j.labels.push_back("x^" + std::to_string(i));
+			j.make = [=](int D) { mpreal::set_default_prec(mpfr::digits2bits(D)); return std::vector<mpreal>{ f() }; };
+			jobs.push_back(j); };
+		for (int k : { 0, -1, -2, -3 }) addPoly("(d) poly deg<=24: W(" + zlabel(k) + ")", false, deg, [=]() { return lambertW(Zk(k)); });
+		{ // super-root of Z_0 > 1 (Z_k, k<0 are < 1: skipped)
+			addPoly("(d) poly deg<=24: superroot y^y=zeta3", false, deg, []() { const mpreal L = mpfr::log(Zk(0)); return L / lambertW(L); });
+		}
+		if (!noVal)
+		{
+			addPoly("(d) PLANTED W(alpha e^alpha)=alpha=2^(1/3), deg<=24", true, deg, []() { const mpreal a = mpfr::cbrt(mpreal(2)); return lambertW(a * mpfr::exp(a)); });
+			addPoly("(d) PLANTED W(2e^2)=2, deg<=24", true, deg, []() { return lambertW(2 * mpfr::exp(mpreal(2))); });
+			addPoly("(d) PLANTED superroot y^y=27/256*... y=3/2: y^y=(3/2)^(3/2), deg<=24", true, deg, []() { const mpreal y = mpreal(3) / 2; const mpreal L = y * mpfr::log(y); return L / lambertW(L); });
+		}
+		std::vector<std::string> labs = { "logW", "1" };
+		for (int p : primes30) labs.push_back("log" + std::to_string(p));
+		auto mk = [=](std::function<mpreal()> target) {
+			return [=](int D) {
+				mpreal::set_default_prec(mpfr::digits2bits(D));
+				std::vector<mpreal> v = { target(), mpreal(1) };
+				for (int p : primes30) v.push_back(mpfr::log(mpreal(p)));
+				return v; }; };
+		for (int k : { 0, -1, -2, -3 })
+		{
+			Job j; j.part = "d"; j.name = "(d) linear (log W, 1, log p<30): W(" + zlabel(k) + ")"; j.labels = labs; j.D = digDL;
+			j.make = mk([=]() { return mpfr::log(lambertW(Zk(k))); }); jobs.push_back(j);
+		}
+		{
+			Job j; j.part = "d"; j.name = "(d) linear (log y, 1, log p<30): superroot y^y=zeta3"; j.labels = labs; j.D = digDL;
+			j.make = mk([=]() { const mpreal L = mpfr::log(Zk(0)); return mpfr::log(L / lambertW(L)); }); jobs.push_back(j);
+		}
+		if (!noVal)
+		{
+			Job j; j.part = "d"; j.planted = true; j.name = "(d) linear PLANTED W(x)=2^(1/3)3^(1/5), x=alpha e^alpha"; j.labels = labs; j.D = digDL;
+			j.make = mk([=]() { const mpreal a = mpfr::pow(mpreal(2), mpreal(1) / 3) * mpfr::pow(mpreal(3), mpreal(1) / 5); return mpfr::log(lambertW(a * mpfr::exp(a))); });
+			jobs.push_back(j);
+		}
+	}
+
+	say("jobs: " + std::to_string(jobs.size()));
+	for (size_t i = 0; i < jobs.size(); ++i)
+		say("  job " + std::to_string(i) + " [" + jobs[i].part + "] n=" + std::to_string(jobs[i].polyDeg ? jobs[i].polyDeg + 1 : (int)jobs[i].labels.size()) + " D=" + std::to_string(jobs[i].D) + "  " + jobs[i].name);
+
+	std::atomic<size_t> nextJob{ 0 };
+	auto worker = [&]()
+	{
+		for (;;)
+		{
+			const size_t ji = nextJob.fetch_add(1);
+			if (ji >= jobs.size()) break;
+			const Job& j = jobs[ji];
+			const auto t0 = std::chrono::steady_clock::now();
+			mpreal::set_default_prec(mpfr::digits2bits(j.D));
+			const std::vector<mpreal> v = j.make(j.D);
+			PslqResult r;
+			int n;
+			if (j.polyDeg) { r = findIntegerPolynomial(v[0], j.polyDeg); n = j.polyDeg + 1; }
+			else { r = pslq(v); n = (int)v.size(); }
+			std::ostringstream os;
+			const char* st[] = { "Found", "NormBoundReached", "PrecisionExhausted", "MaxIterReached" };
+			const double lnb = r.normBound == 0 ? 0 : mpfr::log10(r.normBound).toDouble();
+			os << "[" << j.part << (j.planted ? " PLANTED" : "") << "] " << j.name << " | n=" << n << " D=" << j.D << " status=" << st[(int)r.status]
+				<< " log10(normBound)=" << fmt(lnb) << " detection limit 10^" << fmt(0.8 * j.D / n);
+			if (r.status == PslqResult::Status::Found)
+			{
+				std::string s;
+				for (size_t i = 0; i < r.relation.size(); ++i)
+				{
+					if (r.relation[i] == 0) continue;
+					const std::string vv = r.relation[i].toString("%.0Rf");
+					s += (vv[0] == '-' ? " " : " +") + vv + "*" + j.labels[i];
+				}
+				os << "\n    RELATION:" << s;
+				const bool zNonzero = r.relation[j.polyDeg ? 1 : j.zCol] != 0 || j.polyDeg;
+				os << "\n    target-coefficient " << (zNonzero ? "NONZERO (relation involves the target)" : "ZERO (dependency among basis columns only)");
+				// verify at 2x precision
+				mpreal::set_default_prec(mpfr::digits2bits(2 * j.D));
+				const std::vector<mpreal> v2 = j.make(2 * j.D);
+				mpreal sum = 0;
+				if (j.polyDeg) { mpreal pw = 1; for (size_t i = 0; i < r.relation.size(); ++i) { sum += r.relation[i] * pw; pw *= v2[0]; } }
+				else for (size_t i = 0; i < r.relation.size(); ++i) sum += r.relation[i] * v2[i];
+				const double lr = sum == 0 ? -99999 /* exactly 0 at working precision */ : mpfr::log10(mpfr::abs(sum)).toDouble();
+				os << "\n    verification at " << 2 * j.D << " digits: log10|residual| = " << fmt(lr) << (lr < -0.9 * 2 * j.D ? "  VERIFIED" : "  NOT VERIFIED");
+			}
+			os << "  (" << fmt(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()) << " s)";
+			say(os.str());
+		}
+	};
+	std::vector<std::thread> th;
+	for (unsigned t = 0; t < nThreads; ++t) th.emplace_back(worker);
+	for (auto& t : th) t.join();
+	say("total elapsed " + fmt(elapsed()) + " s");
+	mpreal::set_default_prec(savedPrec);
+}

@@ -1,0 +1,273 @@
+=== polylog ladders: digits=3000 maxM=11 fams=fgh threads=8 (m2l PSLQ)
+family f: values computed (24 args, m<=11) in 4.9 s
+family g: values computed (24 args, m<=11) in 5.2 s
+family h: values computed (24 args, m<=11) in 4.8 s
+--- family f, m=3
+  relation #1 (n=25, resid 10^-2998.2): -2*z3 +1*L3(omega^1) -2*L3(omega^2) +1*L3(omega^3) +3*L3(omega^5)
+  relation #2 (n=24, resid 10^-2998.2): -4*L3(omega^1) -3*L3(omega^2) -4*L3(omega^3) +4*L3(omega^4) +1*L3(omega^6) +7*L3(omega^8) +4*L3(omega^9) +4*L3(omega^10) +2*L3(omega^12) -1*L3(omega^18) -1*L3(omega^20)
+  relation #3 (n=23, resid 10^-2997.8): +4*z3 +4*L3(omega^1) -5*L3(omega^2) -4*L3(omega^3)
+  relation #4 (n=22, resid 10^-2997.9): -4*z3 -4*L3(omega^1) +5*L3(omega^2) +6*L3(omega^4) -1*L3(omega^6) +3*L3(omega^8) -4*L3(omega^9) -2*L3(omega^12) +1*L3(omega^18)
+  relation #5 (n=21, resid 10^-2998.0): -8*z3 +4*L3(omega^1) +13*L3(omega^2) -12*L3(omega^4) +3*L3(omega^8)
+  relation #6 (n=20, resid 10^-2997.4): +12*L3(omega^1) -3*L3(omega^2) -9*L3(omega^4) -4*L3(omega^6) +1*L3(omega^12)
+  relation #7 (n=19, resid 10^-2996.6): +38*z3 +44*L3(omega^1) -115*L3(omega^2) +48*L3(omega^7) -6*L3(omega^14)
+  final: n=18 PrecisionExhausted, normBound 10^133.4 (detection limit 10^133.3)
+  relations found: 7
+  time 6.9 s
+--- family f, m=3 WITHOUT zeta(m)
+  relation #1 (n=24, resid 10^-2998.6): -2*L3(omega^1) -4*L3(omega^2) +2*L3(omega^3) +4*L3(omega^4) +2*L3(omega^5) -1*L3(omega^8)
+  relation #2 (n=23, resid 10^-2997.5): -6*L3(omega^1) +9*L3(omega^2) +2*L3(omega^3) -6*L3(omega^5)
+  relation #3 (n=22, resid 10^-2997.4): -12*L3(omega^1) +3*L3(omega^2) +9*L3(omega^4) +4*L3(omega^6) -1*L3(omega^12)
+  relation #4 (n=21, resid 10^-2997.2): +12*L3(omega^1) -9*L3(omega^2) +4*L3(omega^3) -9*L3(omega^6) -4*L3(omega^9) +1*L3(omega^18)
+  relation #5 (n=20, resid 10^-2997.6): -40*L3(omega^1) -58*L3(omega^2) +44*L3(omega^3) +50*L3(omega^4) +32*L3(omega^7) +4*L3(omega^10) -4*L3(omega^14) -1*L3(omega^20)
+  relation #6 (n=19, resid 10^-2996.8): -12*L3(omega^1) +135*L3(omega^2) -76*L3(omega^3) -96*L3(omega^7) +12*L3(omega^14)
+  final: n=18 PrecisionExhausted, normBound 10^133.5 (detection limit 10^133.3)
+  relations found: 6
+  time 7.3 s
+--- family f, m=5
+  relation #1 (n=25, resid 10^-2997.1): -42*z5 +4*L5(omega^1) +13*L5(omega^2) -12*L5(omega^3) +11*L5(omega^4) +92*L5(omega^5) +1*L5(omega^6) -64*L5(omega^7) -26*L5(omega^8) +16*L5(omega^9) +5*L5(omega^12) +2*L5(omega^14) -1*L5(omega^18)
+  relation #2 (n=24, resid 10^-2996.4): -132*z5 -112*L5(omega^1) -3*L5(omega^2) +80*L5(omega^3) +158*L5(omega^4) +224*L5(omega^5) -128*L5(omega^7) -88*L5(omega^8) -16*L5(omega^10) +4*L5(omega^14) +1*L5(omega^20)
+  relation #3 (n=23, resid 10^-2996.2): -102*z5 +4*L5(omega^1) +183*L5(omega^2) +84*L5(omega^3) -159*L5(omega^4) -100*L5(omega^5) +16*L5(omega^6) +64*L5(omega^7) +15*L5(omega^8) -1*L5(omega^12) -2*L5(omega^14)
+  relation #4 (n=22, resid 10^-2995.5): -480*z5 -280*L5(omega^1) +565*L5(omega^2) +520*L5(omega^3) -85*L5(omega^4) -152*L5(omega^5) -80*L5(omega^6) -20*L5(omega^8) +5*L5(omega^12)
+  final: n=21 PrecisionExhausted, normBound 10^114.6 (detection limit 10^114.3)
+  relations found: 4
+  time 10.9 s
+--- family f, m=5 WITHOUT zeta(m)
+  relation #1 (n=24, resid 10^-2996.0): -136*L5(omega^1) -36*L5(omega^2) +184*L5(omega^3) -138*L5(omega^4) -248*L5(omega^5) +259*L5(omega^6) +512*L5(omega^7) -45*L5(omega^8) -208*L5(omega^9) -96*L5(omega^10) -82*L5(omega^12) -16*L5(omega^14) +13*L5(omega^18) +6*L5(omega^20)
+  relation #2 (n=23, resid 10^-2995.5): -320*L5(omega^1) +265*L5(omega^2) +544*L5(omega^3) -25*L5(omega^4) -880*L5(omega^5) -105*L5(omega^6) +512*L5(omega^7) +199*L5(omega^8) -144*L5(omega^9) -39*L5(omega^12) -16*L5(omega^14) +9*L5(omega^18)
+  relation #3 (n=22, resid 10^-2995.2): -5080*L5(omega^1) -5035*L5(omega^2) +2120*L5(omega^3) +11275*L5(omega^4) +5416*L5(omega^5) -2640*L5(omega^6) -5120*L5(omega^7) -1540*L5(omega^8) +165*L5(omega^12) +160*L5(omega^14)
+  final: n=21 PrecisionExhausted, normBound 10^114.7 (detection limit 10^114.3)
+  relations found: 3
+  time 11.3 s
+--- family f, m=9 WITHOUT zeta(m)
+  final: n=24 PrecisionExhausted, normBound 10^100.0 (detection limit 10^100.0)
+  relations found: 0
+  time 15.2 s
+--- family f, m=7 WITHOUT zeta(m)
+  final: n=24 PrecisionExhausted, normBound 10^100.3 (detection limit 10^100.0)
+  relations found: 0
+  time 15.3 s
+--- family f, m=9
+  final: n=25 PrecisionExhausted, normBound 10^96.0 (detection limit 10^96.0)
+  relations found: 0
+  time 16.6 s
+--- family f, m=7
+  relation #1 (n=25, resid 10^-2991.4): -10495800*z7 -2177280*L7(omega^1) +18023040*L7(omega^2) +8201984*L7(omega^3) -12588975*L7(omega^4) -8789760*L7(omega^5) +3351880*L7(omega^6) +5824512*L7(omega^7) +278334*L7(omega^8) -1035776*L7(omega^9) -342720*L7(omega^10) -236719*L7(omega^12) -45504*L7(omega^14) +16184*L7(omega^18) +5355*L7(omega^20)
+  final: n=24 PrecisionExhausted, normBound 10^100.3 (detection limit 10^100.0)
+  relations found: 1
+  time 17.7 s
+--- family g, m=3 WITHOUT zeta(m)
+  relation #1 (n=24, resid 10^-2998.2): +6*L3(psi^1) -1*L3(psi^2) -2*L3(psi^3) +1*L3(psi^4) -4*L3(psi^5) -2*L3(psi^7) +1*L3(psi^10)
+  relation #2 (n=23, resid 10^-2997.5): -12*L3(psi^1) +6*L3(psi^2) +4*L3(psi^3) -15*L3(psi^4) +12*L3(psi^7) +9*L3(psi^8) +4*L3(psi^12) -1*L3(psi^24)
+  relation #3 (n=22, resid 10^-2997.4): -6*L3(psi^1) +9*L3(psi^2) +14*L3(psi^3) -3*L3(psi^4) -9*L3(psi^6) -6*L3(psi^7) -4*L3(psi^9) +1*L3(psi^18)
+  final: n=21 PrecisionExhausted, normBound 10^114.6 (detection limit 10^114.3)
+  relations found: 3
+  time 11.5 s
+--- family g, m=3
+  relation #1 (n=25, resid 10^-2998.2): -6*L3(psi^1) +1*L3(psi^2) +2*L3(psi^3) -1*L3(psi^4) +4*L3(psi^5) +2*L3(psi^7) -1*L3(psi^10)
+  relation #2 (n=24, resid 10^-2998.3): +4*z3 +4*L3(psi^1) -1*L3(psi^2) -4*L3(psi^3) -4*L3(psi^4)
+  relation #3 (n=23, resid 10^-2997.6): -12*z3 -18*L3(psi^1) +2*L3(psi^3) +9*L3(psi^6) +18*L3(psi^7) +9*L3(psi^8) +4*L3(psi^9) +4*L3(psi^12) -1*L3(psi^18) -1*L3(psi^24)
+  relation #4 (n=22, resid 10^-2996.8): -12*z3 -36*L3(psi^1) +39*L3(psi^2) +68*L3(psi^3) -36*L3(psi^6) -24*L3(psi^7) -16*L3(psi^9) +4*L3(psi^18)
+  final: n=21 PrecisionExhausted, normBound 10^114.4 (detection limit 10^114.3)
+  relations found: 4
+  time 12.1 s
+--- family f, m=11 WITHOUT zeta(m)
+  final: n=24 PrecisionExhausted, normBound 10^100.0 (detection limit 10^100.0)
+  relations found: 0
+  time 15.9 s
+--- family g, m=5 WITHOUT zeta(m)
+  final: n=24 PrecisionExhausted, normBound 10^100.0 (detection limit 10^100.0)
+  relations found: 0
+  time 16.1 s
+--- family g, m=5
+  relation #1 (n=25, resid 10^-2997.1): -336*z5 -432*L5(psi^1) +90*L5(psi^2) +448*L5(psi^3) +423*L5(psi^4) +144*L5(psi^5) -81*L5(psi^6) -144*L5(psi^7) -81*L5(psi^8) -16*L5(psi^9) -9*L5(psi^10) -16*L5(psi^12) +1*L5(psi^18) +1*L5(psi^24)
+  final: n=24 PrecisionExhausted, normBound 10^100.5 (detection limit 10^100.0)
+  relations found: 1
+  time 16.8 s
+--- family g, m=7 WITHOUT zeta(m)
+  final: n=24 PrecisionExhausted, normBound 10^100.4 (detection limit 10^100.0)
+  relations found: 0
+  time 16.9 s
+--- family g, m=7
+  final: n=25 PrecisionExhausted, normBound 10^96.0 (detection limit 10^96.0)
+  relations found: 0
+  time 19.3 s
+--- family g, m=9 WITHOUT zeta(m)
+  final: n=24 PrecisionExhausted, normBound 10^100.6 (detection limit 10^100.0)
+  relations found: 0
+  time 16.9 s
+--- family h, m=3
+  relation #1 (n=25, resid 10^-2998.5): +1*z3 +1*L3(sigma^-1^1) -2*L3(sigma^-1^2) -4*L3(sigma^-1^3) -5*L3(sigma^-1^4) +10*L3(sigma^-1^6) +4*L3(sigma^-1^7) +3*L3(sigma^-1^8) +4*L3(sigma^-1^9) +6*L3(sigma^-1^10) +1*L3(sigma^-1^11) +1*L3(sigma^-1^12) -1*L3(sigma^-1^14) -1*L3(sigma^-1^18) -1*L3(sigma^-1^20)
+  relation #2 (n=24, resid 10^-2998.2): -5*z3 -2*L3(sigma^-1^1) -2*L3(sigma^-1^2) +6*L3(sigma^-1^3) +4*L3(sigma^-1^4) +8*L3(sigma^-1^5) +1*L3(sigma^-1^6) -1*L3(sigma^-1^8) -1*L3(sigma^-1^10)
+  relation #3 (n=23, resid 10^-2998.2): +6*z3 -3*L3(sigma^-1^1) +9*L3(sigma^-1^2) -8*L3(sigma^-1^3) -8*L3(sigma^-1^4) -3*L3(sigma^-1^6) -7*L3(sigma^-1^8) +1*L3(sigma^-1^11) +2*L3(sigma^-1^12)
+  relation #4 (n=22, resid 10^-2998.3): +6*z3 -3*L3(sigma^-1^1) -5*L3(sigma^-1^2) -4*L3(sigma^-1^3) +4*L3(sigma^-1^4) +2*L3(sigma^-1^6) +4*L3(sigma^-1^7) -1*L3(sigma^-1^8) +1*L3(sigma^-1^11) -1*L3(sigma^-1^14)
+  relation #5 (n=21, resid 10^-2997.6): -10*z3 -1*L3(sigma^-1^1) +27*L3(sigma^-1^2) -8*L3(sigma^-1^3) -20*L3(sigma^-1^4) +14*L3(sigma^-1^6) +5*L3(sigma^-1^8) +4*L3(sigma^-1^9) -1*L3(sigma^-1^11) -1*L3(sigma^-1^18)
+  relation #6 (n=20, resid 10^-2998.0): -14*z3 +15*L3(sigma^-1^1) +12*L3(sigma^-1^3) -16*L3(sigma^-1^4) +4*L3(sigma^-1^8) -1*L3(sigma^-1^11)
+  relation #7 (n=19, resid 10^-2997.6): +16*z3 +20*L3(sigma^-1^1) -27*L3(sigma^-1^2) -20*L3(sigma^-1^3) -4*L3(sigma^-1^4) +1*L3(sigma^-1^6) +1*L3(sigma^-1^8)
+  final: n=18 PrecisionExhausted, normBound 10^133.6 (detection limit 10^133.3)
+  relations found: 7
+  time 7.9 s
+--- family g, m=9
+  final: n=25 PrecisionExhausted, normBound 10^96.3 (detection limit 10^96.0)
+  relations found: 0
+  time 18.3 s
+--- family g, m=11
+  final: n=25 PrecisionExhausted, normBound 10^96.1 (detection limit 10^96.0)
+  relations found: 0
+  time 18.3 s
+--- family f, m=11
+  final: n=25 PrecisionExhausted, normBound 10^96.1 (detection limit 10^96.0)
+  relations found: 0
+  time 34.9 s
+--- family h, m=3 WITHOUT zeta(m)
+  relation #1 (n=24, resid 10^-2997.9): -3*L3(sigma^-1^2) +8*L3(sigma^-1^3) +4*L3(sigma^-1^4) -16*L3(sigma^-1^5) -1*L3(sigma^-1^6) -4*L3(sigma^-1^7) +7*L3(sigma^-1^8) +4*L3(sigma^-1^9) +14*L3(sigma^-1^10) +1*L3(sigma^-1^12) +1*L3(sigma^-1^14) -1*L3(sigma^-1^18) -2*L3(sigma^-1^20)
+  relation #2 (n=23, resid 10^-2997.8): +10*L3(sigma^-1^1) -8*L3(sigma^-1^2) -4*L3(sigma^-1^3) +2*L3(sigma^-1^4) -2*L3(sigma^-1^6) -8*L3(sigma^-1^7) +4*L3(sigma^-1^8) -2*L3(sigma^-1^11) -1*L3(sigma^-1^12) +2*L3(sigma^-1^14)
+  relation #3 (n=22, resid 10^-2997.8): -9*L3(sigma^-1^1) +4*L3(sigma^-1^2) +4*L3(sigma^-1^3) +14*L3(sigma^-1^4) -16*L3(sigma^-1^5) +2*L3(sigma^-1^6) +10*L3(sigma^-1^8) +2*L3(sigma^-1^10) -1*L3(sigma^-1^11) -3*L3(sigma^-1^12)
+  relation #4 (n=21, resid 10^-2997.8): +4*L3(sigma^-1^1) +8*L3(sigma^-1^2) +16*L3(sigma^-1^3) -8*L3(sigma^-1^4) -32*L3(sigma^-1^5) -19*L3(sigma^-1^6) +2*L3(sigma^-1^8) -4*L3(sigma^-1^9) +4*L3(sigma^-1^10) +1*L3(sigma^-1^18)
+  relation #5 (n=20, resid 10^-2997.7): +7*L3(sigma^-1^1) +39*L3(sigma^-1^2) -4*L3(sigma^-1^3) -36*L3(sigma^-1^4) -48*L3(sigma^-1^5) -7*L3(sigma^-1^6) +9*L3(sigma^-1^8) +6*L3(sigma^-1^10) -1*L3(sigma^-1^11)
+  relation #6 (n=19, resid 10^-2997.8): +68*L3(sigma^-1^1) -167*L3(sigma^-1^2) -4*L3(sigma^-1^3) +44*L3(sigma^-1^4) +128*L3(sigma^-1^5) +21*L3(sigma^-1^6) -11*L3(sigma^-1^8) -16*L3(sigma^-1^10)
+  final: n=18 PrecisionExhausted, normBound 10^133.4 (detection limit 10^133.3)
+  relations found: 6
+  time 7.9 s
+--- family g, m=11 WITHOUT zeta(m)
+  final: n=24 PrecisionExhausted, normBound 10^100.3 (detection limit 10^100.0)
+  relations found: 0
+  time 16.5 s
+--- family h, m=5
+  relation #1 (n=25, resid 10^-2996.9): +66*z5 -92*L5(sigma^-1^1) +392*L5(sigma^-1^2) -288*L5(sigma^-1^3) -244*L5(sigma^-1^4) -192*L5(sigma^-1^5) +229*L5(sigma^-1^6) +128*L5(sigma^-1^7) +76*L5(sigma^-1^8) +16*L5(sigma^-1^9) +6*L5(sigma^-1^10) +4*L5(sigma^-1^11) -6*L5(sigma^-1^12) -8*L5(sigma^-1^14) -1*L5(sigma^-1^18)
+  relation #2 (n=24, resid 10^-2996.1): -370*z5 +548*L5(sigma^-1^1) -110*L5(sigma^-1^2) +272*L5(sigma^-1^3) -698*L5(sigma^-1^4) +192*L5(sigma^-1^5) +75*L5(sigma^-1^6) +208*L5(sigma^-1^7) -88*L5(sigma^-1^8) -6*L5(sigma^-1^10) +20*L5(sigma^-1^11) +13*L5(sigma^-1^12) -13*L5(sigma^-1^14)
+  relation #3 (n=23, resid 10^-2995.4): +3253*z5 +2320*L5(sigma^-1^1) -5472*L5(sigma^-1^2) -3872*L5(sigma^-1^3) +1003*L5(sigma^-1^4) +2688*L5(sigma^-1^5) +804*L5(sigma^-1^6) -83*L5(sigma^-1^8) -252*L5(sigma^-1^10) -16*L5(sigma^-1^11) -25*L5(sigma^-1^12) +7*L5(sigma^-1^20)
+  relation #4 (n=22, resid 10^-2995.0): -14698*z5 -69660*L5(sigma^-1^1) +104382*L5(sigma^-1^2) +13952*L5(sigma^-1^3) +11142*L5(sigma^-1^4) -60480*L5(sigma^-1^5) +1296*L5(sigma^-1^6) +11808*L5(sigma^-1^8) +1890*L5(sigma^-1^10) -684*L5(sigma^-1^11) -1235*L5(sigma^-1^12)
+  final: n=21 PrecisionExhausted, normBound 10^114.6 (detection limit 10^114.3)
+  relations found: 4
+  time 13.3 s
+--- family h, m=5 WITHOUT zeta(m)
+  relation #1 (n=24, resid 10^-2996.2): -1312*L5(sigma^-1^1) +3560*L5(sigma^-1^2) -1488*L5(sigma^-1^3) -828*L5(sigma^-1^4) -1536*L5(sigma^-1^5) +1155*L5(sigma^-1^6) -592*L5(sigma^-1^7) +512*L5(sigma^-1^8) +480*L5(sigma^-1^9) +816*L5(sigma^-1^10) +78*L5(sigma^-1^12) +37*L5(sigma^-1^14) -30*L5(sigma^-1^18) -32*L5(sigma^-1^20)
+  relation #2 (n=23, resid 10^-2995.4): -7056*L5(sigma^-1^1) +6876*L5(sigma^-1^2) +1200*L5(sigma^-1^3) +4464*L5(sigma^-1^4) -4608*L5(sigma^-1^5) -1099*L5(sigma^-1^6) -1296*L5(sigma^-1^7) +936*L5(sigma^-1^8) -64*L5(sigma^-1^9) +144*L5(sigma^-1^10) -144*L5(sigma^-1^11) -120*L5(sigma^-1^12) +81*L5(sigma^-1^14) +4*L5(sigma^-1^18)
+  relation #3 (n=22, resid 10^-2993.5): +1301104*L5(sigma^-1^1) -1547620*L5(sigma^-1^2) -44784*L5(sigma^-1^3) -553144*L5(sigma^-1^4) +969216*L5(sigma^-1^5) +23955*L5(sigma^-1^6) +117584*L5(sigma^-1^7) -217784*L5(sigma^-1^8) -30288*L5(sigma^-1^10) +21040*L5(sigma^-1^11) +24924*L5(sigma^-1^12) -7349*L5(sigma^-1^14)
+  final: n=21 PrecisionExhausted, normBound 10^114.7 (detection limit 10^114.3)
+  relations found: 3
+  time 12.5 s
+--- family h, m=7 WITHOUT zeta(m)
+  final: n=24 PrecisionExhausted, normBound 10^100.2 (detection limit 10^100.0)
+  relations found: 0
+  time 15.5 s
+--- family h, m=7
+  relation #1 (n=25, resid 10^-2992.3): -110332670*z7 +59091072*L7(sigma^-1^1) +86004828*L7(sigma^-1^2) +114568384*L7(sigma^-1^3) -188739066*L7(sigma^-1^4) -61701120*L7(sigma^-1^5) +20389217*L7(sigma^-1^6) +134267328*L7(sigma^-1^7) +3172722*L7(sigma^-1^8) -23070208*L7(sigma^-1^9) -36131400*L7(sigma^-1^10) +792192*L7(sigma^-1^11) -4097074*L7(sigma^-1^12) -2097927*L7(sigma^-1^14) +360472*L7(sigma^-1^18) +381390*L7(sigma^-1^20)
+  final: n=24 PrecisionExhausted, normBound 10^100.0 (detection limit 10^100.0)
+  relations found: 1
+  time 17.0 s
+--- family h, m=9 WITHOUT zeta(m)
+  final: n=24 PrecisionExhausted, normBound 10^100.3 (detection limit 10^100.0)
+  relations found: 0
+  time 15.4 s
+--- family h, m=9
+  final: n=25 PrecisionExhausted, normBound 10^96.1 (detection limit 10^96.0)
+  relations found: 0
+  time 17.5 s
+--- family h, m=11
+  final: n=25 PrecisionExhausted, normBound 10^96.1 (detection limit 10^96.0)
+  relations found: 0
+  time 17.2 s
+--- family h, m=11 WITHOUT zeta(m)
+  final: n=24 PrecisionExhausted, normBound 10^100.0 (detection limit 10^100.0)
+  relations found: 0
+  time 14.3 s
+--- verification of all relations at 6000 digits (log10 |residual|)
+  family f m=3 relation #1: 10^-5998.1  VERIFIED
+  family f m=3 relation #2: 10^-5997.6  VERIFIED
+  family f m=3 relation #3: 10^-5997.9  VERIFIED
+  family f m=3 relation #4: 10^-5997.9  VERIFIED
+  family f m=3 relation #5: 10^-5997.0  VERIFIED
+  family f m=3 relation #6: 10^-5997.9  VERIFIED
+  family f m=3 relation #7: 10^-5996.2  VERIFIED
+  family f m=3 relation #1: 10^-5997.5  VERIFIED
+  family f m=3 relation #2: 10^-5997.5  VERIFIED
+  family f m=3 relation #3: 10^-5997.9  VERIFIED
+  family f m=3 relation #4: 10^-5997.4  VERIFIED
+  family f m=3 relation #5: 10^-5996.3  VERIFIED
+  family f m=3 relation #6: 10^-5996.1  VERIFIED
+  family f m=5 relation #1: 10^-5996.6  VERIFIED
+  family f m=5 relation #2: 10^-5997.4  VERIFIED
+  family f m=5 relation #3: 10^-5995.8  VERIFIED
+  family f m=5 relation #4: 10^-5995.3  VERIFIED
+  family f m=5 relation #1: 10^-5996.2  VERIFIED
+  family f m=5 relation #2: 10^-5996.2  VERIFIED
+  family f m=5 relation #3: 10^-5994.3  VERIFIED
+  family f m=7 relation #1: 10^-5991.6  VERIFIED
+  family g m=3 relation #1: 10^-5998.3  VERIFIED
+  family g m=3 relation #2: 10^-5997.6  VERIFIED
+  family g m=3 relation #3: 10^-5997.7  VERIFIED
+  family g m=3 relation #4: 10^-5997.3  VERIFIED
+  family g m=3 relation #1: 10^-5998.3  VERIFIED
+  family g m=3 relation #2: 10^-5997.1  VERIFIED
+  family g m=3 relation #3: 10^-5997.6  VERIFIED
+  family g m=5 relation #1: 10^-5996.9  VERIFIED
+  family h m=3 relation #1: 10^-5997.8  VERIFIED
+  family h m=3 relation #2: 10^-5998.1  VERIFIED
+  family h m=3 relation #3: 10^-5997.7  VERIFIED
+  family h m=3 relation #4: 10^-5997.6  VERIFIED
+  family h m=3 relation #5: 10^-5999.0  VERIFIED
+  family h m=3 relation #6: 10^-5997.1  VERIFIED
+  family h m=3 relation #7: 10^-5998.7  VERIFIED
+  family h m=3 relation #1: 10^-5997.4  VERIFIED
+  family h m=3 relation #2: 10^-5997.6  VERIFIED
+  family h m=3 relation #3: 10^-5997.9  VERIFIED
+  family h m=3 relation #4: 10^-5997.0  VERIFIED
+  family h m=3 relation #5: 10^-5996.9  VERIFIED
+  family h m=3 relation #6: 10^-5996.9  VERIFIED
+  family h m=5 relation #1: 10^-5995.6  VERIFIED
+  family h m=5 relation #2: 10^-5995.2  VERIFIED
+  family h m=5 relation #3: 10^-5994.3  VERIFIED
+  family h m=5 relation #4: 10^-5992.9  VERIFIED
+  family h m=5 relation #1: 10^-5994.6  VERIFIED
+  family h m=5 relation #2: 10^-5994.0  VERIFIED
+  family h m=5 relation #3: 10^-5991.7  VERIFIED
+  family h m=7 relation #1: 10^-5990.6  VERIFIED
+--- summary: relation counts
+family f m=3: 7 relations, 6.9 s
+family f m=3 noZeta: 6 relations, 7.3 s
+family f m=5: 4 relations, 10.9 s
+family f m=5 noZeta: 3 relations, 11.3 s
+family f m=7: 1 relations, 17.7 s
+family f m=7 noZeta: 0 relations, 15.3 s
+family f m=9: 0 relations, 16.6 s
+family f m=9 noZeta: 0 relations, 15.2 s
+family f m=11: 0 relations, 34.9 s
+family f m=11 noZeta: 0 relations, 15.9 s
+family g m=3: 4 relations, 12.1 s
+family g m=3 noZeta: 3 relations, 11.5 s
+family g m=5: 1 relations, 16.8 s
+family g m=5 noZeta: 0 relations, 16.1 s
+family g m=7: 0 relations, 19.3 s
+family g m=7 noZeta: 0 relations, 16.9 s
+family g m=9: 0 relations, 18.3 s
+family g m=9 noZeta: 0 relations, 16.9 s
+family g m=11: 0 relations, 18.3 s
+family g m=11 noZeta: 0 relations, 16.5 s
+family h m=3: 7 relations, 7.9 s
+family h m=3 noZeta: 6 relations, 7.9 s
+family h m=5: 4 relations, 13.3 s
+family h m=5 noZeta: 3 relations, 12.5 s
+family h m=7: 1 relations, 17.0 s
+family h m=7 noZeta: 0 relations, 15.5 s
+family h m=9: 0 relations, 17.5 s
+family h m=9 noZeta: 0 relations, 15.4 s
+family h m=11: 0 relations, 17.2 s
+family h m=11 noZeta: 0 relations, 14.3 s
+--- relations that need zeta(m) (rank with zeta - rank without zeta; 1 = zeta(m) is in the span of the L_m values)
+family f m=3: rank(with zeta)=7 rank(without)=6 => zeta-involving 1
+family f m=5: rank(with zeta)=4 rank(without)=3 => zeta-involving 1
+family f m=7: rank(with zeta)=1 rank(without)=0 => zeta-involving 1
+family f m=9: rank(with zeta)=0 rank(without)=0 => zeta-involving 0
+family f m=11: rank(with zeta)=0 rank(without)=0 => zeta-involving 0
+family g m=3: rank(with zeta)=4 rank(without)=3 => zeta-involving 1
+family g m=5: rank(with zeta)=1 rank(without)=0 => zeta-involving 1
+family g m=7: rank(with zeta)=0 rank(without)=0 => zeta-involving 0
+family g m=9: rank(with zeta)=0 rank(without)=0 => zeta-involving 0
+family g m=11: rank(with zeta)=0 rank(without)=0 => zeta-involving 0
+family h m=3: rank(with zeta)=7 rank(without)=6 => zeta-involving 1
+family h m=5: rank(with zeta)=4 rank(without)=3 => zeta-involving 1
+family h m=7: rank(with zeta)=1 rank(without)=0 => zeta-involving 1
+family h m=9: rank(with zeta)=0 rank(without)=0 => zeta-involving 0
+family h m=11: rank(with zeta)=0 rank(without)=0 => zeta-involving 0
+total elapsed 196.6 s

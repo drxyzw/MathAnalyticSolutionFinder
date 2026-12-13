@@ -1,0 +1,61 @@
+OUTPUT FILE (redirect stdout): results/lowdeg_highprec_100000digits.txt
+polynomial PSLQ (m2l) on (1,x,..,x^d), d=2..6, 100000 digits; detection ~ 10^(0.8*D/(d+1)); certificates ON
+target phi_cbrt2 computed in 0.011586142000000000662 s
+target exp_z3 computed in 6.186997342999999816 s
+target log_z3 computed in 6.2892456780000003391 s
+target tan_z3 computed in 6.3148190929999996612 s
+target cos_z3 computed in 6.3237591010000002711 s
+  done phi_cbrt2 deg 6: Found iters 50 normBound 24.6779 time 0.89787255899999995901 s
+  done tan_z3 deg 5: PrecisionExhausted iters 281182 normBound 4.49951e+13333 time 1549.418934930999967 s
+  done log_z3 deg 5: PrecisionExhausted iters 281679 normBound 3.94704e+13333 time 1551.6900669359999938 s
+  done cos_z3 deg 5: PrecisionExhausted iters 281649 normBound 4.89837e+13333 time 1555.0169316999999864 s
+  done exp_z3 deg 5: PrecisionExhausted iters 281952 normBound 3.71018e+13333 time 1562.2901739540000108 s
+  done exp_z3 deg 6: PrecisionExhausted iters 365606 normBound 6.43262e+11428 time 2273.2693270350000603 s
+  done tan_z3 deg 6: PrecisionExhausted iters 365163 normBound 7.11196e+11428 time 2281.1005735869998716 s
+  done cos_z3 deg 6: PrecisionExhausted iters 365552 normBound 4.86492e+11428 time 2283.9799056629999541 s
+  done log_z3 deg 6: PrecisionExhausted iters 365347 normBound 5.55284e+11428 time 2307.3248981159999857 s
+  done exp_z3 deg 4: PrecisionExhausted iters 176341 normBound 2.04609e+16000 time 951.15656762699995852 s
+  done cos_z3 deg 4: PrecisionExhausted iters 176012 normBound 1.39069e+16000 time 951.02021398600004432 s
+  done tan_z3 deg 4: PrecisionExhausted iters 176360 normBound 2.21332e+16000 time 953.18349694599999111 s
+  done exp_z3 deg 3: PrecisionExhausted iters 296084 normBound 6.63712e+20000 time 579.79058442999996714 s
+  done cos_z3 deg 3: PrecisionExhausted iters 296410 normBound 2.83798e+20000 time 589.15549649100000806 s
+  done phi_cbrt2 deg 5: PrecisionExhausted iters 273747 normBound 4.43006e+13333 time 1467.3636672570000883 s
+  done log_z3 deg 3: PrecisionExhausted iters 298835 normBound 2.39082e+20000 time 586.54420695900000737 s
+  done tan_z3 deg 3: PrecisionExhausted iters 297880 normBound 2.14557e+20000 time 591.52798931200004517 s
+  done phi_cbrt2 deg 3: PrecisionExhausted iters 298102 normBound 3.32731e+20000 time 598.29631104400004915 s
+  done log_z3 deg 4: PrecisionExhausted iters 176137 normBound 1.55089e+16000 time 985.07792483499997616 s
+  done exp_z3 deg 2: PrecisionExhausted iters 258100 normBound 8.52425e+26666 time 397.60065123800001174 s
+  done phi_cbrt2 deg 4: PrecisionExhausted iters 176430 normBound 3.02082e+16000 time 983.83070398999996087 s
+  done cos_z3 deg 2: PrecisionExhausted iters 260201 normBound 6.41759e+26666 time 396.3959631760000093 s
+  done tan_z3 deg 2: PrecisionExhausted iters 258448 normBound 1.1523e+26667 time 376.08003512699997373 s
+  done log_z3 deg 2: PrecisionExhausted iters 259216 normBound 1.18419e+26667 time 356.98679590500000813 s
+  done phi_cbrt2 deg 2: PrecisionExhausted iters 258227 normBound 2.19242e+26667 time 355.00145578899997645 s
+
+===== SUMMARY (100000 digits) =====
+exp_z3 deg 2: PrecisionExhausted, normBound 10^26666.930656389180513 (detection limit 10^26666.666666666667879), iterations 258100, 397.60065123800001174 s
+exp_z3 deg 3: PrecisionExhausted, normBound 10^20000.821979680225922 (detection limit 10^20000), iterations 296084, 579.79058442999996714 s
+exp_z3 deg 4: PrecisionExhausted, normBound 10^16000.310925187020985 (detection limit 10^16000), iterations 176341, 951.15656762699995852 s
+exp_z3 deg 5: PrecisionExhausted, normBound 10^13333.569394433265188 (detection limit 10^13333.33333333333394), iterations 281952, 1562.2901739540000108 s
+exp_z3 deg 6: PrecisionExhausted, normBound 10^11428.808388092080349 (detection limit 10^11428.571428571429351), iterations 365606, 2273.2693270350000603 s
+cos_z3 deg 2: PrecisionExhausted, normBound 10^26666.807372138380742 (detection limit 10^26666.666666666667879), iterations 260201, 396.3959631760000093 s
+cos_z3 deg 3: PrecisionExhausted, normBound 10^20000.453009438810113 (detection limit 10^20000), iterations 296410, 589.15549649100000806 s
+cos_z3 deg 4: PrecisionExhausted, normBound 10^16000.143229851752039 (detection limit 10^16000), iterations 176012, 951.02021398600004432 s
+cos_z3 deg 5: PrecisionExhausted, normBound 10^13333.69005176095925 (detection limit 10^13333.33333333333394), iterations 281649, 1555.0169316999999864 s
+cos_z3 deg 6: PrecisionExhausted, normBound 10^11428.687076002952381 (detection limit 10^11428.571428571429351), iterations 365552, 2283.9799056629999541 s
+tan_z3 deg 2: PrecisionExhausted, normBound 10^26667.061565772881295 (detection limit 10^26666.666666666667879), iterations 258448, 376.08003512699997373 s
+tan_z3 deg 3: PrecisionExhausted, normBound 10^20000.33154199881028 (detection limit 10^20000), iterations 297880, 591.52798931200004517 s
+tan_z3 deg 4: PrecisionExhausted, normBound 10^16000.345044723224419 (detection limit 10^16000), iterations 176360, 953.18349694599999111 s
+tan_z3 deg 5: PrecisionExhausted, normBound 10^13333.653165131307105 (detection limit 10^13333.33333333333394), iterations 281182, 1549.418934930999967 s
+tan_z3 deg 6: PrecisionExhausted, normBound 10^11428.851989361734013 (detection limit 10^11428.571428571429351), iterations 365163, 2281.1005735869998716 s
+log_z3 deg 2: PrecisionExhausted, normBound 10^26667.073422877543635 (detection limit 10^26666.666666666667879), iterations 259216, 356.98679590500000813 s
+log_z3 deg 3: PrecisionExhausted, normBound 10^20000.378547590778908 (detection limit 10^20000), iterations 298835, 586.54420695900000737 s
+log_z3 deg 4: PrecisionExhausted, normBound 10^16000.190582193854425 (detection limit 10^16000), iterations 176137, 985.07792483499997616 s
+log_z3 deg 5: PrecisionExhausted, normBound 10^13333.596271958109355 (detection limit 10^13333.33333333333394), iterations 281679, 1551.6900669359999938 s
+log_z3 deg 6: PrecisionExhausted, normBound 10^11428.744515379707082 (detection limit 10^11428.571428571429351), iterations 365347, 2307.3248981159999857 s
+phi_cbrt2 deg 2: PrecisionExhausted, normBound 10^26667.340923508272681 (detection limit 10^26666.666666666667879), iterations 258227, 355.00145578899997645 s
+phi_cbrt2 deg 3: PrecisionExhausted, normBound 10^20000.522092920600699 (detection limit 10^20000), iterations 298102, 598.29631104400004915 s
+phi_cbrt2 deg 4: PrecisionExhausted, normBound 10^16000.480125100511941 (detection limit 10^16000), iterations 176430, 983.83070398999996087 s
+phi_cbrt2 deg 5: PrecisionExhausted, normBound 10^13333.646409263064925 (detection limit 10^13333.33333333333394), iterations 273747, 1467.3636672570000883 s
+phi_cbrt2 deg 6: Found, normBound 10^1.3923086463164375814 (detection limit 10^11428.571428571429351), iterations 50, 0.89787255899999995901 s, RELATION norm 24.677925 coeffs: -1e+01 2e+01 -6 -1 0 3 -1
+PASS validation: (1+sqrt5)/2+2^(1/3) detected exactly from degree 6 on (and not below)
+total elapsed 3461.4981483550000121 s

@@ -1,0 +1,80 @@
+--- exp_z3_deg2
+[verify] enclosure computed in 0.8 s (max log10 width -220017.4)
+[verify] n=3 log10 max|A_ij| ~ 53335.0, det A = +-1: yes (exact), time 0.3 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 8.524254e+26666 (log10 = 26666.931)
+--- exp_z3_deg3
+[verify] enclosure computed in 0.8 s (max log10 width -220016.6)
+[verify] n=4 log10 max|A_ij| ~ 60003.4, det A = +-1: yes (exact), time 0.6 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 6.637120e+20000 (log10 = 20000.822)
+--- exp_z3_deg4
+[verify] enclosure computed in 0.8 s (max log10 width -220016.0)
+[verify] n=5 log10 max|A_ij| ~ 64002.6, det A = +-1: yes (exact), time 1.0 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 2.046092e+16000 (log10 = 16000.311)
+--- exp_z3_deg5
+[verify] enclosure computed in 0.8 s (max log10 width -220015.3)
+[verify] n=6 log10 max|A_ij| ~ 66670.3, det A = +-1: yes (exact), time 1.6 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 3.710175e+13333 (log10 = 13333.569)
+--- exp_z3_deg6
+[verify] enclosure computed in 0.8 s (max log10 width -220014.7)
+[verify] n=7 log10 max|A_ij| ~ 68574.3, det A = +-1: yes (exact), time 2.4 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 6.432623e+11428 (log10 = 11428.808)
+--- cos_z3_deg2
+[verify] enclosure computed in 1.2 s (max log10 width -220019.0)
+[verify] n=3 log10 max|A_ij| ~ 53334.1, det A = +-1: yes (exact), time 0.3 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 6.417593e+26666 (log10 = 26666.807)
+--- cos_z3_deg3
+[verify] enclosure computed in 1.2 s (max log10 width -220019.0)
+[verify] n=4 log10 max|A_ij| ~ 60001.9, det A = +-1: yes (exact), time 0.6 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 2.837981e+20000 (log10 = 20000.453)
+--- cos_z3_deg4
+[verify] enclosure computed in 1.2 s (max log10 width -220019.0)
+[verify] n=5 log10 max|A_ij| ~ 64003.8, det A = +-1: yes (exact), time 1.0 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 1.390688e+16000 (log10 = 16000.143)
+--- cos_z3_deg5
+[verify] enclosure computed in 1.2 s (max log10 width -220019.0)
+[verify] n=6 log10 max|A_ij| ~ 66669.7, det A = +-1: yes (exact), time 1.6 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 4.898372e+13333 (log10 = 13333.690)
+--- cos_z3_deg6
+[verify] enclosure computed in 1.2 s (max log10 width -220019.0)
+[verify] n=7 log10 max|A_ij| ~ 68574.0, det A = +-1: yes (exact), time 2.4 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 4.864923e+11428 (log10 = 11428.687)
+--- tan_z3_deg2
+[verify] enclosure computed in 1.2 s (max log10 width -220017.4)
+[verify] n=3 log10 max|A_ij| ~ 53334.4, det A = +-1: yes (exact), time 0.3 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 1.152301e+26667 (log10 = 26667.062)
+--- tan_z3_deg3
+[verify] enclosure computed in 1.2 s (max log10 width -220016.8)
+[verify] n=4 log10 max|A_ij| ~ 60001.9, det A = +-1: yes (exact), time 0.6 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 2.145567e+20000 (log10 = 20000.332)
+--- tan_z3_deg4
+[verify] enclosure computed in 1.2 s (max log10 width -220016.2)
+[verify] n=5 log10 max|A_ij| ~ 64002.9, det A = +-1: yes (exact), time 1.0 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 2.213323e+16000 (log10 = 16000.345)
+--- tan_z3_deg5
+[verify] enclosure computed in 1.2 s (max log10 width -220015.7)
+[verify] n=6 log10 max|A_ij| ~ 66669.1, det A = +-1: yes (exact), time 1.6 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 4.499509e+13333 (log10 = 13333.653)
+--- tan_z3_deg6
+[verify] enclosure computed in 1.2 s (max log10 width -220015.2)
+[verify] n=7 log10 max|A_ij| ~ 68575.2, det A = +-1: yes (exact), time 2.4 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 7.111961e+11428 (log10 = 11428.852)
+--- log_z3_deg2
+[verify] enclosure computed in 1.0 s (max log10 width -220019.2)
+[verify] n=3 log10 max|A_ij| ~ 53334.7, det A = +-1: yes (exact), time 0.3 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 1.184194e+26667 (log10 = 26667.073)
+--- log_z3_deg3
+[verify] enclosure computed in 1.0 s (max log10 width -220019.2)
+[verify] n=4 log10 max|A_ij| ~ 60002.8, det A = +-1: yes (exact), time 0.6 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 2.390824e+20000 (log10 = 20000.379)
+--- log_z3_deg4
+[verify] enclosure computed in 1.0 s (max log10 width -220019.2)
+[verify] n=5 log10 max|A_ij| ~ 64001.7, det A = +-1: yes (exact), time 1.0 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 1.550894e+16000 (log10 = 16000.191)
+--- log_z3_deg5
+[verify] enclosure computed in 1.0 s (max log10 width -220019.2)
+[verify] n=6 log10 max|A_ij| ~ 66670.9, det A = +-1: yes (exact), time 1.6 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 3.947044e+13333 (log10 = 13333.596)
+--- log_z3_deg6
+[verify] enclosure computed in 1.0 s (max log10 width -220019.2)
+[verify] n=7 log10 max|A_ij| ~ 68573.7, det A = +-1: yes (exact), time 2.4 s
+[verify] CERTIFIED: every integer relation m != 0 of x has |m|_2 >= 5.552843e+11428 (log10 = 11428.745)

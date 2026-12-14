@@ -1,0 +1,33 @@
+config: form=B tag=B30h target=zeta3 threads=10 K=3 tol=1.0e-12 tol2=1.0e-60 sample=1 slice=0/1
+sets: |a|=1764 |b|=1765 |a'|=1204 |b'|=1205 |N|=1205 ; LEFT upper bound 4.047e+07 (0.6 GB)
+LEFT entries dropped by sensitivity filter (minsens=1e-08): 299592 of 35324710
+LEFT built: 35025118 entries in 1.2s
+progress 11.04%  elapsed 1800s  ETA 14502s  n1=0 S2=0
+progress 18.52%  elapsed 3600s  ETA 15836s  n1=0 S2=0
+progress 24.05%  elapsed 5400s  ETA 17054s  n1=0 S2=0
+progress 25.63%  elapsed 7200s  ETA 20892s  n1=0 S2=0
+progress 26.25%  elapsed 9000s  ETA 25287s  n1=0 S2=0
+progress 26.38%  elapsed 10800s  ETA 30140s  n1=0 S2=0
+progress 26.95%  elapsed 12600s  ETA 34161s  n1=0 S2=0
+progress 29.74%  elapsed 14401s  ETA 34022s  n1=0 S2=0
+progress 32.71%  elapsed 16201s  ETA 33335s  n1=0 S2=0
+progress 33.48%  elapsed 18001s  ETA 35768s  n1=0 S2=0
+progress 33.98%  elapsed 19801s  ETA 38466s  n1=0 S2=0
+progress 34.11%  elapsed 21601s  ETA 41717s  n1=0 S2=0
+progress 35.15%  elapsed 23401s  ETA 43164s  n1=0 S2=0
+progress 38.74%  elapsed 25201s  ETA 39851s  n1=0 S2=0
+progress 40.40%  elapsed 27001s  ETA 39839s  n1=0 S2=0
+progress 40.97%  elapsed 28801s  ETA 41505s  n1=0 S2=0
+progress 41.47%  elapsed 30601s  ETA 43193s  n1=0 S2=0
+progress 41.80%  elapsed 32402s  ETA 45118s  n1=0 S2=0
+progress 43.09%  elapsed 34202s  ETA 45171s  n1=0 S2=0
+progress 49.02%  elapsed 36002s  ETA 37438s  n1=0 S2=0
+progress 63.61%  elapsed 37802s  ETA 21625s  n1=0 S2=0
+progress 79.04%  elapsed 39602s  ETA 10501s  n1=0 S2=0
+progress 90.78%  elapsed 41402s  ETA 4203s  n1=0 S2=0
+RIGHT done: 42073.4s, lookups 9.2342e+11, nominal combos 2.9545e+11, lookups/combo 3.125, thread-us/lookup 0.456
+effective search size (#LEFT x #RIGHT lookups) = 3.5025e+07 x 9.2342e+11 = 3.2343e+19   (sampled fraction 1)
+stage1 (double, tol=1.0e-12) hits: 7256781  (mean 7.859e-06 per lookup)
+stage1.5 (long double, tol=1.0e-15) survivors: 9197
+expected chance stage2 (tol2=1.0e-60) ~ n1*tol2/tol = 7.257e-42 ; measured float128 survivors: 0
+expected chance MPFR-300 (1e-290) ~ 7.257e-272 ; measured: 0 ; VERIFIED (1e-990): 0

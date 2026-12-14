@@ -1,0 +1,37 @@
+=== E-value / D-value test: digits=3000 (m2l PSLQ)
+elapsed after columns: 220.023644 s; n = 20
+T_j cross-check, tanh-sinh quadrature vs Gamma^{(j)}(1) - (-1)^j j! E^-_{j+1}:
+  T_1 = 0.21938393439552027367716377546   log10|quad - gamma-route| = -2999.1
+  T_2 = 0.195686394433340358651075578091   log10|quad - gamma-route| = -3000.2
+  T_3 = 0.21362095157085010695476852967   log10|quad - gamma-route| = -2998.1
+sign convention: gamma - (E-_2 - T_1) -> log10 residual -2999.1   [gamma = sum (-1)^n/(n!(n+1)^2) - E_1(1)]
+E_1(1) = T_1 check: T_1 vs 0.21938393439552027367716377546012164903104729...: 0.21938393439552027367716377546
+trivial: E+_1 - (e-1): -2998.9; E-_1 - (1-1/e): -2999.2
+
+--- full basis with peeling (20 columns) ---
+n=20 status=Found log10(normBound)=0.00124302 [0.0240897 s]
+  relation: +1*g -1*E-_2 +1*T_1  VERIFIED (2x digits); peel column T_1
+n=19 status=Found log10(normBound)=0.00414778 [0.0256917 s]
+  relation: +1*1 -1*1/e -1*E-_1  VERIFIED (2x digits); peel column E-_1
+n=18 status=Found log10(normBound)=0.233365 [0.0348729 s]
+  relation: -1*1 +1*e -1*E+_1  VERIFIED (2x digits); peel column E+_1
+n=17 status=Found log10(normBound)=0.837927 [0.0500314 s]
+  relation: +6*g^2 +1*pi^2 -12*E-_3 -6*T_2  VERIFIED (2x digits); peel column T_2
+n=16 status=Found log10(normBound)=0.744159 [0.0392024 s]
+  relation: +2*g^3 +1*g*pi^2 +4*zeta3 -12*E-_4 +2*T_3  VERIFIED (2x digits); peel column T_3
+n=15 status=PrecisionExhausted log10(normBound)=160.221 [3.10455 s]  -> no further relation
+peeled relations: 5
+
+--- without T_3 (19 columns) ---
+n=19 status=Found log10(normBound)=0.000424048 [0.0160716 s]
+  relation: +1*g -1*E-_2 +1*T_1  VERIFIED (2x digits); peel column T_1
+n=18 status=Found log10(normBound)=0.000967261 [0.0246972 s]
+  relation: +1*1 -1*1/e -1*E-_1  VERIFIED (2x digits); peel column E-_1
+n=17 status=Found log10(normBound)=0.209748 [0.0274741 s]
+  relation: -1*1 +1*e -1*E+_1  VERIFIED (2x digits); peel column E+_1
+n=16 status=Found log10(normBound)=0.860176 [0.0446965 s]
+  relation: +6*g^2 +1*pi^2 -12*E-_3 -6*T_2  VERIFIED (2x digits); peel column T_2
+n=15 status=PrecisionExhausted log10(normBound)=160.221 [3.09456 s]  -> no further relation
+peeled relations: 4
+
+SUMMARY: relations found: full basis 5 (expected >= 5: E+_1, E-_1 trivial, Gamma', Gamma'', Gamma'''), without T_3 4 (expected >= 4); total elapsed 264.046330 s

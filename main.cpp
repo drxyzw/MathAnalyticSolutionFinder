@@ -101,8 +101,13 @@ int main()
 	//test_pslq_lowdeg_highprec(100000, 6); // E2 chunk 2: LOWDEG_TARGETS=exp_z3,cos_z3,tan_z3,log_z3,phi_cbrt2 LOWDEG_CERT=1 -> results/lowdeg_highprec_100000digits_E2.txt
 
 	//test_pslq_zeta3_func_linear_basis(3000); // function-of-zeta3 linear basis (e,gamma,pi,G,log p): smoke ZETA3_FLB_STRIDE=.. ZETA3_FLB_TAG=smoke; production see report
+	test_pslq_zeta3_func_linear_basis(1600); // level-4 composites: run with ZETA3_FLB_LEVELS=4
 
-	test_pslq_e4_independence(4000); // E4 -> results/e4_independence_<digits>digits.txt (env E4_PARTS/E4_THREADS/E4_D1..3)
+	//test_pslq_zeta_central_binomial(3000, 3); // P1 (corrected columns; CB_OLDCOLS=1 for the old basis; also w=5) -> results/zeta3_central_binomial_3000digits_newcols.txt
+	//test_pslq_zeta3_exp_polynomial(5000); // P2 -> results/zeta3_exp_polynomial_5000digits.txt (env P2_THREADS/P2_TAG/P2_PARTS)
+	//test_pslq_evalue_gamma(3000); // P3 -> results/evalue_gamma_3000digits.txt
+
+	//test_pslq_e4_independence(4000); // E4 -> results/e4_independence_<digits>digits.txt (env E4_PARTS/E4_THREADS/E4_D1..3)
 
 	//test_pslq_zeta3_func_linear_basis_coef(1000); // form A y=f(b*g(zeta3*alpha)+beta); build to main_flbc; env ZETA3_FLBC_*
 

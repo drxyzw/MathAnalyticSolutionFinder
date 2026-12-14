@@ -1,0 +1,124 @@
+=== zeta(3) as a zero of an exponential polynomial: digits=5000 threads=10 (m2l PSLQ) parts=ELT3
+jobs: 84 (n up to 42)
+[EXP  u=zeta3*pi^0 I=20 J=1] n=42 status=PrecisionExhausted log10(normBound)=95.277 [326.012 s]
+[LOG  u=zeta3*pi^-1 I=1 J=20] n=42 status=PrecisionExhausted log10(normBound)=95.4951 [329.296 s]
+[EXP  u=zeta3*pi^-1 I=1 J=20] n=42 status=PrecisionExhausted log10(normBound)=95.5121 [337.362 s]
+[EXP  u=zeta3*pi^0 I=1 J=20] n=42 status=PrecisionExhausted log10(normBound)=95.5363 [354.204 s]
+[TRIG u=zeta3*pi^0 I=1 J=10] n=42 status=PrecisionExhausted log10(normBound)=95.5394 [354.956 s]
+[TRIG u=zeta3*pi^-1 I=1 J=10] n=42 status=PrecisionExhausted log10(normBound)=95.4214 [357.383 s]
+[LOG  u=zeta3*pi^0 I=20 J=1] n=42 status=PrecisionExhausted log10(normBound)=95.4844 [383.978 s]
+[LOG  u=zeta3*pi^0 I=1 J=20] n=42 status=PrecisionExhausted log10(normBound)=95.4418 [401.505 s]
+[LOG  u=zeta3*pi^-1 I=20 J=1] n=42 status=PrecisionExhausted log10(normBound)=95.3599 [416.482 s]
+[EXP  u=zeta3*pi^-1 I=20 J=1] n=42 status=PrecisionExhausted log10(normBound)=95.3726 [421.221 s]
+[EXP  u=zeta3*pi^-2 I=1 J=20] n=42 status=PrecisionExhausted log10(normBound)=95.4457 [332.262 s]
+[VAL Omega (u e^u = 1) I=20 J=1] n=42 status=Found log10(normBound)=0.0391802 relation: +1*u^0*e^u^0 -1*u^1*e^u^1  VERIFIED [0.306213 s]
+[VAL planted 3u^2-2u e^u+5=0 I=20 J=1] n=42 status=Found log10(normBound)=3.23596e-08 relation: +5*u^7*e^u^0 -2*u^8*e^u^1 +3*u^9*e^u^0  VERIFIED [1.48978 s]
+[VAL planted 3u^2-2u log u-5=0 I=20 J=1] n=42 status=Found log10(normBound)=1.01479e-07 relation: +5*u^7*log(u)^0 +2*u^8*log(u)^1 -3*u^9*log(u)^0  VERIFIED [2.42461 s]
+[VAL Omega (u e^u = 1) I=1 J=20] n=42 status=Found log10(normBound)=1.56604e-11 relation: +1*u^0*e^u^18 -1*u^1*e^u^19  VERIFIED [0.380082 s]
+[VAL planted 3e^{2u}-2u e^u-5=0 I=1 J=20] n=42 status=Found log10(normBound)=1.01479e-07 relation: +5*u^0*e^u^8 +2*u^0*e^u^10 -3*u^0*e^u^12 +2*u^1*e^u^9 +2*u^1*e^u^11  VERIFIED [2.46176 s]
+[VAL planted 3log^2 u-2u log u-5=0 I=1 J=20] n=42 status=Found log10(normBound)=4.95052e-05 relation: +5*u^0*log(u)^7 -3*u^0*log(u)^9 +5*u^0*log(u)^10 -3*u^0*log(u)^12 +2*u^1*log(u)^8 +2*u^1*log(u)^11  VERIFIED [2.37935 s]
+[VAL Dottie (cos d = d) I=1 J=10] n=42 status=Found log10(normBound)=0.000123811 relation: +1*u^0*cos(1u) -1*u^1*1  VERIFIED [1.05356 s]
+[VAL u=pi (sin pi=0, cos pi=-1) I=1 J=10] n=42 status=Found log10(normBound)=0 relation: +1*u^1*1 +1*u^1*cos(9u)  VERIFIED [0.344832 s]
+[EXP  u=zeta3*pi^-3 I=20 J=1] n=42 status=PrecisionExhausted log10(normBound)=95.2671 [327.948 s]
+[LOG  u=zeta3*pi^-2 I=1 J=20] n=42 status=PrecisionExhausted log10(normBound)=95.268 [332.342 s]
+[EXP  u=zeta3*pi^-2 I=20 J=1] n=42 status=PrecisionExhausted log10(normBound)=95.4077 [386.957 s]
+[TRIG u=zeta3*pi^-2 I=1 J=10] n=42 status=PrecisionExhausted log10(normBound)=95.5264 [365.729 s]
+[VAL Dottie (cos d = d) I=2 J=6] n=39 status=Found log10(normBound)=0.000170305 relation: +1*u^1*cos(1u) -1*u^2*1  VERIFIED [1.0393 s]
+[VAL u=pi (sin pi=0, cos pi=-1) I=2 J=6] n=39 status=Found log10(normBound)=0 relation: +1*u^2*1 +1*u^2*cos(5u)  VERIFIED [0.343509 s]
+[LOG  u=zeta3*pi^-3 I=20 J=1] n=42 status=PrecisionExhausted log10(normBound)=95.4382 [330.522 s]
+[TRIG u=zeta3*pi^-3 I=1 J=10] n=42 status=PrecisionExhausted log10(normBound)=95.5798 [368.514 s]
+[EXP  u=zeta3*pi^-3 I=1 J=20] n=42 status=PrecisionExhausted log10(normBound)=95.4536 [408.015 s]
+[LOG  u=zeta3*pi^-2 I=20 J=1] n=42 status=PrecisionExhausted log10(normBound)=95.5092 [456.118 s]
+[LOG  u=zeta3*pi^-3 I=1 J=20] n=42 status=PrecisionExhausted log10(normBound)=95.2724 [470.633 s]
+[TRIG u=zeta3*pi^0 I=11 J=1] n=36 status=PrecisionExhausted log10(normBound)=111.348 [227.469 s]
+[TRIG u=zeta3*pi^-2 I=2 J=6] n=39 status=PrecisionExhausted log10(normBound)=102.726 [278.587 s]
+[TRIG u=zeta3*pi^0 I=2 J=6] n=39 status=PrecisionExhausted log10(normBound)=102.625 [299.61 s]
+[VAL Dottie (cos d = d) I=11 J=1] n=36 status=Found log10(normBound)=0.0375369 relation: +1*u^10*cos(1u) -1*u^11*1  VERIFIED [0.64945 s]
+[VAL u=pi (sin pi=0, cos pi=-1) I=11 J=1] n=36 status=PrecisionExhausted log10(normBound)=0 [0.189812 s]
+[VAL Dottie (cos d = d) I=3 J=4] n=36 status=Found log10(normBound)=0.000231236 relation: +1*u^2*cos(1u) -1*u^3*1  VERIFIED [0.747656 s]
+[VAL u=pi (sin pi=0, cos pi=-1) I=3 J=4] n=36 status=PrecisionExhausted log10(normBound)=0 [0.189988 s]
+[TRIG u=zeta3*pi^0 I=3 J=4] n=36 status=PrecisionExhausted log10(normBound)=111.522 [248.425 s]
+[TRIG u=zeta3*pi^-1 I=2 J=6] n=39 status=PrecisionExhausted log10(normBound)=102.782 [301.474 s]
+[TRIG u=zeta3*pi^-1 I=11 J=1] n=36 status=PrecisionExhausted log10(normBound)=111.112 [223.676 s]
+[TRIG u=zeta3*pi^-2 I=11 J=1] n=36 status=PrecisionExhausted log10(normBound)=111.551 [227.432 s]
+[TRIG u=zeta3*pi^-1 I=3 J=4] n=36 status=PrecisionExhausted log10(normBound)=111.448 [255.459 s]
+[TRIG u=zeta3*pi^-3 I=2 J=6] n=39 status=PrecisionExhausted log10(normBound)=102.675 [369.599 s]
+[TRIG u=zeta3*pi^-2 I=3 J=4] n=36 status=PrecisionExhausted log10(normBound)=111.361 [224.982 s]
+[EXP  u=zeta3*pi^0 I=6 J=4] n=35 status=PrecisionExhausted log10(normBound)=114.29 [209.732 s]
+[EXP  u=zeta3*pi^0 I=4 J=6] n=35 status=PrecisionExhausted log10(normBound)=114.354 [219.355 s]
+[LOG  u=zeta3*pi^0 I=6 J=4] n=35 status=PrecisionExhausted log10(normBound)=114.427 [220.05 s]
+[LOG  u=zeta3*pi^0 I=4 J=6] n=35 status=PrecisionExhausted log10(normBound)=114.543 [209.679 s]
+[TRIG u=zeta3*pi^0 I=6 J=2] n=35 status=PrecisionExhausted log10(normBound)=114.429 [208.018 s]
+[TRIG u=zeta3*pi^-3 I=3 J=4] n=36 status=PrecisionExhausted log10(normBound)=111.153 [286.412 s]
+[EXP  u=zeta3*pi^-1 I=6 J=4] n=35 status=PrecisionExhausted log10(normBound)=114.341 [239.239 s]
+[TRIG u=zeta3*pi^-3 I=11 J=1] n=36 status=PrecisionExhausted log10(normBound)=111.325 [351.145 s]
+[EXP  u=zeta3*pi^-1 I=4 J=6] n=35 status=PrecisionExhausted log10(normBound)=114.527 [230.152 s]
+[LOG  u=zeta3*pi^-1 I=6 J=4] n=35 status=PrecisionExhausted log10(normBound)=114.557 [230.142 s]
+[LOG  u=zeta3*pi^-1 I=4 J=6] n=35 status=PrecisionExhausted log10(normBound)=114.513 [210.108 s]
+[EXP  u=zeta3*pi^-2 I=4 J=6] n=35 status=PrecisionExhausted log10(normBound)=114.381 [209.885 s]
+[EXP  u=zeta3*pi^-2 I=6 J=4] n=35 status=PrecisionExhausted log10(normBound)=114.497 [229.594 s]
+[TRIG u=zeta3*pi^-1 I=6 J=2] n=35 status=PrecisionExhausted log10(normBound)=114.539 [258.376 s]
+[VAL Omega (u e^u = 1) I=6 J=4] n=35 status=Found log10(normBound)=0.00107629 relation: +1*u^0*e^u^3 -1*u^1*e^u^4  VERIFIED [0.255544 s]
+[VAL planted 3u^2-2u e^u+5=0 I=6 J=4] n=35 status=Found log10(normBound)=4.77595e-08 relation: -5*u^2*e^u^0 +2*u^3*e^u^1 +2*u^4*e^u^0 -2*u^5*e^u^1 +3*u^6*e^u^0  VERIFIED [0.644813 s]
+[VAL planted 3e^{2u}-2u e^u-5=0 I=6 J=4] n=35 status=Found log10(normBound)=0.0330026 relation: -5*u^5*e^u^2 +3*u^5*e^u^4 -2*u^6*e^u^3  VERIFIED [0.79317 s]
+[VAL planted 3u^2-2u log u-5=0 I=6 J=4] n=35 status=Found log10(normBound)=0.13495 relation: +5*u^3*log(u)^3 +2*u^4*log(u)^4 -3*u^5*log(u)^3  VERIFIED [1.56027 s]
+[VAL planted 3log^2 u-2u log u-5=0 I=6 J=4] n=35 status=Found log10(normBound)=0.0464002 relation: -5*u^4*log(u)^1 +3*u^4*log(u)^3 -5*u^5*log(u)^0 +1*u^5*log(u)^2 -2*u^6*log(u)^1  VERIFIED [0.471573 s]
+[VAL Omega (u e^u = 1) I=4 J=6] n=35 status=Found log10(normBound)=0.000111106 relation: +1*u^0*e^u^3 -1*u^3*e^u^6  VERIFIED [0.248208 s]
+[LOG  u=zeta3*pi^-2 I=4 J=6] n=35 status=PrecisionExhausted log10(normBound)=114.437 [211.427 s]
+[VAL planted 3u^2-2u e^u+5=0 I=4 J=6] n=35 status=Found log10(normBound)=0.0774215 relation: +5*u^1*e^u^2 -2*u^2*e^u^3 +3*u^3*e^u^2  VERIFIED [1.27923 s]
+[VAL planted 3e^{2u}-2u e^u-5=0 I=4 J=6] n=35 status=Found log10(normBound)=0.00465209 relation: -5*u^3*e^u^0 +3*u^3*e^u^2 -2*u^4*e^u^1  VERIFIED [0.894372 s]
+[VAL planted 3log^2 u-2u log u-5=0 I=4 J=6] n=35 status=Found log10(normBound)=0.00779439 relation: -5*u^3*log(u)^2 -2*u^3*log(u)^4 +3*u^3*log(u)^6 -2*u^4*log(u)^3 -2*u^4*log(u)^5  VERIFIED [0.562458 s]
+[VAL planted 3u^2-2u log u-5=0 I=4 J=6] n=35 status=Found log10(normBound)=0.16017 relation: -5*u^0*log(u)^3 -5*u^1*log(u)^2 -2*u^1*log(u)^4 +5*u^2*log(u)^2 -4*u^2*log(u)^3 +3*u^3*log(u)^2 +2*u^3*log(u)^3 -2*u^3*log(u)^4 -3*u^4*log(u)^2 +3*u^4*log(u)^3  VERIFIED [1.35637 s]
+[VAL u=pi (sin pi=0, cos pi=-1) I=6 J=2] n=35 status=PrecisionExhausted log10(normBound)=0 [0.179351 s]
+[VAL u=pi cos-only basis (cos pi=-1) I=11 J=1] n=24 status=Found log10(normBound)=1.12728e-12 relation: +1*u^11*1 +1*u^11*cos(1u)  VERIFIED [0.0912435 s]
+[VAL Dottie (cos d = d) I=6 J=2] n=35 status=Found log10(normBound)=0.000411791 relation: +1*u^4*cos(1u) +1*u^5*cos(2u) -2*u^6*cos(1u)  VERIFIED [0.673995 s]
+[VAL u=pi cos-only basis (cos pi=-1) I=1 J=10] n=22 status=Found log10(normBound)=0.00182377 relation: +1*u^1*1 +1*u^1*cos(9u)  VERIFIED [0.0926687 s]
+[VAL u=pi cos-only basis (cos pi=-1) I=6 J=2] n=21 status=Found log10(normBound)=7.03784e-08 relation: +1*u^6*1 +1*u^6*cos(1u)  VERIFIED [0.0905815 s]
+[VAL u=pi cos-only basis (cos pi=-1) I=2 J=6] n=21 status=Found log10(normBound)=0.000286682 relation: +1*u^2*1 +1*u^2*cos(5u)  VERIFIED [0.0848281 s]
+[VAL u=pi cos-only basis (cos pi=-1) I=3 J=4] n=20 status=Found log10(normBound)=4.06047e-05 relation: +1*u^3*1 -1*u^3*cos(4u)  VERIFIED [0.0798254 s]
+[TRIG u=zeta3*pi^-2 I=6 J=2] n=35 status=PrecisionExhausted log10(normBound)=114.47 [219.343 s]
+[EXP  u=zeta3*pi^-3 I=6 J=4] n=35 status=PrecisionExhausted log10(normBound)=114.426 [207.512 s]
+[EXP  u=zeta3*pi^-3 I=4 J=6] n=35 status=PrecisionExhausted log10(normBound)=114.438 [212.527 s]
+[LOG  u=zeta3*pi^-2 I=6 J=4] n=35 status=PrecisionExhausted log10(normBound)=114.487 [320.224 s]
+[LOG  u=zeta3*pi^-3 I=6 J=4] n=35 status=PrecisionExhausted log10(normBound)=114.485 [209.311 s]
+[LOG  u=zeta3*pi^-3 I=4 J=6] n=35 status=PrecisionExhausted log10(normBound)=114.456 [186.563 s]
+[TRIG u=zeta3*pi^-3 I=6 J=2] n=35 status=PrecisionExhausted log10(normBound)=114.467 [177.992 s]
+[3VAR pi^a zeta3^b (e^zeta3)^c, a+b+c<=4] n=35 status=PrecisionExhausted log10(normBound)=114.498 [178.609 s]
+
+===== SUMMARY =====
+PASS VAL Omega (u e^u = 1) I=20 J=1  (expect u*e^u - 1)  status=Found relation: +1*u^0*e^u^0 -1*u^1*e^u^1
+PASS VAL planted 3u^2-2u e^u+5=0 I=20 J=1  (expect 3u^2-2u*e^u+5)  status=Found relation: +5*u^7*e^u^0 -2*u^8*e^u^1 +3*u^9*e^u^0
+PASS VAL planted 3u^2-2u log u-5=0 I=20 J=1  (expect 3u^2-2u*log(u)-5)  status=Found relation: +5*u^7*log(u)^0 +2*u^8*log(u)^1 -3*u^9*log(u)^0
+PASS VAL Omega (u e^u = 1) I=1 J=20  (expect u*e^u - 1)  status=Found relation: +1*u^0*e^u^18 -1*u^1*e^u^19
+PASS VAL planted 3e^{2u}-2u e^u-5=0 I=1 J=20  (expect 3F^2-2uF-5)  status=Found relation: +5*u^0*e^u^8 +2*u^0*e^u^10 -3*u^0*e^u^12 +2*u^1*e^u^9 +2*u^1*e^u^11
+PASS VAL planted 3log^2 u-2u log u-5=0 I=1 J=20  (expect 3L^2-2uL-5)  status=Found relation: +5*u^0*log(u)^7 -3*u^0*log(u)^9 +5*u^0*log(u)^10 -3*u^0*log(u)^12 +2*u^1*log(u)^8 +2*u^1*log(u)^11
+PASS VAL Dottie (cos d = d) I=1 J=10  (expect cos(u)-u)  status=Found relation: +1*u^0*cos(1u) -1*u^1*1
+PASS VAL u=pi (sin pi=0, cos pi=-1) I=1 J=10  (expect sin(u)=0 / cos(u)+1=0)  status=Found relation: +1*u^1*1 +1*u^1*cos(9u)
+PASS VAL Dottie (cos d = d) I=2 J=6  (expect cos(u)-u)  status=Found relation: +1*u^1*cos(1u) -1*u^2*1
+PASS VAL u=pi (sin pi=0, cos pi=-1) I=2 J=6  (expect sin(u)=0 / cos(u)+1=0)  status=Found relation: +1*u^2*1 +1*u^2*cos(5u)
+PASS VAL Dottie (cos d = d) I=11 J=1  (expect cos(u)-u)  status=Found relation: +1*u^10*cos(1u) -1*u^11*1
+FAIL VAL u=pi (sin pi=0, cos pi=-1) I=11 J=1  (expect sin(u)=0 / cos(u)+1=0)  status=PrecisionExhausted
+PASS VAL Dottie (cos d = d) I=3 J=4  (expect cos(u)-u)  status=Found relation: +1*u^2*cos(1u) -1*u^3*1
+FAIL VAL u=pi (sin pi=0, cos pi=-1) I=3 J=4  (expect sin(u)=0 / cos(u)+1=0)  status=PrecisionExhausted
+PASS VAL Omega (u e^u = 1) I=6 J=4  (expect u*e^u - 1)  status=Found relation: +1*u^0*e^u^3 -1*u^1*e^u^4
+PASS VAL planted 3u^2-2u e^u+5=0 I=6 J=4  (expect 3u^2-2u*e^u+5)  status=Found relation: -5*u^2*e^u^0 +2*u^3*e^u^1 +2*u^4*e^u^0 -2*u^5*e^u^1 +3*u^6*e^u^0
+PASS VAL planted 3e^{2u}-2u e^u-5=0 I=6 J=4  (expect 3F^2-2uF-5)  status=Found relation: -5*u^5*e^u^2 +3*u^5*e^u^4 -2*u^6*e^u^3
+PASS VAL planted 3u^2-2u log u-5=0 I=6 J=4  (expect 3u^2-2u*log(u)-5)  status=Found relation: +5*u^3*log(u)^3 +2*u^4*log(u)^4 -3*u^5*log(u)^3
+PASS VAL planted 3log^2 u-2u log u-5=0 I=6 J=4  (expect 3L^2-2uL-5)  status=Found relation: -5*u^4*log(u)^1 +3*u^4*log(u)^3 -5*u^5*log(u)^0 +1*u^5*log(u)^2 -2*u^6*log(u)^1
+PASS VAL Omega (u e^u = 1) I=4 J=6  (expect u*e^u - 1)  status=Found relation: +1*u^0*e^u^3 -1*u^3*e^u^6
+PASS VAL planted 3u^2-2u e^u+5=0 I=4 J=6  (expect 3u^2-2u*e^u+5)  status=Found relation: +5*u^1*e^u^2 -2*u^2*e^u^3 +3*u^3*e^u^2
+PASS VAL planted 3e^{2u}-2u e^u-5=0 I=4 J=6  (expect 3F^2-2uF-5)  status=Found relation: -5*u^3*e^u^0 +3*u^3*e^u^2 -2*u^4*e^u^1
+PASS VAL planted 3u^2-2u log u-5=0 I=4 J=6  (expect 3u^2-2u*log(u)-5)  status=Found relation: -5*u^0*log(u)^3 -5*u^1*log(u)^2 -2*u^1*log(u)^4 +5*u^2*log(u)^2 -4*u^2*log(u)^3 +3*u^3*log(u)^2 +2*u^3*log(u)^3 -2*u^3*log(u)^4 -3*u^4*log(u)^2 +3*u^4*log(u)^3
+PASS VAL planted 3log^2 u-2u log u-5=0 I=4 J=6  (expect 3L^2-2uL-5)  status=Found relation: -5*u^3*log(u)^2 -2*u^3*log(u)^4 +3*u^3*log(u)^6 -2*u^4*log(u)^3 -2*u^4*log(u)^5
+PASS VAL Dottie (cos d = d) I=6 J=2  (expect cos(u)-u)  status=Found relation: +1*u^4*cos(1u) +1*u^5*cos(2u) -2*u^6*cos(1u)
+FAIL VAL u=pi (sin pi=0, cos pi=-1) I=6 J=2  (expect sin(u)=0 / cos(u)+1=0)  status=PrecisionExhausted
+PASS VAL u=pi cos-only basis (cos pi=-1) I=11 J=1  (expect cos(u)+1=0)  status=Found relation: +1*u^11*1 +1*u^11*cos(1u)
+PASS VAL u=pi cos-only basis (cos pi=-1) I=1 J=10  (expect cos(u)+1=0)  status=Found relation: +1*u^1*1 +1*u^1*cos(9u)
+PASS VAL u=pi cos-only basis (cos pi=-1) I=6 J=2  (expect cos(u)+1=0)  status=Found relation: +1*u^6*1 +1*u^6*cos(1u)
+PASS VAL u=pi cos-only basis (cos pi=-1) I=2 J=6  (expect cos(u)+1=0)  status=Found relation: +1*u^2*1 +1*u^2*cos(5u)
+PASS VAL u=pi cos-only basis (cos pi=-1) I=3 J=4  (expect cos(u)+1=0)  status=Found relation: +1*u^3*1 -1*u^3*cos(4u)
+group 3VAR: 1 jobs without relation, min log10(normBound) = 114.497742
+group EXP: 16 jobs without relation, min log10(normBound) = 95.267067
+group LOG: 16 jobs without relation, min log10(normBound) = 95.268008
+group TRIG: 20 jobs without relation, min log10(normBound) = 95.421369
+VALIDATION: 28/31 PASS; real hits 0, spurious 0; total elapsed 1615.061216 s

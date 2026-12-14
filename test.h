@@ -66,3 +66,6 @@ void test_pslq_zeta3_linear_forms(int digits); // E3: Baker-type linear forms: (
 void test_pslq_zeta3_func_linear_basis(int digits); // linear relations c0*y+c1+c2*e+c3*gamma+c4*pi+c5*G+sum_{p<100}c_p log p=0 for y=f(zeta3 pi^k) (levels 1..3 composites); env ZETA3_FLB_LEVELS/THREADS/STRIDE/MAXJOBS/TAG/NOVAL; output results/zeta3_func_linear_basis_<digits>digits.txt
 void test_pslq_e4_independence(int digits); // E4: independence checks: P1 level-2 alternating MZV monomials (w<=10), P2 level-4 (G, Im Li3((1+i)/2), beta(4)), P3 exponential periods/E-values (e,gamma,log A,zeta'(2),Ei(1),Bessel,...); planted validations; env E4_PARTS/E4_THREADS/E4_D1..3/E4_WMAX1/E4_WMAX2/E4_TAG/E4_MAXJOBS/E4_COUNT_ONLY; output results/e4_independence_<digits>digits[_tag].txt
 void test_pslq_zeta3_func_linear_basis_coef(int digits); // form A y=f(b*g(zeta3*alpha)+beta), linear basis n=31; env ZETA3_FLBC_THREADS/STRIDE/MAXJOBS/TAG/NOVAL/COUNTONLY; output results/zeta3_func_linear_basis_coef_<digits>digits.txt
+
+void test_pslq_zeta3_exp_polynomial(int digits); // P2: zeta(3)pi^k as a root of exponential/trig polynomials; -> results/zeta3_exp_polynomial_<digits>digits.txt
+void test_pslq_evalue_gamma(int digits); // P3: E-value/D-value basis with gamma, T_j, E_s^+-; -> results/evalue_gamma_<digits>digits.txt

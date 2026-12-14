@@ -986,6 +986,11 @@ void test_pslq_zeta_weight_homogeneous(int digits, int minWeight, int maxWeight,
 	std::cout << "elapsed " << std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() << " s" << std::endl;
 }
 
+// Corrected weight-w constant columns (P1, 2026-12-14); defined at the end of this file. Computed at the current default precision.
+// w=3: pi^3, pi^2 log2, log2^3, sqrt3 pi^3, pi Cl2(pi/3), pi G, G log2, pi log2^2, Im Li3((1+i)/2), pi^2 log3, log3^3, Li3(1/3), Li3(1/4);
+// w=5: pi^2 z3, z3 log2^2, pi^4 log2, pi^2 log2^3, log2^5, pi^5, sqrt3 pi^5, pi Cl4(pi/3), pi^3 G, pi beta(4), Li5(1/2), Li4(1/2) log2. Optional leading "1".
+struct NewCol { std::string lab; mpreal v; };
+std::vector<NewCol> newWeightCols(int w, bool withOne);
 // S(s,j,k) = sum_{n>=1} s^n / (n^j C(2n,n)^k); if h2, the extra factor H_{n-1}^{(2)} is inserted.
 static mpreal centralBinomialSeries(long s, int j, int k, bool h2 = false)
 {
@@ -1035,6 +1040,20 @@ void test_pslq_zeta_central_binomial(int digits, int targetZeta)
 			return std::vector<mpreal>{ pi2 * z3, z3 * l * l, pi2 * pi2 * l, pi2 * l * l * l, l * l * l * l * l };
 		};
 	}
+	// P1: corrected constant columns by default; CB_OLDCOLS=1 reproduces the 2026-11-14 basis.
+	const bool oldCols = std::getenv("CB_OLDCOLS") && std::atoi(std::getenv("CB_OLDCOLS")) != 0;
+	if (!oldCols)
+	{
+		const auto sp = mpreal::get_default_prec();
+		mpreal::set_default_prec(256);
+		eLab.clear();
+		for (auto& c : newWeightCols(w, false)) eLab.push_back(c.lab);
+		mpreal::set_default_prec(sp);
+		elem = [w]() { std::vector<mpreal> v; for (auto& c : newWeightCols(w, false)) v.push_back(c.v); return v; };
+	}
+	std::cout << "CB constant columns (" << (oldCols ? "OLD" : "NEW") << "): ";
+	for (auto& l : eLab) std::cout << l << "; ";
+	std::cout << std::endl;
 	auto build = [&](const std::vector<Ser>& sers, bool useElem, bool useZeta) {
 		Labels L;
 		if (useZeta) L.push_back("zeta(" + std::to_string(w) + ")");
@@ -1072,6 +1091,67 @@ void test_pslq_zeta_central_binomial(int digits, int targetZeta)
 				[](int) { return std::vector<mpreal>{ centralBinomialSeries(1, 2, 1), mpfr::const_pi() * mpfr::const_pi() }; }, L, digits);
 		}
 	}
+	if (!oldCols)
+	{
+		// P1 validations with the NEW columns: target series vs [zeta(w), all new constants]; expected closed forms are also checked directly.
+		const int vd = (int)(std::getenv("CB_VALDIGITS") ? std::atoi(std::getenv("CB_VALDIGITS")) : std::min(digits, 1500));
+		// sum_{n>=1} 1/(n^j C(3n,n) 2^n)
+		auto series3n = [](int j) {
+			const mpreal eps = mpfr::pow(mpreal(2), -(long)mpreal::get_default_prec() - 40);
+			mpreal sum = 0, q = mpreal(1) / 2; // n=1: 1/(C(3,1) 2) is q/3 ; keep q_n = 1/(C(3n,n) 2^n)
+			q = mpreal(1) / 6;
+			for (long n = 1;; ++n)
+			{
+				mpreal nj = 1; for (int i = 0; i < j; ++i) nj *= mpreal(n);
+				const mpreal term = q / nj; sum += term;
+				if (n > 10 && mpfr::abs(term) < eps) break;
+				// C(3n+3,n+1)/C(3n,n) = (3n+3)(3n+2)(3n+1)/((n+1)(2n+2)(2n+1)); 2^{n+1}
+				q = q * mpreal((n + 1) * (2 * n + 2) * (2 * n + 1)) / (mpreal(3 * n + 3) * mpreal(3 * n + 2) * mpreal(3 * n + 1) * 2);
+			}
+			return sum;
+		};
+		struct Val { std::string name; std::function<mpreal()> ser; std::function<mpreal()> expect; int wt; };
+		std::vector<Val> vals;
+		if (w == 3)
+		{
+			vals.push_back({ "VA [sanity] S(1,3,1) = (2pi/3)Cl2(pi/3) - (4/3)zeta3", []() { return centralBinomialSeries(1, 3, 1); },
+				[]() { const auto c = newWeightCols(3, false); return 2 * c[4].v / 3 - 4 * mpfr::zeta(mpreal(3)) / 3; }, 3 });
+			vals.push_back({ "VB [sanity] S(2,3,1) = pi G - (35/16)zeta3 + (pi^2/8)log2", []() { return centralBinomialSeries(2, 3, 1); },
+				[]() { const auto c = newWeightCols(3, false); return c[5].v - 35 * mpfr::zeta(mpreal(3)) / 16 + c[1].v / 8; }, 3 });
+			vals.push_back({ "VC [sanity] sum 1/(n^3 C(3n,n) 2^n) = pi G - (33/16)zeta3 + log^3 2/6 - pi^2 log2/24", [series3n]() { return series3n(3); },
+				[]() { const auto c = newWeightCols(3, false); return c[5].v - 33 * mpfr::zeta(mpreal(3)) / 16 + c[2].v / 6 - c[1].v / 24; }, 3 });
+		}
+		else
+			vals.push_back({ "VD [sanity] S(1,5,1) = 2 pi Cl4(pi/3) - (19/3)zeta5 + (pi^2/9)zeta3", []() { return centralBinomialSeries(1, 5, 1); },
+				[]() { const auto c = newWeightCols(5, false); return 2 * c[7].v - 19 * mpfr::zeta(mpreal(5)) / 3 + c[0].v / 9; }, 5 });
+		int vp = 0;
+		for (auto& v : vals)
+		{
+			mpreal::set_default_prec(mpfr::digits2bits(vd));
+			const mpreal d = v.ser() - v.expect();
+			std::cout << v.name << ": direct check log10|series - closed form| = " << (d == 0 ? std::string("-inf") : mpfr::log10(mpfr::abs(d)).toString("%.1Rf")) << std::endl;
+			auto fvec = [&](int dd) {
+				std::vector<mpreal> r; r.push_back(v.ser()); r.push_back(mpfr::zeta(mpreal(w)));
+				for (auto& c : newWeightCols(w, false)) r.push_back(c.v);
+				return r;
+			};
+			Labels L = { "series", "zeta(" + std::to_string(w) + ")" };
+			L.insert(L.end(), eLab.begin(), eLab.end());
+			const auto o = reportLinearRelationSearch(std::cout, v.name + " PSLQ over zeta + NEW columns (digits " + std::to_string(vd) + ")", fvec, L, vd);
+			const bool ok = o.found && o.verified && !o.coeffs.empty() && o.coeffs[0] != "0" && o.coeffs[0] != "-0";
+			if (ok) ++vp;
+			std::cout << (ok ? "PASS " : "FAIL ") << v.name << std::endl;
+		}
+		std::cout << "CB VALIDATION: " << vp << "/" << vals.size() << " PASS" << std::endl;
+		mpreal::set_default_prec(mpfr::digits2bits(digits));
+		{
+			auto fc = [&](int) { return elem(); };
+			reportLinearRelationSearch("C0 [sanity] NEW constants alone (any relation here means a redundant column)", fc, eLab, digits);
+			auto fz = [&](int) { auto v = elem(); v.insert(v.begin(), mpfr::zeta(mpreal(w))); return v; };
+			Labels Lz = { "zeta(" + std::to_string(w) + ")" }; Lz.insert(Lz.end(), eLab.begin(), eLab.end());
+			reportLinearRelationSearch("C1 [sanity] zeta(w) with NEW constants (must be independent)", fz, Lz, digits);
+		}
+	}
 	// main bases
 	std::vector<Ser> base;
 	for (long s : { 1, 2, 3, -2, -3 }) base.push_back({ s, w, 1, false });
@@ -1080,7 +1160,24 @@ void test_pslq_zeta_central_binomial(int digits, int targetZeta)
 	withK.push_back({ -1, w, 1, false });
 	if (w == 5) withK.push_back({ -1, 3, 1, true });
 	run("V3 [sanity] main basis WITH Koecher series: relation must appear", withK, true, true);
-	run("M main basis WITHOUT Koecher series", base, true, true);
+	// Main run with peeling: a found relation involving series is "known" (a series that is itself a closed form in zeta(w) and the constants);
+	// the last series column of the relation is removed and the search repeated until no relation remains.
+	{
+		std::vector<Ser> cur = base;
+		int round = 0;
+		for (;; ++round)
+		{
+			auto p = build(cur, true, true);
+			const auto o = reportLinearRelationSearch(std::cout, "M" + std::to_string(round) + " main basis WITHOUT Koecher series, peeling round " + std::to_string(round), p.second, p.first, digits);
+			if (!o.found) break;
+			int last = -1;
+			for (size_t i = 1; i <= cur.size() && i < o.coeffs.size(); ++i) if (o.coeffs[i] != "0" && o.coeffs[i] != "-0") last = (int)i - 1;
+			if (last < 0 || !o.verified) { std::cout << "M: relation without series columns (or unverified): stop" << std::endl; break; }
+			std::cout << "M: peel series " << lab(cur[last]) << " (a closed form in zeta(" << w << ") and the constants, known)" << std::endl;
+			cur.erase(cur.begin() + last);
+		}
+		std::cout << "M: peeled " << round << " series; remaining " << cur.size() << " series columns" << std::endl;
+	}
 }
 
 void test_pslq_zeta3_elementary_functions(int digits, int maxDegree)
@@ -6009,7 +6106,12 @@ namespace hyp
 		auto c = std::make_shared<Consts>();
 		const mpreal pi = mpfr::const_pi(), l2 = mpfr::log(mpreal(2)), s3 = mpfr::sqrt(mpreal(3));
 		std::vector<mpreal> v;
-		if (w == 3)
+		const bool oldCols = std::getenv("ZETA_HYP_OLDCOLS") && std::atoi(std::getenv("ZETA_HYP_OLDCOLS")) != 0; // P1: corrected columns are the default
+		if (!oldCols && (w == 3 || w == 5))
+		{
+			for (auto& x : newWeightCols(w, true)) { c->lab.push_back(x.lab); v.push_back(x.v); }
+		}
+		else if (w == 3)
 		{
 			const mpreal cl = clausenPiOver3(bits + 64);
 			c->lab = { "1", "pi^3", "pi^2*log2", "log2^3", "sqrt3*pi^3", "sqrt3*pi*Cl2(pi/3)" };
@@ -6323,7 +6425,8 @@ void test_pslq_zeta_hypergeometric_series(int digits, std::vector<int> weights)
 		{
 			mpreal::set_default_prec(mpfr::digits2bits(digits));
 			const Consts& C3 = constsFor(3, digits);
-			const mpreal cl = C3.v[5] / (mpfr::sqrt(mpreal(3)) * mpfr::const_pi());
+			const bool oldC = std::getenv("ZETA_HYP_OLDCOLS") && std::atoi(std::getenv("ZETA_HYP_OLDCOLS")) != 0;
+			const mpreal cl = oldC ? C3.v[5] / (mpfr::sqrt(mpreal(3)) * mpfr::const_pi()) : C3.v[5] / mpfr::const_pi(); // new basis: index 5 = pi*Cl2(pi/3)
 			std::cout << "Cl2(pi/3) = " << cl.toString(25) << "  (expect 1.014941606409653625021...)" << std::endl;
 		}
 		for (const auto& v : vals)
@@ -7492,7 +7595,14 @@ namespace hypp
 			for (int j = 1; w - 2 * j >= 3; ++j) { v.push_back(mpfr::pow(pi, mpreal(2 * j)) * mpfr::zeta(mpreal(w - 2 * j))); lab.push_back("pi^" + std::to_string(2 * j) + "*zeta(" + std::to_string(w - 2 * j) + ")"); }
 		}
 		else { v.push_back(mpfr::pow(pi, mpreal(4))); lab.push_back("pi^4"); }
-		v.push_back(mpreal(1)); lab.push_back("1");
+		// P1: ZETA_POCH_NEWCOLS=1 replaces the (zeta-only) constants of weight 3/5 by zeta(w) + the corrected weight-w basis (incl. "1"); default = old set.
+		if (mode == 0 && (w == 3 || w == 5) && std::getenv("ZETA_POCH_NEWCOLS") && std::atoi(std::getenv("ZETA_POCH_NEWCOLS")) != 0)
+		{
+			v.clear(); lab.clear();
+			v.push_back(mpfr::zeta(mpreal(w))); lab.push_back("zeta(" + std::to_string(w) + ")");
+			for (auto& x : newWeightCols(w, true)) { v.push_back(x.v); lab.push_back(x.lab); }
+		}
+		else { v.push_back(mpreal(1)); lab.push_back("1"); }
 		for (auto& x : v) { mpreal o; o.set_prec(bits); o = x; c->v.push_back(o); }
 		c->lab = lab;
 		mpreal::set_default_prec(saved);
@@ -12415,5 +12525,456 @@ void test_pslq_zeta3_func_linear_basis_coef(int digits)
 	for (size_t i = 0; i < jobs.size(); ++i)
 		if (jobs[i].cls == 1 && results[i].found) say("HIT: " + jobs[i].name + (results[i].verified ? " VERIFIED" : " SPURIOUS"));
 	say("total elapsed " + fmt(elapsed()) + " s");
+	mpreal::set_default_prec(savedPrec);
+}
+
+
+// ======================================================================================================
+// P1: corrected weight-w constant columns (see declaration near centralBinomialSeries). Current default precision.
+// ======================================================================================================
+std::vector<NewCol> newWeightCols(int w, bool withOne)
+{
+	const mpreal pi = mpfr::const_pi(), l2 = mpfr::log(mpreal(2)), l3 = mpfr::log(mpreal(3)), s3 = mpfr::sqrt(mpreal(3)), G = mpfr::const_catalan();
+	std::vector<NewCol> c;
+	if (withOne) c.push_back({ "1", mpreal(1) });
+	// L(s, chi_{-3}) = 3^-s (zeta(s,1/3) - zeta(s,2/3));  Cl_s(2pi/3) = (sqrt3/2) L(s),  Cl_s(pi/3) = (1 + 2^(1-s)) Cl_s(2pi/3)
+	auto Lchi3 = [&](int s) { return (cm::hurwitz(s, mpreal(1) / 3) - cm::hurwitz(s, mpreal(2) / 3)) / mpfr::pow(mpreal(3), (long)s); };
+	if (w == 3)
+	{
+		const mpreal cl2 = mpreal(3) / 2 * (s3 / 2) * Lchi3(2);
+		mpreal imLi3q = 0; // Im Li3((1+i)/2)
+		{
+			const mpreal eps = mpfr::pow(mpreal(2), -(long)mpreal::get_default_prec() - 30);
+			mpreal xr = 1, xi = 0; const mpreal h = mpreal(1) / 2;
+			for (long n = 1;; ++n)
+			{
+				const mpreal nr = (xr - xi) * h, ni = (xr + xi) * h; xr = nr; xi = ni;
+				imLi3q += xi / (mpreal(n) * n * n);
+				if (mpfr::abs(xr) + mpfr::abs(xi) < eps) break;
+			}
+		}
+		const auto L3 = pll::liSeries(mpreal(1) / 3, 3), L4 = pll::liSeries(mpreal(1) / 4, 3);
+		c.push_back({ "pi^3", pi * pi * pi });
+		c.push_back({ "pi^2*log2", pi * pi * l2 });
+		c.push_back({ "log2^3", l2 * l2 * l2 });
+		c.push_back({ "sqrt3*pi^3", s3 * pi * pi * pi });
+		c.push_back({ "pi*Cl2(pi/3)", pi * cl2 });
+		c.push_back({ "pi*G", pi * G });
+		c.push_back({ "G*log2", G * l2 });
+		c.push_back({ "pi*log2^2", pi * l2 * l2 });
+		c.push_back({ "ImLi3((1+i)/2)", imLi3q });
+		c.push_back({ "pi^2*log3", pi * pi * l3 });
+		c.push_back({ "log3^3", l3 * l3 * l3 });
+		c.push_back({ "Li3(1/3)", L3[3] });
+		c.push_back({ "Li3(1/4)", L4[3] });
+	}
+	else if (w == 5)
+	{
+		const mpreal z3 = mpfr::zeta(mpreal(3)), pi2 = pi * pi;
+		const mpreal cl4 = mpreal(9) / 8 * (s3 / 2) * Lchi3(4);
+		const mpreal beta4 = e4::cvzAltOdd(4);
+		const auto Lh = pll::liSeries(mpreal(1) / 2, 5);
+		c.push_back({ "pi^2*zeta3", pi2 * z3 });
+		c.push_back({ "zeta3*log2^2", z3 * l2 * l2 });
+		c.push_back({ "pi^4*log2", pi2 * pi2 * l2 });
+		c.push_back({ "pi^2*log2^3", pi2 * l2 * l2 * l2 });
+		c.push_back({ "log2^5", l2 * l2 * l2 * l2 * l2 });
+		c.push_back({ "pi^5", pi2 * pi2 * pi });
+		c.push_back({ "sqrt3*pi^5", s3 * pi2 * pi2 * pi });
+		c.push_back({ "pi*Cl4(pi/3)", pi * cl4 });
+		c.push_back({ "pi^3*G", pi2 * pi * G });
+		c.push_back({ "pi*beta4", pi * beta4 });
+		c.push_back({ "Li5(1/2)", Lh[5] });
+		c.push_back({ "Li4(1/2)*log2", Lh[4] * l2 });
+	}
+	return c;
+}
+
+// ======================================================================================================
+// P2: zeta(3) as a zero of an exponential polynomial.
+//   u = zeta(3) pi^k (k=0,-1,-2,-3). Linear PSLQ on {u^i F^j}, F = e^u or log u; trig basis {u^i cos(ju), u^i sin(ju)};
+//   3-variable basis pi^a zeta3^b F^c (a+b+c<=4, F = e^zeta3). Validations: Dottie number, Omega (Omega e^Omega = 1),
+//   planted roots of 3u^2 - 2u e^u + 5 = 0 and 3e^{2u} - 2u e^u - 5 = 0 (and log analogues), u = pi in the trig basis.
+// env: P2_THREADS (default 10), P2_TAG (output suffix), P2_NOVAL, P2_NOMAIN, P2_PARTS (subset of "EL T3", default "ELT3").
+// Output: results/zeta3_exp_polynomial_<digits>digits[_tag].txt (also echoed to stdout).
+// ======================================================================================================
+namespace p2
+{
+	typedef std::function<mpreal()> UFn; // returns u at the current default precision
+	struct Job
+	{
+		std::string group, name;
+		int n = 0;
+		std::vector<std::string> labels;
+		std::function<std::vector<mpreal>()> vec; // at current default precision
+		bool validation = false;
+		std::string expectNote;
+	};
+	struct Out { PslqResult::Status status = PslqResult::Status::MaxIterReached; double log10nb = 0; bool found = false, verified = false; std::string rel; double secs = 0; };
+
+	mpreal newton(const std::function<mpreal(const mpreal&)>& f, const std::function<mpreal(const mpreal&)>& df, mpreal x)
+	{
+		const mpreal eps = mpfr::pow(mpreal(2), -(long)mpreal::get_default_prec() + 20);
+		for (int it = 0; it < 200; ++it)
+		{
+			const mpreal dx = f(x) / df(x);
+			x -= dx;
+			if (mpfr::abs(dx) < eps) { x -= f(x) / df(x); break; }
+		}
+		return x;
+	}
+	mpreal fval(int kind, const mpreal& u) { return kind == 0 ? mpfr::exp(u) : mpfr::log(u); }
+
+	void expPoly(Job& j, const UFn& uf, int I, int J, int kind)
+	{
+		j.n = (I + 1) * (J + 1);
+		for (int i = 0; i <= I; ++i)
+			for (int jj = 0; jj <= J; ++jj)
+				j.labels.push_back("u^" + std::to_string(i) + "*" + (kind == 0 ? "e^u" : "log(u)") + "^" + std::to_string(jj));
+		j.vec = [=]() {
+			const mpreal u = uf(), F = fval(kind, u);
+			std::vector<mpreal> v;
+			mpreal ui = 1;
+			for (int i = 0; i <= I; ++i)
+			{
+				mpreal Fj = 1;
+				for (int jj = 0; jj <= J; ++jj) { v.push_back(ui * Fj); Fj *= F; }
+				ui *= u;
+			}
+			return v;
+		};
+	}
+	void trigPoly(Job& j, const UFn& uf, int I, int J, bool cosOnly = false)
+	{
+		j.n = (I + 1) * (cosOnly ? J + 1 : 2 * J + 1);
+		for (int i = 0; i <= I; ++i)
+		{
+			j.labels.push_back("u^" + std::to_string(i) + "*1");
+			for (int jj = 1; jj <= J; ++jj) { j.labels.push_back("u^" + std::to_string(i) + "*cos(" + std::to_string(jj) + "u)"); if (!cosOnly) j.labels.push_back("u^" + std::to_string(i) + "*sin(" + std::to_string(jj) + "u)"); }
+		}
+		j.vec = [=]() {
+			const mpreal u = uf();
+			std::vector<mpreal> v;
+			mpreal ui = 1;
+			for (int i = 0; i <= I; ++i)
+			{
+				v.push_back(ui);
+				for (int jj = 1; jj <= J; ++jj) { v.push_back(ui * mpfr::cos(mpreal(jj) * u)); if (!cosOnly) v.push_back(ui * mpfr::sin(mpreal(jj) * u)); }
+				ui *= u;
+			}
+			return v;
+		};
+	}
+	Out runJob(const Job& j, int digits)
+	{
+		Out o;
+		const auto t0 = std::chrono::steady_clock::now();
+		mpreal::set_default_prec(mpfr::digits2bits(digits));
+		const std::vector<mpreal> x = j.vec();
+		const PslqResult r = pslq(x);
+		o.status = r.status;
+		o.log10nb = (double)mpfr::log10(r.normBound);
+		if (r.status == PslqResult::Status::Found)
+		{
+			o.found = true;
+			std::string s;
+			int shown = 0;
+			for (size_t i = 0; i < r.relation.size(); ++i)
+			{
+				if (r.relation[i] == 0) continue;
+				if (++shown > 12) { s += " ..."; break; }
+				const std::string v = r.relation[i].toString("%.0Rf");
+				s += (v[0] == '-' ? " " : " +") + v + "*" + j.labels[i];
+			}
+			o.rel = s;
+			mpreal::set_default_prec(mpfr::digits2bits(2 * digits));
+			const std::vector<mpreal> c2 = j.vec();
+			mpreal v = 0;
+			for (size_t i = 0; i < c2.size(); ++i) v += r.relation[i] * c2[i];
+			o.verified = mpfr::abs(v) < mpfr::pow(mpreal(10), -1.6 * digits);
+		}
+		o.secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+		return o;
+	}
+}
+
+void test_pslq_zeta3_exp_polynomial(int digits)
+{
+	using namespace p2;
+	std::cout.precision(30);
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	auto envInt = [](const char* n, long d) { const char* e = std::getenv(n); return e ? std::atol(e) : d; };
+	const unsigned nThreads = (unsigned)std::max(1L, envInt("P2_THREADS", 10));
+	const bool noVal = envInt("P2_NOVAL", 0) != 0, noMain = envInt("P2_NOMAIN", 0) != 0;
+	const std::string tag = std::getenv("P2_TAG") ? std::string("_") + std::getenv("P2_TAG") : std::string();
+	const std::string parts = std::getenv("P2_PARTS") ? std::getenv("P2_PARTS") : "ELT3";
+	const auto savedPrec = mpreal::get_default_prec();
+	std::ofstream fout("results/zeta3_exp_polynomial_" + std::to_string(digits) + "digits" + tag + ".txt");
+	std::mutex mtx;
+	auto say = [&](const std::string& s) { std::lock_guard<std::mutex> lk(mtx); std::cout << s << std::endl; fout << s << std::endl; };
+	say("=== zeta(3) as a zero of an exponential polynomial: digits=" + std::to_string(digits) + " threads=" + std::to_string(nThreads) + " (m2l PSLQ) parts=" + parts);
+
+	const std::vector<std::pair<int, int>> shapesEL = { {20, 1}, {6, 4}, {4, 6}, {1, 20} };
+	const std::vector<std::pair<int, int>> shapesT = { {11, 1}, {6, 2}, {3, 4}, {2, 6}, {1, 10} };
+	std::vector<Job> jobs;
+	auto zuf = [](int k) -> UFn { return [k]() { mpreal u = mpfr::zeta(mpreal(3)); if (k) u *= mpfr::pow(mpfr::const_pi(), mpreal(k)); return u; }; };
+	if (!noMain)
+	{
+		for (int k = 0; k >= -3; --k)
+		{
+			const std::string ut = "zeta3*pi^" + std::to_string(k);
+			if (parts.find('E') != std::string::npos)
+				for (auto sh : shapesEL) { Job j; j.group = "EXP"; j.name = "EXP  u=" + ut + " I=" + std::to_string(sh.first) + " J=" + std::to_string(sh.second); expPoly(j, zuf(k), sh.first, sh.second, 0); jobs.push_back(j); }
+			if (parts.find('L') != std::string::npos)
+				for (auto sh : shapesEL) { Job j; j.group = "LOG"; j.name = "LOG  u=" + ut + " I=" + std::to_string(sh.first) + " J=" + std::to_string(sh.second); expPoly(j, zuf(k), sh.first, sh.second, 1); jobs.push_back(j); }
+			if (parts.find('T') != std::string::npos)
+				for (auto sh : shapesT) { Job j; j.group = "TRIG"; j.name = "TRIG u=" + ut + " I=" + std::to_string(sh.first) + " J=" + std::to_string(sh.second); trigPoly(j, zuf(k), sh.first, sh.second); jobs.push_back(j); }
+		}
+		if (parts.find('3') != std::string::npos)
+		{
+			Job j; j.group = "3VAR"; j.name = "3VAR pi^a zeta3^b (e^zeta3)^c, a+b+c<=4";
+			for (int a = 0; a <= 4; ++a) for (int b = 0; a + b <= 4; ++b) for (int c = 0; a + b + c <= 4; ++c) j.labels.push_back("pi^" + std::to_string(a) + "*z3^" + std::to_string(b) + "*F^" + std::to_string(c));
+			j.n = (int)j.labels.size();
+			j.vec = []() {
+				const mpreal pi = mpfr::const_pi(), z = mpfr::zeta(mpreal(3)), F = mpfr::exp(z);
+				std::vector<mpreal> v;
+				for (int a = 0; a <= 4; ++a) for (int b = 0; a + b <= 4; ++b) for (int c = 0; a + b + c <= 4; ++c) v.push_back(mpfr::pow(pi, mpreal(a)) * mpfr::pow(z, mpreal(b)) * mpfr::pow(F, mpreal(c)));
+				return v;
+			};
+			jobs.push_back(j);
+		}
+	}
+	// ---- validations
+	if (!noVal)
+	{
+		auto dottie = []() { return p2::newton([](const mpreal& x) { return mpfr::cos(x) - x; }, [](const mpreal& x) { return -mpfr::sin(x) - 1; }, mpreal("0.739")); };
+		auto omega = []() { return p2::newton([](const mpreal& x) { return x * mpfr::exp(x) - 1; }, [](const mpreal& x) { return mpfr::exp(x) * (x + 1); }, mpreal("0.567")); };
+		auto plantA = []() { return p2::newton([](const mpreal& x) { return 3 * x * x - 2 * x * mpfr::exp(x) + 5; }, [](const mpreal& x) { return 6 * x - 2 * mpfr::exp(x) * (1 + x); }, mpreal("1.15")); };
+		auto plantB = []() { return p2::newton([](const mpreal& x) { return 3 * mpfr::exp(2 * x) - 2 * x * mpfr::exp(x) - 5; }, [](const mpreal& x) { return 6 * mpfr::exp(2 * x) - 2 * mpfr::exp(x) * (1 + x); }, mpreal("0.45")); };
+		auto plantLA = []() { return p2::newton([](const mpreal& x) { return 3 * x * x - 2 * x * mpfr::log(x) - 5; }, [](const mpreal& x) { return 6 * x - 2 * mpfr::log(x) - 2; }, mpreal("1.4")); };
+		auto plantLB = []() { return p2::newton([](const mpreal& x) { const mpreal L = mpfr::log(x); return 3 * L * L - 2 * x * L - 5; }, [](const mpreal& x) { const mpreal L = mpfr::log(x); return 6 * L / x - 2 * L - 2; }, mpreal("0.3")); };
+		for (auto sh : shapesEL)
+		{
+			const std::string s = " I=" + std::to_string(sh.first) + " J=" + std::to_string(sh.second);
+			{ Job j; j.group = "VAL"; j.validation = true; j.name = "VAL Omega (u e^u = 1)" + s; j.expectNote = "u*e^u - 1"; expPoly(j, omega, sh.first, sh.second, 0); jobs.push_back(j); }
+			if (sh.first >= 2) { Job j; j.group = "VAL"; j.validation = true; j.name = "VAL planted 3u^2-2u e^u+5=0" + s; j.expectNote = "3u^2-2u*e^u+5"; expPoly(j, plantA, sh.first, sh.second, 0); jobs.push_back(j); }
+			if (sh.second >= 2) { Job j; j.group = "VAL"; j.validation = true; j.name = "VAL planted 3e^{2u}-2u e^u-5=0" + s; j.expectNote = "3F^2-2uF-5"; expPoly(j, plantB, sh.first, sh.second, 0); jobs.push_back(j); }
+			if (sh.first >= 2) { Job j; j.group = "VAL"; j.validation = true; j.name = "VAL planted 3u^2-2u log u-5=0" + s; j.expectNote = "3u^2-2u*log(u)-5"; expPoly(j, plantLA, sh.first, sh.second, 1); jobs.push_back(j); }
+			if (sh.second >= 2) { Job j; j.group = "VAL"; j.validation = true; j.name = "VAL planted 3log^2 u-2u log u-5=0" + s; j.expectNote = "3L^2-2uL-5"; expPoly(j, plantLB, sh.first, sh.second, 1); jobs.push_back(j); }
+		}
+		for (auto sh : shapesT)
+		{
+			const std::string s = " I=" + std::to_string(sh.first) + " J=" + std::to_string(sh.second);
+			{ Job j; j.group = "VAL"; j.validation = true; j.name = "VAL Dottie (cos d = d)" + s; j.expectNote = "cos(u)-u"; trigPoly(j, dottie, sh.first, sh.second); jobs.push_back(j); }
+			{ Job j; j.group = "VAL"; j.validation = true; j.name = "VAL u=pi (sin pi=0, cos pi=-1)" + s; j.expectNote = "sin(u)=0 / cos(u)+1=0"; trigPoly(j, []() { return mpfr::const_pi(); }, sh.first, sh.second); jobs.push_back(j); }
+			{ Job j; j.group = "VAL"; j.validation = true; j.name = "VAL u=pi cos-only basis (cos pi=-1)" + s; j.expectNote = "cos(u)+1=0"; trigPoly(j, []() { return mpfr::const_pi(); }, sh.first, sh.second, true); jobs.push_back(j); }
+		}
+	}
+	// largest jobs first
+	std::stable_sort(jobs.begin(), jobs.end(), [](const Job& a, const Job& b) { return a.n > b.n; });
+	say("jobs: " + std::to_string(jobs.size()) + " (n up to " + std::to_string(jobs.empty() ? 0 : jobs[0].n) + ")");
+	std::vector<Out> outs(jobs.size());
+	std::atomic<size_t> next{ 0 };
+	std::vector<std::thread> th;
+	for (unsigned t = 0; t < nThreads; ++t)
+		th.emplace_back([&]() {
+			for (size_t k; (k = next++) < jobs.size();)
+			{
+				const Job& j = jobs[k];
+				const Out o = runJob(j, digits);
+				outs[k] = o;
+				std::ostringstream os;
+				os << "[" << j.name << "] n=" << j.n << " status=" << toString(o.status) << " log10(normBound)=" << o.log10nb
+					<< (o.found ? std::string(" relation:") + o.rel + (o.verified ? "  VERIFIED" : "  FAILED-VERIFICATION") : std::string()) << " [" << o.secs << " s]";
+				say(os.str());
+			}
+		});
+	for (auto& t : th) t.join();
+	// ---- summary
+	say("\n===== SUMMARY =====");
+	int vTot = 0, vPass = 0, nHit = 0, nSpur = 0;
+	std::map<std::string, double> minNb; std::map<std::string, int> cnt;
+	for (size_t k = 0; k < jobs.size(); ++k)
+	{
+		const Job& j = jobs[k]; const Out& o = outs[k];
+		if (j.validation)
+		{
+			++vTot;
+			const bool pass = o.found && o.verified;
+			if (pass) ++vPass;
+			say(std::string(pass ? "PASS " : "FAIL ") + j.name + "  (expect " + j.expectNote + ")  status=" + toString(o.status) + (o.found ? " relation:" + o.rel : std::string()));
+		}
+		else
+		{
+			if (o.found) { (o.verified ? nHit : nSpur) += 1; say(std::string("HIT [") + (o.verified ? "VERIFIED" : "SPURIOUS") + "] " + j.name + " relation:" + o.rel); }
+			else { if (!cnt[j.group]++ || o.log10nb < minNb[j.group]) minNb[j.group] = o.log10nb; }
+		}
+	}
+	for (auto& kv : cnt) say("group " + kv.first + ": " + std::to_string(kv.second) + " jobs without relation, min log10(normBound) = " + std::to_string(minNb[kv.first]));
+	say("VALIDATION: " + std::to_string(vPass) + "/" + std::to_string(vTot) + " PASS; real hits " + std::to_string(nHit) + ", spurious " + std::to_string(nSpur) + "; total elapsed " + std::to_string(elapsed()) + " s");
+	mpreal::set_default_prec(savedPrec);
+}
+
+// ======================================================================================================
+// P3: E-value / D-value test in the Fischler-Rivoal framework.
+//   Basis {1, g, g^2, g^3, pi^2, g pi^2, zeta3, e, 1/e, E_s^+- = sum_{n>=0} (+-1)^n/(n!(n+1)^s) (s=1..4), T_j = int_1^inf e^-t log^j t dt (j=1..3)}  (g = Euler gamma).
+//   T_j is computed by tanh-sinh quadrature of int_0^inf e^{-e^x} e^x x^j dx (primary, independent of the Gamma-derivative identities)
+//   and cross-checked against T_j = Gamma^{(j)}(1) - (-1)^j j! E_{j+1}^- (the 2x-digit verification of found relations uses that route for T_j, to save time)  (Gamma' = -g, Gamma'' = g^2+pi^2/6, Gamma''' = -g^3 - g pi^2/2 - 2 zeta3).
+//   Linear PSLQ with peeling (remove the highest-index nonzero variable of each found relation), then again without T_3.
+// env: P3_NOCROSS (skip 2x-precision cross-check cost). Output: results/evalue_gamma_<digits>digits[_tag].txt (also echoed to stdout; env P3_TAG).
+// ======================================================================================================
+namespace p3
+{
+	// int_0^inf e^{-e^x} e^x x^j dx = T_j (t = e^x) by tanh-sinh on [0, X], current default precision. Returns T_1..T_3.
+	std::vector<mpreal> tQuad(int digits)
+	{
+		const double D = digits + 20;
+		const mpreal X = mpfr::log(mpreal(2.4 * D + 60));       // e^X = 2.4D + 60: tail e^{-e^X} < 10^{-D}
+		const double hfac = std::getenv("P3_HFAC") ? std::atof(std::getenv("P3_HFAC")) : 0.16; // measured: the pi^2/(D ln10) step gives only ~19% of the digits (e^{-e^x} is not bounded in the full strip)
+		const double hd = 9.8696044 / (D * 2.302585093) * hfac; // h = hfac * pi^2 / (D ln 10)
+		const mpreal h = hd;
+		const mpreal pi2 = mpfr::const_pi() / 2;
+		std::vector<mpreal> T(4, mpreal(0));
+		const mpreal eps = mpfr::pow(mpreal(10), -(long)D - 5);
+		const mpreal half = X / 2;
+		for (long k = 0;; ++k)
+		{
+			bool any = false;
+			for (int sgn = 1; sgn >= -1; sgn -= 2)
+			{
+				if (k == 0 && sgn < 0) continue;
+				const mpreal t = h * (long)k * sgn;
+				const mpreal sh = mpfr::sinh(t), ch = mpfr::cosh(t);
+				const mpreal th = pi2 * sh;
+				// x = half*(1 + tanh(th)); 1/(1+e^{-2 th}) computed stably
+				const mpreal ex = mpfr::exp(-2 * th);
+				const mpreal x = X / (1 + ex);     // x = X (1+tanh)/2
+				const mpreal chth = mpfr::cosh(th);
+				const mpreal w = half * pi2 * ch / (chth * chth);
+				if (w * mpfr::exp(x) < eps * 1e-3 && mpfr::abs(th) > 20) continue;
+				any = true;
+				const mpreal ee = mpfr::exp(x);
+				const mpreal f = mpfr::exp(x - ee) * w;
+				mpreal xp = x;
+				for (int j = 1; j <= 3; ++j) { T[j] += f * xp; xp *= x; }
+			}
+			if (!any && k > 10) break;
+			if (k > 4000000) break;
+		}
+		for (int j = 1; j <= 3; ++j) T[j] *= h;
+		return T;
+	}
+	// Euler-gamma-derivative route: T_j = Gamma^{(j)}(1) - (-1)^j j! E^-_{j+1}
+	struct Cols { std::vector<mpreal> v; std::vector<std::string> lab; mpreal Tq[4], Ta[4]; };
+	Cols build(int digits, bool cross)
+	{
+		Cols c;
+		const mpreal pi = mpfr::const_pi(), g = mpfr::const_euler(), z3 = mpfr::zeta(mpreal(3)), e = mpfr::exp(mpreal(1));
+		mpreal Ep[5], Em[5];
+		{
+			const mpreal eps = mpfr::pow(mpreal(2), -(long)mpreal::get_default_prec() - 40);
+			mpreal fact = 1;
+			for (long n = 0;; ++n)
+			{
+				if (n > 0) fact *= n;
+				const mpreal base = mpreal(1) / fact;
+				mpreal p = base / (n + 1);
+				for (int s = 1; s <= 4; ++s)
+				{
+					Ep[s] += p; Em[s] += (n % 2 ? -p : p);
+					p /= (n + 1);
+				}
+				if (n > 10 && base < eps) break;
+			}
+		}
+		std::vector<mpreal> Tq;
+		if (cross) Tq = tQuad(digits);
+		const mpreal G1 = -g, G2 = g * g + pi * pi / 6, G3 = -g * g * g - g * pi * pi / 2 - 2 * z3;
+		const mpreal Gd[4] = { 0, G1, G2, G3 };
+		mpreal fj = 1;
+		for (int j = 1; j <= 3; ++j) { fj *= j; c.Ta[j] = Gd[j] - ((j % 2) ? -1 : 1) * fj * Em[j + 1]; }
+		// cross==false (verification at 2x digits): the quadrature would be ~10x more expensive, so T_j is taken from the Gamma^{(j)}(1) route there
+		for (int j = 1; j <= 3; ++j) c.Tq[j] = cross ? Tq[j] : c.Ta[j];
+		c.v = { mpreal(1), g, g * g, g * g * g, pi * pi, g * pi * pi, z3, e, 1 / e };
+		c.lab = { "1", "g", "g^2", "g^3", "pi^2", "g*pi^2", "zeta3", "e", "1/e" };
+		for (int s = 1; s <= 4; ++s) { c.v.push_back(Ep[s]); c.lab.push_back("E+_" + std::to_string(s)); }
+		for (int s = 1; s <= 4; ++s) { c.v.push_back(Em[s]); c.lab.push_back("E-_" + std::to_string(s)); }
+		for (int j = 1; j <= 3; ++j) { c.v.push_back(c.Tq[j]); c.lab.push_back("T_" + std::to_string(j)); }
+		return c;
+	}
+}
+
+void test_pslq_evalue_gamma(int digits)
+{
+	using namespace p3;
+	std::cout.precision(30);
+	setPslqAlgorithm(PslqAlgo::Multipair2L);
+	const auto tStart = std::chrono::steady_clock::now();
+	auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - tStart).count(); };
+	const std::string tag = std::getenv("P3_TAG") ? std::string("_") + std::getenv("P3_TAG") : std::string();
+	const auto savedPrec = mpreal::get_default_prec();
+	std::ofstream fout("results/evalue_gamma_" + std::to_string(digits) + "digits" + tag + ".txt");
+	auto say = [&](const std::string& s) { std::cout << s << std::endl; fout << s << std::endl; };
+	say("=== E-value / D-value test: digits=" + std::to_string(digits) + " (m2l PSLQ)");
+	auto lg = [](const mpreal& x) { return x == 0 ? std::string("-inf") : mpfr::log10(mpfr::abs(x)).toString("%.1Rf"); };
+
+	mpreal::set_default_prec(mpfr::digits2bits(digits));
+	const Cols C = build(digits, true);
+	say("elapsed after columns: " + std::to_string(elapsed()) + " s; n = " + std::to_string(C.v.size()));
+	say("T_j cross-check, tanh-sinh quadrature vs Gamma^{(j)}(1) - (-1)^j j! E^-_{j+1}:");
+	for (int j = 1; j <= 3; ++j) say("  T_" + std::to_string(j) + " = " + C.Tq[j].toString(30) + "   log10|quad - gamma-route| = " + lg(C.Tq[j] - C.Ta[j]));
+	{
+		const mpreal g = mpfr::const_euler();
+		say("sign convention: gamma - (E-_2 - T_1) -> log10 residual " + lg(g - (C.v[14] - C.Tq[1])) + "   [gamma = sum (-1)^n/(n!(n+1)^2) - E_1(1)]");
+		say("E_1(1) = T_1 check: T_1 vs 0.21938393439552027367716377546012164903104729...: " + C.Tq[1].toString(30));
+		say("trivial: E+_1 - (e-1): " + lg(C.v[9] - (C.v[7] - 1)) + "; E-_1 - (1-1/e): " + lg(C.v[13] - (1 - C.v[8])));
+	}
+	// index map: 0:1 1:g 2:g2 3:g3 4:pi2 5:gpi2 6:z3 7:e 8:1/e 9..12:E+_1..4 13..16:E-_1..4 17..19:T1..3
+	Cols C2; bool haveC2 = false; // columns at 2x digits, computed lazily once
+	auto runPeel = [&](const std::string& title, std::vector<int> idx) {
+		say("\n--- " + title + " (" + std::to_string(idx.size()) + " columns) ---");
+		int found = 0;
+		for (;;)
+		{
+			std::vector<mpreal> x; std::vector<std::string> lab;
+			for (int i : idx) { x.push_back(C.v[i]); lab.push_back(C.lab[i]); }
+			mpreal::set_default_prec(mpfr::digits2bits(digits));
+			const auto t0 = std::chrono::steady_clock::now();
+			const PslqResult r = pslq(x);
+			const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+			std::ostringstream os;
+			os << "n=" << x.size() << " status=" << toString(r.status) << " log10(normBound)=" << (double)mpfr::log10(r.normBound) << " [" << secs << " s]";
+			if (r.status != PslqResult::Status::Found) { say(os.str() + "  -> no further relation"); break; }
+			std::string s; int last = -1;
+			for (size_t i = 0; i < r.relation.size(); ++i)
+			{
+				if (r.relation[i] == 0) continue;
+				const std::string v = r.relation[i].toString("%.0Rf");
+				s += (v[0] == '-' ? " " : " +") + v + "*" + lab[i]; last = (int)i;
+			}
+			mpreal res = 0;
+			for (size_t i = 0; i < x.size(); ++i) res += r.relation[i] * x[i];
+			// verification at 2*digits (columns recomputed)
+			mpreal::set_default_prec(mpfr::digits2bits(2 * digits));
+			if (!haveC2) { C2 = build(2 * digits, false); haveC2 = true; }
+			mpreal v2 = 0;
+			for (size_t i = 0; i < idx.size(); ++i) v2 += r.relation[i] * C2.v[idx[i]];
+			const bool ok = mpfr::abs(v2) < mpfr::pow(mpreal(10), -1.6 * digits);
+			mpreal::set_default_prec(mpfr::digits2bits(digits));
+			say(os.str() + "\n  relation:" + s + (ok ? "  VERIFIED (2x digits)" : "  FAILED verification") + "; peel column " + lab[last]);
+			if (!ok) break;
+			++found;
+			idx.erase(idx.begin() + last);
+		}
+		say("peeled relations: " + std::to_string(found));
+		return found;
+	};
+	std::vector<int> all; for (int i = 0; i < 20; ++i) all.push_back(i);
+	std::vector<int> noT3; for (int i = 0; i < 19; ++i) noT3.push_back(i);
+	const int f1 = runPeel("full basis with peeling", all);
+	const int f2 = runPeel("without T_3", noT3);
+	say("\nSUMMARY: relations found: full basis " + std::to_string(f1) + " (expected >= 5: E+_1, E-_1 trivial, Gamma', Gamma'', Gamma'''), without T_3 " + std::to_string(f2) + " (expected >= 4); total elapsed " + std::to_string(elapsed()) + " s");
 	mpreal::set_default_prec(savedPrec);
 }
